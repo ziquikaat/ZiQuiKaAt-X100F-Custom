@@ -53,14 +53,14 @@ which is JPEG. Hardware observation must establish that mapping.
 
 No qualified direct data change exists yet. Issue #25 expressly forbids
 patching instructions as a substitute for a data source, so no branch or
-immediate-constant candidate is proposed. Redirecting an ID record remains
+instruction candidate is proposed. Redirecting an ID record remains
 only a hypothesis until the exact PROVIA selector/index, target record
 values/range, refresh path, and Live View/JPEG labels are closed with
 primary evidence. Stop before any camera artifact.
 
 ## Validation after a qualified data record is closed
 
-1. Host: exact owner Full baseline; delta only two immediates; independent
+1. Host: exact owner Full baseline; delta only qualified data record; independent
    readback; marker/load proof retained or separately identifiable.
 2. Fixed scene/settings, PROVIA: stock Live View photo, test Live View
    photo, stock JPEG, test JPEG.
