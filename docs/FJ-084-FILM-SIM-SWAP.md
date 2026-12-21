@@ -67,3 +67,14 @@ feeding error output 0 onward is not a valid serializer path. Properties
 0x1d6/0x1d7/0x1d8 share table pointer 0xe5a598, so shared-property risk remains.
 Verdict: VALID_SERIALIZER_OUTPUT_UNCHANGED / TRIAL_HELD / LAB_NOT_FOR_SD.
 Final IPC callback and Live View/still/JPEG consumer remain UNKNOWN.
+
+FJ-084 candidate retired as owner-trial proposal; paper protocol historical
+NOT AUTHORIZED. FJ-084-S4 Kelvin positive control: archived derivative hash
+18b5a96e... verified. If Kelvin serializer used same table conversion rep3→rep4,
+it would also cancel: 5000 storage10 rep3 20→0 then rep4 5000 both; 2500
+storage30 rep3 0→20 then rep4 2500 both; 6700 control rep4 6700 both.
+Yet FJ-077 observed Live View/JPEG crossover. Therefore serializer rep4 alone
+cannot explain native colour behaviour; another rep3/direct-shadow consumer,
+different Kelvin emitter/conversion, or policy path must exist. Exact Kelvin
+field/dataflow in builder 0x148723C remains UNKNOWN in bounded existing
+evidence; no alternate patch proposed. Film trial remains held/retired.
