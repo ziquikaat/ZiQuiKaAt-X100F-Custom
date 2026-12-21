@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Recipe Library • ZiQuiKaAt FujiOS</title>
+<style>
+:root{color-scheme:dark;--bg:#141919;--card:#202727;--line:#3b4949;--text:#f1f5f0;--muted:#afbdb6;--accent:#cefb91;--caution:#ffe9b3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+header,main{max-width:1060px;margin:auto;padding:20px clamp(14px,5vw,32px)}
+header{padding-top:36px} h1{font-size:clamp(32px,6vw,57px);line-height:1.08;margin:8px 0}
+h2{margin:.1em 0 .5em;font-size:1.3rem} p{margin:8px 0} h3{margin:.25em 0}
+.eyebrow{letter-spacing:.18em;color:var(--accent);text-transform:uppercase;font-size:.78rem;font-weight:800}
+.muted{color:var(--muted)} .note{color:var(--caution)}
+.pane{border:1px solid var(--line);border-radius:15px;background:var(--card);padding:16px}
+.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+main>section+section{margin-top:16px}
+.grid{display:grid;grid-template-columns:minmax(250px,1fr) minmax(300px,1fr);gap:16px}
+button,input,select{font:inherit;color:inherit}
+button,.open{background:#33413e;border:1px solid #536560;border-radius:9px;padding:8px 12px;color:var(--text);cursor:pointer}
+button:disabled{opacity:.43;cursor:not-allowed}
+.open,.primary{background:var(--accent);color:#15230c;border-color:var(--accent);font-weight:750}
+#file{width:1px;height:1px;position:absolute;opacity:.01}
+#file:focus-visible+.open,:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+input[type=search],select{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px}
+input[type=search]{width:100%;margin:6px 0}
+input[type=checkbox]{accent-color:#a6d867;width:18px;height:18px;margin:0}
+#records{list-style:none;margin:10px 0 0;padding:0;max-height:480px;overflow:auto}
+#records li{display:flex;align-items:center;padding:5px 0;gap:10px;border-bottom:1px solid var(--line)}
+#records button{background:transparent;border:0;flex:1;min-width:0;overflow-wrap:anywhere;text-align:left}
+#records button[aria-current=true]{background:#385342;color:#f0ffd9}
+#settings{padding:0;margin:0} #settings div{display:grid;grid-template-columns:1.15fr 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+dt{color:var(--muted)} dd{margin:0;font-weight:700}
+#recipeTitle{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:650px){.grid{grid-template-columns:1fr} #records{max-height:260px}}
+@media print{body{background:white;color:black} header,#load,#browse,#actions,.note{display:none!important} .grid{display:block} .pane{border:0;background:white} dt{color:black}}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">ZiQuiKaAt FujiOS • X100F</div>
+  <h1>Recipe Library</h1>
+  <p class="muted">Duyệt công thức và xem đúng các thông số để nhập tay trên Fujifilm X100F.</p>
+</header>
+<main>
+  <section id="load" class="pane" aria-label="Mở thư viện">
+    <div class="toolbar">
+      <input id="file" type="file" accept=".zqf" aria-label="Chọn tệp ZQF">
+      <label class="open" for="file">Mở gói .zqf</label>
+      <span id="status" role="status">Chưa mở thư viện. Hỗ trợ ZQF1 và ZQF2, tối đa 255 công thức.</span>
+    </div>
+    <p class="note">Dùng offline. Đây là dữ liệu, không phải firmware. Không kết nối máy ảnh hay ghi thẻ.</p>
+  </section>
+  <section id="workspace" class="grid" hidden>
+    <div id="browse" class="pane">
+      <h2>Công thức</h2>
+      <label for="query" class="muted">Tên, số ID hoặc giả lập màu</label>
+      <input id="query" type="search" placeholder="VD: Classic Chrome, 25">
+      <div class="toolbar">
+        <label for="film" class="muted">Giả lập màu</label>
+        <select id="film"><option value="">Tất cả</option></select>
+        <label><input id="selectedOnly" type="checkbox"> Chỉ mục đã chọn</label>
+      </div>
+      <p id="count" role="status" class="muted"></p>
+      <ul id="records"></ul>
+    </div>
+    <div class="pane">
+      <h2>Bảng thông số</h2>
+      <h3 id="recipeTitle"></h3>
+      <p id="detailHint" class="muted"></p>
+      <dl id="settings"></dl>
+      <div id="actions">
+        <p class="note">WB Shift trên firmware gốc có thể dùng chung theo chế độ WB. Trên máy, đối chiếu lại R/B khi đổi công thức. Trang này không lưu vào C1–C7.</p>
+        <div class="toolbar">
+          <button id="print" disabled>In thông số này</button>
+          <button id="download" class="primary" disabled>Tải gói mục đã chọn</button>
+        </div>
+        <p class="muted">Tệp xuất giữ nguyên phiên bản gói và ID. Không tự chọn công thức áp dụng.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const films=["PROVIA","Astia","Velvia","PRO Neg. Std","PRO Neg. Hi","Classic Chrome","Sepia","Monochrome","Monochrome+R","Monochrome+Ye","Monochrome+G","ACROS","ACROS+R","ACROS+Ye","ACROS+G"];
+const wbs=["AUTO","DAYLIGHT","SHADE","FLUORESCENT 1","FLUORESCENT 2","FLUORESCENT 3","INCANDESCENT","UNDERWATER","KELVIN"];
+const drs=["AUTO","DR100","DR200","DR400"];
+const grains=["OFF","WEAK","STRONG"];
+const kelvins=new Set([10000,9100,8300,7700,7100,6700,6300,5900,5600,5300,5000,4800,4500,4300,4200,4000,3800,3700,3600,3400,3300,3200,3100,3000,2950,2850,2800,2700,2650,2550,2500]);
+const size=16, recordSize=96, limit=255, maxFile=size+limit*recordSize;
+const strictUtf8=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});
+const integerIn=(v,a,b)=>v>=a&&v<=b;
+function crc32(buf){
+  let c=0xffffffff;
+  for(let i=0;i<buf.length;i++){
+    if(i>=12&&i<16)continue;
+    c^=buf[i];
+    for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0);
+  }
+  return (~c)>>>0;
+}
+function unpack(bytes){
+  if(bytes.length<size||bytes.length>maxFile)throw Error("Kích thước gói không hợp lệ.");
+  const magic=String.fromCharCode(...bytes.subarray(0,4));
+  if(magic!=="ZQF1"&&magic!=="ZQF2")throw Error("Tệp không phải gói ZQF1 hoặc ZQF2.");
+  const v2=magic==="ZQF2", hdr=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const count=hdr.getUint16(8,true),seen=new Set(), items=[];
+  if(!hdr.getUint32(4,true)||bytes[11]||count>limit||bytes.length!==size+count*recordSize)throw Error("Đầu gói hoặc số công thức không hợp lệ.");
+  if(crc32(bytes)!==hdr.getUint32(12,true))throw Error("Kiểm tra CRC không khớp. Gói có thể đã hỏng.");
+  for(let i=0;i<count;i++){
+    const raw=bytes.slice(size+i*recordSize,size+(i+1)*recordSize);
+    const [id,film,wb,dr,grain,highlight,shadow,color,sharp,nr,r,b]=raw;
+    const kelvin=raw[12]|raw[13]<<8, len=raw[14], bias=v2?9:8;
+    if(!id||seen.has(id)||film>=films.length||wb>=wbs.length||dr>=drs.length||grain>=grains.length||
+       !integerIn(highlight,6,12)||!integerIn(shadow,6,12)||(film>=6?color!==255:!integerIn(color,4,12))||
+       !integerIn(sharp,4,12)||!integerIn(nr,4,12)||!integerIn(r,v2?0:2,v2?18:14)||
+       !integerIn(b,v2?0:2,v2?18:14)||(wb===8?(v2?!kelvins.has(kelvin):kelvin!==5000):kelvin!==0)||
+       !integerIn(len,1,80)||raw.subarray(15+len).some(v=>v!==0))throw Error("Mục "+(i+1)+" chứa tham số không hợp lệ.");
+    let name;
+    try{name=strictUtf8.decode(raw.subarray(15,15+len));}catch{throw Error("Tên công thức ở mục "+(i+1)+" không phải UTF-8 hợp lệ.");}
+    if(!name.trim()||[...name].some(c=>{const n=c.codePointAt(0);return n<32||(n>=127&&n<=159);}))throw Error("Tên công thức ở mục "+(i+1)+" bị lỗi.");
+    seen.add(id);
+    items.push({id,film,wb,dr,grain,highlight:highlight-8,shadow:shadow-8,color:film>=6?null:color-8,sharp:sharp-8,nr:nr-8,r:r-bias,b:b-bias,kelvin,name,raw});
+  }
+  if(bytes[10]&&!seen.has(bytes[10]))throw Error("ID công thức mặc định không có trong gói.");
+  return {magic,items};
+}
+function packSubset(pack,ids){
+  const rows=pack.items.filter(it=>ids.has(it.id));
+  if(!rows.length)throw Error("Chưa chọn công thức để xuất.");
+  const out=new Uint8Array(size+rows.length*recordSize), hdr=new DataView(out.buffer);
+  out.set([...pack.magic].map(c=>c.charCodeAt(0)));
+  hdr.setUint32(4,1,true);hdr.setUint16(8,rows.length,true);
+  rows.forEach((it,i)=>out.set(it.raw,size+i*recordSize));
+  hdr.setUint32(12,crc32(out),true);
+  return out;
+}
+const key=s=>String(s).normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/đ/g,"d").trim();
+const signed=n=>n>0?"+"+n:String(n);
+let library=null, picked=new Set(), viewing=0, loadNumber=0;
+function details(row){
+  viewing=row?.id||0;
+  $("recipeTitle").textContent=row?.name||"Không có công thức để xem";
+  $("detailHint").textContent=row?"#"+row.id+" • Thông số tham chiếu, không phải ảnh xem trước":"Đổi bộ lọc, hoặc mở một thư viện khác.";
+  $("settings").replaceChildren();
+  $("print").disabled=!row;
+  if(!row)return;
+  const items=[
+    ["Film Simulation",films[row.film]],["Dynamic Range",drs[row.dr]],["Grain Effect",grains[row.grain]],
+    ["White Balance",wbs[row.wb]+(row.wb===8?" · "+row.kelvin+" K":"")],
+    ["WB Shift","R "+signed(row.r)+" / B "+signed(row.b)],
+    ["Highlight Tone",signed(row.highlight)],["Shadow Tone",signed(row.shadow)],
+    ["Color",row.color===null?"Không áp dụng":signed(row.color)],["Sharpness",signed(row.sharp)],["Noise Reduction",signed(row.nr)]
+  ];
+  for(const [label,value] of items){
+    const line=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");
+    dt.textContent=label;dd.textContent=value;line.append(dt,dd);$("settings").append(line);
+  }
+}
+function filtered(){
+  const term=key($("query").value), f=$("film").value, only=$("selectedOnly").checked;
+  return library.items.filter(it=>(f===""||+f===it.film)&&(!only||picked.has(it.id))&&
+    (!term||key(it.name+" "+films[it.film]).includes(term)||String(it.id)===term||"#"+it.id===term));
+}
+function render(prefer=null){
+  const items=filtered(), shown=items.find(it=>it.id===viewing)||items[0];
+  $("count").textContent=items.length+" / "+library.items.length+" mục • Đã chọn "+picked.size;
+  $("download").disabled=!picked.size;
+  details(shown);
+  const frag=document.createDocumentFragment();
+  for(const row of items){
+    const li=document.createElement("li"),cb=document.createElement("input"),button=document.createElement("button");
+    cb.type="checkbox";cb.id="pick-"+row.id;cb.checked=picked.has(row.id);
+    cb.setAttribute("aria-label","Chọn để xuất: "+row.name);
+    cb.addEventListener("change",()=>{if(cb.checked)picked.add(row.id);else picked.delete(row.id);render(cb.id);});
+    button.id="show-"+row.id;button.textContent="#"+row.id+" · "+row.name;
+    if(row.id===viewing)button.setAttribute("aria-current","true");
+    button.addEventListener("click",()=>{viewing=row.id;render(button.id);});
+    li.append(cb,button);frag.append(li);
+  }
+  const list=$("records"), oldScroll=list.scrollTop;
+  list.replaceChildren(frag);list.scrollTop=oldScroll;
+  if(prefer)($(prefer)||$("selectedOnly")).focus({preventScroll:true});
+}
+for(const [i,film] of films.entries()){
+  const opt=document.createElement("option");opt.value=String(i);opt.textContent=film;$("film").append(opt);
+}
+$("file").addEventListener("change",async()=>{
+  const file=$("file").files[0], token=++loadNumber;
+  $("file").value="";
+  if(!file)return;
+  try{
+    if(file.size>maxFile)throw Error("Tệp lớn hơn giới hạn của gói 255 công thức.");
+    const buf=new Uint8Array(await file.arrayBuffer());
+    if(token!==loadNumber)return;
+    const next=unpack(buf);
+    library=next;picked=new Set();viewing=0;
+    $("query").value="";$("film").value="";$("selectedOnly").checked=false;
+    $("workspace").hidden=false;
+    $("status").textContent=file.name+" • "+next.magic+" • "+next.items.length+" công thức";
+    render();$("query").focus();
+  }catch(e){
+    if(token!==loadNumber)return;
+    $("status").textContent=e.message+(library?" Vẫn giữ thư viện đang mở.":"");
+  }
+});
+$("query").addEventListener("input",()=>render());
+$("film").addEventListener("change",()=>render());
+$("selectedOnly").addEventListener("change",()=>render());
+$("print").addEventListener("click",()=>window.print());
+$("download").addEventListener("click",()=>{
+  const content=packSubset(library,picked),url=URL.createObjectURL(new Blob([content],{type:"application/octet-stream"}));
+  const anchor=document.createElement("a");
+  anchor.href=url;anchor.download="fuji-"+library.magic.toLowerCase()+"-"+picked.size+"-cong-thuc.zqf";
+  document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+});
+</script>
+</body>
+</html>

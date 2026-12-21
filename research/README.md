@@ -1,0 +1,2 @@
+# Research continuity: FJ-001 through FJ-050
+55 original text job reports and correction reports are retained. They include the bounded findings and blockers, not complete raw evidence or firmware dumps. FJ-050 is the latest known owner-authorized trial and not an accepted hardware release. Keep the historical failures and corrections; do not restart parked investigations without new evidence.
