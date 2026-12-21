@@ -10,6 +10,7 @@ CLOSED = Evidence(
     free_list_integrity_known=True,
     reset_init_known=True,
     other_writers_closed=True,
+    one_table_per_context_section=True,
 )
 
 
@@ -99,6 +100,18 @@ class L2DemandTests(unittest.TestCase):
             **{**CLOSED.__dict__, "feasible_fresh_sequence_proven": True}
         )
         self.assertEqual(verdict(mappings, proven), "OVERLAP_REACHABLE")
+
+    def test_contradictory_overlap_evidence(self):
+        proven = Evidence(
+            **{**CLOSED.__dict__, "feasible_fresh_sequence_proven": True}
+        )
+        self.assertEqual(verdict([known(0, 1)], proven), "CONTRADICTION")
+
+    def test_one_table_invariant_required(self):
+        evidence = Evidence(
+            **{**CLOSED.__dict__, "one_table_per_context_section": False}
+        )
+        self.assertEqual(verdict([known(0, 1)], evidence), "UNKNOWN")
 
     def test_overflow_and_u32_end_unknown(self):
         self.assertEqual(

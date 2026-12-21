@@ -188,3 +188,17 @@ HARDWARE_NO_GO**. The table loop is bounded under an explicit static-table
 assumption, but that assumption is not yet a runtime invariant. Smallest next
 producer class is the dynamic flag wrappers `0x00cee3cc/0x00cee3ec`, together
 with table-writer closure if the static-table bound is to be used.
+
+## FJ-062 checker correction
+
+Lead accepted FJ-061 tests 10/10 and requested two final checker conditions.
+`one_table_per_context_section` is now an explicit required evidence flag,
+default false. If a feasible fresh-allocation sequence reaching index 492 is
+asserted while the closed arithmetic union fits within 492, the checker now
+returns `CONTRADICTION` instead of `ARITHMETIC_FIT`. Updated tests: **12/12
+PASS**.
+
+Owner Full SD Boot comparison remains pending receipt of the owner's four
+files in Muse's workspace; ChatGPT's attachment inspection is not a substitute
+for Muse verifying the exact artifacts. No owner file was uploaded to GitHub,
+generator run, SD copied, or hardware tested.
