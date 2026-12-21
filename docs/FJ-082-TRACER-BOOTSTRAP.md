@@ -64,3 +64,18 @@ release pairing, capacity, lifetime, permissions or failure contract.
 Therefore allocator remains UNKNOWN; tracer placement/bootstrap/output remain
 blocked. Next evidence must be data-flow at these call sites (arguments,
 return use, release pairing), not another caller census.
+
+## FJ-083 — native event recorder candidate
+
+Lead identified `0x00056fb0` as possible native event recorder: enable gate,
+16-byte records, atomic index update and ring wrap (lead decompilation).
+Muse bounded check on owner Full: 110 aligned ARM BL callers, concentrated
+in `0x00cca1bc..` queue/helper family; 256-byte slice SHA-256
+`f2f1129ad71e97c656a0d771a1fcd36a5d76a77a5113a7ae20034cbbaa1bac08`.
+This supports a shared low-level event/log helper, but does not yet prove:
+record schema/event IDs, whether Kelvin/colour events are recorded, enable
+state in normal shooting, ring location/capacity/lifetime, reader/export
+path, or safe observation without mutation. No device artifact.
+Verdict: NATIVE_EVENT_RECORDER_CANDIDATE / EXPORT_PATH_UNKNOWN.
+Next: one-hop data-flow from recorder globals to reader/export consumer and
+event-ID producers near Kelvin route; stop if only crash/debug dump path.
