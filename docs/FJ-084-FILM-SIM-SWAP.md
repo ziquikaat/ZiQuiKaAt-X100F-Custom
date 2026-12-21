@@ -31,3 +31,14 @@ Stop immediately, do not repeat, on abnormal boot/hang/menu/setting/card
 error or failure to return stock. No flash/NVRAM repair.
 Verdict: FILM_SIM_SWAP_HOST_CANDIDATE / NATIVE_MEANING_SUPPORTED_NOT_CLOSED /
 HARDWARE_NOT_RUN.
+
+FJ-084-S2 semantic gate: `tools/x100f_backup_inspect.py` lines 40–43 maps
+storage 14 to ACROS. Exact colour-route audit maps FILM_SIM to route
+`0x00c15458`, converts active storage representation 1→3, applies policy,
+and verifies the resulting byte written to software shadow offset `0x29`.
+Thus representation-3 is the native colour-route/shadow value in the exact
+isolated audit, not merely recipe projection. Ordinary UI invocation,
+refresh timing and ISP/Live View/JPEG consumption remain trial questions.
+Table pointer is sole property pointer to `0xe5a598`; sentinel-derived extent
+`[0xe5a598,0xe5a6e8)` does not overlap another property conversion table.
+Control: Classic Chrome storage/representation-3 13 unchanged.
