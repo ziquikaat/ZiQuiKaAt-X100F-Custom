@@ -43,3 +43,12 @@ Table is shared by FILM_SIM/FILM_SIM_ACROS/FILM_SIM_MONO properties
 `0x1d6/0x1d7/0x1d8`; sentinel-derived extent `[0xe5a598,0xe5a6e8)` has no
 other property-table overlap. Shared use is a trial risk to record.
 Control: Classic Chrome storage/representation-3 13 unchanged.
+
+Cancellation check: if serializer converts shadow representation-3 to
+representation-4 through this same swapped table, composition cancels for
+PROVIA (storage0→rep3 14→rep4 1) and ACROS (storage14→rep3 0→rep4 12),
+matching stock rep4 outputs; Classic Chrome remains 13→13→14. Therefore
+FJ-084 must stay quarantined and must not be trialled until Zaka/lead proves
+whether ISP consumes rep3 directly or rep4 via IPC, and whether serializer
+uses this table. No alternate-column patch is proposed without native proof.
+Verdict update: CANCELLATION_MATH_CONFIRMED_IF_SAME_TABLE / TRIAL_HELD.
