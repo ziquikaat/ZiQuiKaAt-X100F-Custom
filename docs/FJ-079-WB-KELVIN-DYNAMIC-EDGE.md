@@ -41,3 +41,16 @@ normal Kelvin selection performs after active/shadow update, including its
 persistence policy and readback/error semantics. Do not blind-invoke isolated
 setter/route or propose hardware trial until that edge and runtime placement
 are qualified.
+
+## Provenance correction
+
+Historical audit source `tools/x100f_property_dispatch_audit.py` pins stock
+analysis image `0c7cd905…`, distinct from tested owner Full `bfbdda4c…`, and
+uses synthetic Unicorn RAM with storage/diagnostic callbacks stubbed. Wrapper
+test input `0x42` is outside valid Kelvin storage 0..30; backend descriptor
+inspection does not prove actual flash/NVRAM writes. Read-only slice equality
+owner Full vs FJ-056 baseline: setter dispatch, getter, wrapper, route and
+Kelvin table ranges are byte-identical (hashes recorded in FJ-080 report).
+That correspondence does not convert synthetic audit into runtime proof.
+FJ-077 Live View/stock return are owner-reported; captured crossover was
+lead-inspected from owner-labelled WebP; no EXIF/dynamic refresh proof.
