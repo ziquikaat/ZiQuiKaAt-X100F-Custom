@@ -78,3 +78,14 @@ cannot explain native colour behaviour; another rep3/direct-shadow consumer,
 different Kelvin emitter/conversion, or policy path must exist. Exact Kelvin
 field/dataflow in builder 0x148723C remains UNKNOWN in bounded existing
 evidence; no alternate patch proposed. Film trial remains held/retired.
+
+FJ-084-S5 correction: FJ-077 falsifies only joint hypothesis that Kelvin uses
+same rep3→rep4 serializer composition and that field alone explains crossover;
+distinct rep3 consumer is not proven. Dispatch entry 0x14bf024 contains
+0x14c00b4. Bounded branch calls Kelvin lower setter 0xbf0994 (shadow +0x3f),
+WB helpers, UI wrapper 0xb51098, then common refresh 0xc161d8; no direct
+0xc0bbbc call in bounded branch. Film branch 0x14bfd04 variants call lower
+setter 0xbf4b48 (shadow +0x57), wrapper, and same refresh. Thus generic apply
+shows analogous direct-shadow+refresh structure, not a proven Kelvin-only
+explanation. Argument representation, ordinary UI invocation, persistence and
+runtime publication remain UNKNOWN. No new actionable edge; pause.
