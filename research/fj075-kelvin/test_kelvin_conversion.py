@@ -23,4 +23,27 @@ def test_swap_bijective():
     assert conv(r,0,3,4)==5000 and conv(r,20,3,4)==2500
     for col in (0,2,3):assert len({x[col] for x in r})==31
 if __name__=='__main__':
-    test_stock();test_one_word_duplicate_reverse();test_swap_bijective();print('3/3 PASS')
+    test_stock();test_one_word_duplicate_reverse();test_swap_bijective();test_full_domain_and_negatives();print('4/4 PASS')
+
+UNSUPPORTED=2147483646
+def convert_ref(rows,v,src,dst):
+    if not 0<=src<=4 or not 0<=dst<=4:return 0,1
+    for i,row in enumerate(rows):
+        cols=(i,)+tuple(row)
+        if cols[src]==v:
+            return (0,1) if cols[dst]==UNSUPPORTED else (cols[dst],0)
+    return 0,1
+def test_full_domain_and_negatives():
+    counts={}
+    for name in ('stock','one','swap'):
+        r=variant(name);ok=err=0
+        for src in range(5):
+            keys={((i,)+tuple(row))[src] for i,row in enumerate(ROWS)}|{((i,)+tuple(row))[src] for i,row in enumerate(r)}|{0xdeadbeef}
+            for v in keys:
+                for dst in range(5):
+                    _,e=convert_ref(r,v,src,dst);err+=e;ok+=not e
+        counts[name]=(ok,err)
+    assert counts=={'stock':(500,150),'one':(496,154),'swap':(500,150)},counts
+    assert convert_ref(ROWS,10,1,2)==(0,1)  # unsupported destination
+    assert convert_ref(ROWS,999,1,3)==(0,1) # missing key
+    assert convert_ref(ROWS,10,-1,3)==(0,1) and convert_ref(ROWS,10,1,5)==(0,1)

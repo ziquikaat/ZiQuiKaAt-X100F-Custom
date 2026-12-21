@@ -23,3 +23,11 @@ Next gate is lead decision on private host-only two-word Full derivative
 verification; no SD/camera authorization yet.
 
 0/107 qualified; deployment BLOCKED.
+
+## Correction after lead review
+
+Original result remains abstract. Corrected checker implements historical
+`convert_ref` error/UNSUPPORTED and invalid-direction behavior. Full union-key
+domain (650 cases/variant): stock 500 success/150 expected errors, one-word
+496/154, swap 500/150. Negatives cover unsupported destination, missing key,
+invalid source/destination. Tests 4/4 PASS.
