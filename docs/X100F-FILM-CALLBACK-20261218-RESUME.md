@@ -1,0 +1,19 @@
+# X100F 2.12 — Film caller callback continuation (2026-12-18)
+
+## Scope and identity
+This MSI-only offline audit continues the 174 actual Film inner eligibility/unwind cases from X100F-FILM-ELIGIBILITY-20261218-RESUME.md. It uses exact stock RX image SHA256 0c7cd9050b67807796c9f195453dc439f2ef470a77254fb670b96d6048eb2ae5 and official DAT SHA256 c0d4c31985aaf793e060924fbfdfbd7cf205a27986cda43c1806688e01523f89. No stock code or image is exported, no physical camera/SD/USB, no boot/flash/payload, no C-slot write.
+
+Pre-edit checkpoint: C:\Projects\ZiQuiKaAt-FujiOS-checkpoints\film-callback-pre-edit-20261218-124417 (340 original files byte-verified).
+New audit: tools/x100f_film_callback_audit.py SHA256 b45edd91320434331591f072a285e676b0f2c393f4e2497b9af29c1d4b0c2990.
+New boundary tests: tests/test_x100f_film_callback_audit.py SHA256 da1597e34be30670f67c52815ee1090e5e6426fcac0f62e02002f5da62461e5f.
+Aggregate evidence: docs/evidence/film-callback-20261218-resume/result.json SHA256 5049eb423aa5df3d02b0e433f060b8a67fc66ea610405fe45e798272c7b000e4. Private run film-callback-20261218-09.json.
+
+## Results
+- 174 actual prior accepted-prefix cases reach callback 0xb52064 from actual stock status 0. Save exact emulated registers/stack and replay each with six explicit synthetic fixtures, not six independently proven live camera states. 1,044 total replays, all real callback balanced returns, no forced callback outcome.
+- Null root is a negative/control context: 174 returns, max 46 instructions. Five prepared-root variants (870 returns) use exact Film descriptor from the stock root registry, known root fields from the earlier consumer audit, selection and modeled snapshot from previous visibility audit, and a read-only probed synthetic byte at 0x11a8b38. Probe values 0/1/255, zero vs modeled prior snapshot, scene-state 0 vs 0x31. Root fixture is inserted at the callback boundary, not claimed to be actual end-to-end menu initialization. Maximum 382 instructions, 53 stack stores, seven distinct BSS read spans in prepared cases. The runtime owner/value of probe byte is not qualified; its three tested values did not change the observed boundary.
+- Initial callback static bounds: eight pinned code ranges, 633 instructions. All tested callback writes permitted only within synthetic stack; shadow, active Film, scratch, flag, root, probe and scene canaries unchanged during callback/continuation.
+- All 1,044 replays enter the actual next stock callback 0xc1446c (412 static instructions in bounded span), run max 64 additional instructions from the first callback return; read the prior synthetic scene word and stop at the attempted read of 0x1122ecb (1 byte). The address is inside the active software settings region previously identified in property dispatch, but exact field identity, runtime valid domain and owner remain unqualified. No permission to read beyond this boundary in the audit. No actual second callback returns; no outer policy return or native rendering qualified.
+- 272 project tests + 3 standalone pack tests pass, including eight new boundary/fixture tests. Final aggregate audit exits 0. Existing 107-recipe pack SHA256 3a6fba4b8db66f0ec68712bb2c0067cbb1e7a89dc22766f76545a806075b8028, packer SHA256 5375b9e1d0602113f70dc3810855a93d7b0c213abb09095d8ee70d766edff4d6, and original files unchanged before documentation.
+
+## Next precise blocker
+Map 0x1122ecb to exact X100F property/owning state and its bounded value domain; prove read-only handling, not a forced success. Establish whether 0xc1446c returns under an independently justified synthetic context and whether nested/outer policy fully returns without unknown writes or callbacks. Keep real Fn3/menu/live view/apply/JPEG and safe stock-return verification explicitly unqualified. Do not build a deployment artifact or touch physical media/device. Do not redo recipes or earlier completed checks.

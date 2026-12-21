@@ -1,0 +1,3 @@
+# FJ-050 — isolated BASE mono Micro trial (source only)
+
+This contains the owner-authorized one-look experiment source and the pinned XPan reference text needed for understanding its design. The XPan reference/derivative remains under its upstream GPL-2.0-only terms; see reference/LICENSE and provenance. The experiment's local official DAT, FJ-035 baseline analysis input, generated boot binaries, private card readback and hardware logs are intentionally absent. The original scripts retain local input assumptions. Not a runnable SD release; hardware not tested, RAM reservation conflict and fail-stop/recovery gaps unresolved. Do not flash or deploy as a production build.

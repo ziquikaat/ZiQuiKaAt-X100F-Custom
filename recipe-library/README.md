@@ -1,0 +1,3 @@
+# Original recipe data — 107 recipes
+
+The source of truth is vault-snapshot-107.json (byte-identical to the two original checksummed vault copies). Contains recipe names, categories and settings, not a camera flash backup. The two ZQF files are portable recipe data packs, not executable boot images. The 107 pack remains hardware-unqualified. community-100.json and collection-report.json retain the original collection data and counts. Use the existing vault/import tools to materialize a working local-vault copy. SHA256SUMS.txt provides exact file identities. Preserve recipe attribution; private repository access is not permission for public redistribution.

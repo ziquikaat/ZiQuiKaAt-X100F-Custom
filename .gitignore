@@ -1,0 +1,25 @@
+local-vault/
+restored-vault/
+*.fuji-backup.json
+*.[dD][aA][tT]
+*.[rR][aA][fF]
+__pycache__/
+*.pyc
+
+# Local-only, generated and private inputs
+upstream/
+docs/evidence/
+*.bin
+*.snapshot
+*.zqf
+*.log
+*.zip
+*.7z
+.env
+*.pem
+*.pfx
+OWNER_EXPERIMENT_ONLY/
+card-readback.json
+# Only these verified portable recipe data files are tracked
+!recipe-library/host-compatible.zqf
+!recipe-library/host-extended-107.zqf

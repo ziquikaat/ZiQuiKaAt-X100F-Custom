@@ -1,0 +1,21 @@
+# X100F 2.12 boot RAM ownership: stock MMU reservation — 2026-12-18 (MSI)
+
+**New decisive result: the 19,456 B upstream XPan candidate is inside the stock L2 page-table allocator's arena, not free RAM. Zero bytes in the extraction do not confer ownership.** Do not place Recipe Library code, catalog, workspace or stack there.
+
+## Stock ownership, from the exact image
+
+- 0x58868 loads L1 base from 0x5bacc (=0x108000), clears 0x4000 bytes, initializes slot count at 0x7f4f4 and free-list root 0x7f4f0, and passes L1 base through 0x5897c to real TTBR setup 0x58c84. The five initial mapping requests cover 0..0x40000000, 0x40000000..0x80000000, 0x80000000..0xc0000000, 0xc0000000..0xf0000000, 0xf0000000..4GiB. Broad virtual mapping requests/descriptor construction do not prove physical DRAM capacity.
+- In 0x581ec, if a partial section mapping needs a new L2 table and free-list is empty, compare slot count against 0x200 at 0x58264 and fail if at/above the limit. Increment it, compute slot base **0x88000 + index * 0x400** at 0x5827c..0x58284, initialize using 0x580d0 with section span 0x100000, and link it in L1 at 0x582c0. Thus 512 possible 1 KiB tables occupy 0x88000..0x108000; L1 table follows at 0x108000..0x10c000. The XPan range 0x103000..0x107c00 is slots 492 through 510 inclusive; the prior 1 KiB guard margin is slot 511. All excluded even if not currently allocated. No assertion that all slots are used at runtime.
+- Stock debug-buffer initializers at 0x568bc, 0x568cc, 0x568d8 pass 0x10c000, 0x12c004 and 0x14c008 to 0x567e8; contiguous header and zero-fill writes cover 0x1fff4 bytes per buffer. Classified as stock-owned initialized-write ranges. The actual firmware-specific map now rejects these and both table ranges.
+- A direct ARM BL scan (conditional and unconditional, all ten verified initialized intervals) finds two L2 allocation calls within 0x58748 and seven mapping calls: five initialization calls, one fixed 4 KiB mapping at 0x1119000, one runtime wrapper 0xccd904 forwarding caller address and length. That wrapper has 26 direct BL references, including 0xcee3cc and 0xcee3ec which forward dynamic argument pairs with flags 3 and 11. Direct BL scan excludes indirect/Thumb/tail calls; no maximum live stock table demand established. Reducing the stock 512-slot limit to reserve its tail is **not qualified**, even if it could create an exclusive software reservation.
+- Correct firmware catalog expects an exact 65,536-byte boot ROM with SHA-256 781bd91b2fd60f659016f9070bc03dec5e0325064d649d00f8016f38ead9c1e6. No exact-size candidate was found in the project private, local-vault and scratch directories. The ROM's load contract and actual physical DRAM size remain unknown; no other model substituted and no camera ROM read requested/performed.
+
+## Implementation and verification
+
+Updated tools/x100f_memory_ownership_audit.py with exact stock slice digest checks and deterministic static fixed-boot exclusion classification; existing stock map now records the XPan gap as STOCK_RESERVED, 0 usable bytes, no placement permission. Outside these exclusions still means UNOWNED_NOT_AUTHORIZED, not free RAM. Historical synthetic budget unchanged but older document explicitly superseded as a placement candidate. Added four boundary/overlap tests; targeted 11/11 tests PASS, actual exact-stock memory-map check PASS with SHA identity unchanged. Two read-only Ghidra jobs, twelve verified CFG observations with normalized reachability counts. 32 preceding files copied and verified before edit. No standalone/pack changes; no VM or new emulated execution, flash, camera, SD, USB, C1-C7, other model, or boot payload.
+
+## Next gate
+
+Independent boot-owner reservation remains required. Obtain an existing exact ROM for read-only load-contract analysis if available; do not ask the camera to emit a dump or run any code under this step. If investigating a deliberate stock-L2-tail carve-out, establish a safe maximum live demand across the real runtime mapping call chain first, including indirect and non-ARM branches. No arbitrary XPan gap use, no speculative cap reduction. Native Fn3, actual preview/color/readback and captured JPEG remain NOT RUN.
+
+Results: docs/evidence/boot-mmu-ownership-20261218/result.json.

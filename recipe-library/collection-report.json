@@ -1,0 +1,46 @@
+{
+  "candidates": 114,
+  "unique_numeric_candidates": 114,
+  "duplicate_numeric_candidates": 0,
+  "rejected": {
+    "'Classic Negative'": 58,
+    "non-neutral unavailable feature": 62,
+    "source label mismatch": 1,
+    "numeric range/step": 11,
+    "non-discrete Kelvin": 19,
+    "'Auto (white priority)'": 3,
+    "'Eterna Bleach Bypass'": 15,
+    "'Eterna'": 24,
+    "'dynamic_range'": 1,
+    "'Reala Ace'": 9,
+    "'Nostalgic Negative'": 21,
+    "'Auto (ambience priority)'": 1,
+    "'Custom 1'": 1
+  },
+  "new_recipes": 100,
+  "preserved_originals": 7,
+  "total_vault": 107,
+  "packable_community": 77,
+  "manual_only_community": 23,
+  "compatibility": {
+    "source_XTransIII_compatible": 51,
+    "adapted_missing_features": 3,
+    "other_sensor_dials_fit_X100F": 46
+  },
+  "by_category": {
+    "Kodak & Vintage": 17,
+    "Street & Everyday": 35,
+    "Cinema & Night": 6,
+    "Slide & Landscape": 13,
+    "Portrait & Soft": 12,
+    "Black & White": 17
+  },
+  "top_9_checked": 9,
+  "packable_combined": 84,
+  "packed_bytes": 8080,
+  "native_adapter_qualified": false,
+  "hardware": "NOT_RUN",
+  "camera_write": false,
+  "sd_write": false,
+  "actual_inputs_unchanged": true
+}
