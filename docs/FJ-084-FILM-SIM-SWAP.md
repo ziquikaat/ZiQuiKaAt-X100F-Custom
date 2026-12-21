@@ -147,3 +147,12 @@ descriptors and remains unqualified. Later persistence/refresh, related
 0x1d7/0x1d8 writes, error/restore and runtime context remain UNKNOWN.
 Verdict CANDIDATE_NOT_QUALIFIED; smallest blocker is exact ordinary-context
 bank/slot dataflow plus later persistence boundary. No invocation/artifact.
+
+FJ-085-S3: Film route 0xc15458 sets r0=0x1d6,r1=0 then calls wrapper
+0xb510b8 at 0xc154b4. Wrapper tail-calls 0xbeb0d8, which calls selector
+0xc18e24(prop,0), then getter 0xbe2500(prop,bank=0,0,slot=selector result)
+at 0xbeb0fc. Thus bank is constant 0 in this route, but slot is dynamic
+runtime selector output, not proven constant 7. Per assignment stop at this
+immediate source; selector semantics/ordinary value UNKNOWN. Refresh call
+0xc16388 context does not itself prove slot. Alias gate remains UNKNOWN /
+CANDIDATE_NOT_QUALIFIED; no persistence/publication conclusion.
