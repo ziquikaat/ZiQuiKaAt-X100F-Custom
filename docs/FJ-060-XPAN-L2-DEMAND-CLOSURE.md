@@ -150,3 +150,41 @@ class after it. Recovery work remains separate and does not cure reservation.
   immutable.
 - No build/emit, MSI, SD/card, camera/USB/debug/service, flash/NVRAM,
   distribution, outreach, merge, or self-approval occurred.
+
+## FJ-061 correction and table-loop follow-up
+
+Lead review correctly rejected three checker inferences in the original
+version. The checker is now fail-closed by default: producer completeness,
+indirect edges, context identity, lifecycle/reuse, free-list integrity,
+reset/init, and other writers must all be explicit evidence. Empty producer
+sets, unknown context/lifecycle, zero length, and exact `2^32` end return
+UNKNOWN. A union above 492 is only `BOUND_INSUFFICIENT`; `OVERLAP_REACHABLE`
+requires an independently proven feasible fresh-allocation sequence reaching
+index 492. High-water inference requires a proven reuse invariant and a
+nonempty complete trace. Updated tests: **10/10 PASS**, including the lead's
+five counterexample classes, mutually exclusive 493 candidates, and
+multi-context duplicates crossing 492/493.
+
+Bounded table-loop producer result:
+
+- Entry `0x015f6e2c` has direct callers `0x015f793c`, `0x015f7950`, and
+  `0x015f7d50`, passing a state byte and enable flag 0/1. In the exact static
+  image its gate byte at `0x018b97f4` is 5, not required 11, so this route is
+  a no-op unless runtime state/table mutation occurs. If mutated, the shown
+  loop does not advance its entry pointer; termination/repetition therefore
+  depends on runtime bytes and is not qualified.
+- Entry `0x015f6e88` has direct callers `0x015f79fc` and `0x015f7a14`, also
+  passing state byte and enable flag. It iterates zero-start-terminated
+  8-byte start/length entries. State 1 selects table `0x018b9800`: 47 static
+  entries, 10 endpoint sections. Other states select `0x018b9bf0`: 19 static
+  entries, 18 endpoint sections.
+- Those counts are static-image table bounds only. The tables reside in RAM;
+  writer/mutation closure, call frequency, context identity, release/unmap,
+  and lifetime remain unproven. Repeated calls therefore cannot yet be
+  converted into a fresh-slot high-water bound.
+
+FJ-061 verdict remains **L2_DEMAND_UNKNOWN / RESERVATION_BLOCKED /
+HARDWARE_NO_GO**. The table loop is bounded under an explicit static-table
+assumption, but that assumption is not yet a runtime invariant. Smallest next
+producer class is the dynamic flag wrappers `0x00cee3cc/0x00cee3ec`, together
+with table-writer closure if the static-table bound is to be used.
