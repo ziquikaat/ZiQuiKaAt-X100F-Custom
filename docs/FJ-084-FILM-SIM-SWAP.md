@@ -175,3 +175,15 @@ prove later flush/persistence absent. Film route itself is getter/converter/
 shadow, while Film branch/refresh aggregates can reach wrapper paths.
 Verdict CANDIDATE_NOT_QUALIFIED; unresolved edge is backend descriptor
 semantics and any later dirty/flush publication. No invocation/artifact.
+
+FJ-085-S6: backend 0xcd42f0 and 0xcd431c each unpack descriptor
+(ptr,u16 offset,u16 length) and call immediate targets 0xcc5890 / 0xcc59ac
+respectively with (ptr,offset,length); return 0 on callee 0 else 62.
+Descriptor audit value (0x1122e3c,0xe74,0x10). Length/coverage semantics are
+not proven, so do not assert whether active Film byte 0x1122f4e is covered;
+simple ptr+0x10 would not cover it, while offset may be storage offset.
+Immediate callees enter queue/helper family (0xcca5a8 etc.), so sync/dirty/
+copy/persistent-I/O classification remains UNKNOWN in bounded layer.
+Concrete unresolved dispatcher/persistence edge for Zaka: 0xcc5890/0xcc59ac
+descriptor contract and eventual storage/flush consumer. Refresh wrapper
+evidence is aggregate/other-property, not proven Film-specific backend edge.
