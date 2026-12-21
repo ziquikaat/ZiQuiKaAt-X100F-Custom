@@ -43,3 +43,10 @@ observation of PROVIA selector/coefficient IDs under known context. No new
 candidate before separate lead review.
 
 Hardware colour NOT_RUN; 0/107; deployment BLOCKED.
+
+## Correction (FJ-072)
+
+Provider address-space size does not prove absence from DAT package:
+compressed/mapped records can decode to another destination extent.
+The `RESOURCE_PRIMARY_INPUT_MISSING` inference from file/image size is
+withdrawn; see FJ-072 coverage result.
