@@ -113,3 +113,8 @@ Owner/Kelvin hashes verified; diff exactly 0xe51248/0xe51388. Shadow rep3:
 10/30/5 and emits 5000/2500/6700 in both variants, no error. Thus identified
 PTP D017 field alone cannot explain FJ-077 native crossover. Live invocation,
 timing and ISP consumer remain UNKNOWN. E109 reader negative retracted.
+
+Owner approved preparation of limited Film Swap trial package for lead review
+only. Private package prepared with exact ffsys/FPUPDATE companion hashes and
+existing derivative 7bc4c90d...; no SD copy/camera until separate lead release
+and owner trial approval.
