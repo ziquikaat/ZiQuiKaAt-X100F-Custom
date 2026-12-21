@@ -39,6 +39,7 @@ and verifies the resulting byte written to software shadow offset `0x29`.
 Thus representation-3 is the native colour-route/shadow value in the exact
 isolated audit, not merely recipe projection. Ordinary UI invocation,
 refresh timing and ISP/Live View/JPEG consumption remain trial questions.
-Table pointer is sole property pointer to `0xe5a598`; sentinel-derived extent
-`[0xe5a598,0xe5a6e8)` does not overlap another property conversion table.
+Table is shared by FILM_SIM/FILM_SIM_ACROS/FILM_SIM_MONO properties
+`0x1d6/0x1d7/0x1d8`; sentinel-derived extent `[0xe5a598,0xe5a6e8)` has no
+other property-table overlap. Shared use is a trial risk to record.
 Control: Classic Chrome storage/representation-3 13 unchanged.
