@@ -106,3 +106,10 @@ It mirrors section 6 loaded/BSS sizes but source/content differ; metadata does
 not identify a peer executable, IPC contract, alternate-bank role, or distinct
 destination. Classification UNKNOWN; no other-processor inference from
 size/load alone. Verdict PEER_INPUT_ABSENT_FROM_KNOWN_INVENTORY / UNKNOWN.
+
+FJ-084-S7: both D017 call sites 0x1487ca4 and 0x1483c30 BL writer 0x1479d08.
+Owner/Kelvin hashes verified; diff exactly 0xe51248/0xe51388. Shadow rep3:
+5000 20→0, 2500 0→20, 6700 25→25. Writer rep3→rep4 selects original rows
+10/30/5 and emits 5000/2500/6700 in both variants, no error. Thus identified
+PTP D017 field alone cannot explain FJ-077 native crossover. Live invocation,
+timing and ISP consumer remain UNKNOWN. E109 reader negative retracted.
