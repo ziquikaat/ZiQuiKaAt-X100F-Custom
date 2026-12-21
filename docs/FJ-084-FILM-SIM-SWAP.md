@@ -133,3 +133,17 @@ use. Kelvin aggregate boundary around 0xc0ba60/route 0xc0bbbc remains
 UNKNOWN, so Kelvin overwrite is not independently closed. No qualified
 dynamic temporary apply/readback contract yet; blocker remains active
 storage/backend publication semantics. No artifact/hook/hardware.
+
+FJ-085-S2 active Film storage: existing isolated audit address model maps
+FILM_SIM live offset 0x122 at BASE 0x1122e2c (slot7 model) versus custom
+offset 0x29 in CBANK 0x1123d70+slot*256 (slots0-6 model), with separate
+mirrors. This supports separate active vs C1-C7 records in the model, but
+actual bank/slot argument source in route 0xc15458/refresh and whether
+ordinary context always selects that active record remain UNKNOWN; do not
+infer from synthetic fixture. Lower setter 0xbb6ffc/getter 0xbe2500 were
+isolated-audited with active+mirror write/readback and no immediate backend
+call in that bounded model; wrapper 0xb51098 separately calls backend
+descriptors and remains unqualified. Later persistence/refresh, related
+0x1d7/0x1d8 writes, error/restore and runtime context remain UNKNOWN.
+Verdict CANDIDATE_NOT_QUALIFIED; smallest blocker is exact ordinary-context
+bank/slot dataflow plus later persistence boundary. No invocation/artifact.
