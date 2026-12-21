@@ -28,6 +28,7 @@ class Evidence:
     free_list_integrity_known: bool = False
     reset_init_known: bool = False
     other_writers_closed: bool = False
+    one_table_per_context_section: bool = False
     feasible_fresh_sequence_proven: bool = False
 
 
@@ -60,6 +61,7 @@ def verdict(mappings: list[Mapping], evidence: Evidence) -> str:
         evidence.free_list_integrity_known,
         evidence.reset_init_known,
         evidence.other_writers_closed,
+        evidence.one_table_per_context_section,
     )
     if not mappings or not all(required):
         return "UNKNOWN"
@@ -70,6 +72,8 @@ def verdict(mappings: list[Mapping], evidence: Evidence) -> str:
             return "UNKNOWN"
         sections.update(found)
     if len(sections) <= SAFE_FRESH_LIMIT:
+        if evidence.feasible_fresh_sequence_proven:
+            return "CONTRADICTION"
         return "ARITHMETIC_FIT"
     if evidence.feasible_fresh_sequence_proven:
         return "OVERLAP_REACHABLE"
