@@ -89,3 +89,13 @@ setter 0xbf4b48 (shadow +0x57), wrapper, and same refresh. Thus generic apply
 shows analogous direct-shadow+refresh structure, not a proven Kelvin-only
 explanation. Argument representation, ordinary UI invocation, persistence and
 runtime publication remain UNKNOWN. No new actionable edge; pause.
+
+FJ-084-S6 PTP crosswalk: libgphoto2 maps D001 FilmSimulation, D017
+ColorTemperature, D007 DR, D00B/D00C WB tuning; PROVIA=1, Classic Chrome=11,
+ACROS=12 matching rep4. This strongly supports PTP-property serialization
+hypothesis, not native ISP proof. Code list at 0x1894964 contains D001/D017,
+but bounded inspection did not demonstrably resolve D017 case target/dataflow
+in builder 0x148723c; actual emitted Kelvin field remains UNKNOWN. No assumed
+formula, PTP command, USB, hardware, or alternate patch. R6 corrections:
+same-table composition selects original row; E84 arithmetic gives 0x11aa464;
+enumerated fallback count 242/256.
