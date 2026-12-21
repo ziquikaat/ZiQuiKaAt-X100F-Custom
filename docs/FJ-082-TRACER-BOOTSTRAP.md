@@ -92,3 +92,12 @@ address likely); capacity literal 512000 has 2 aligned hits
 External export, enable condition, Kelvin producer and safe readback remain
 UNKNOWN. Verdict: NATIVE_RECORDER_COMPONENTS_IDENTIFIED /
 EXTERNAL_EXPORT_UNKNOWN / NO_DEVICE_ARTIFACT.
+
+### Lead update — native log reader / command handler
+
+Lead identified log reader `0x00c1dcdc` and command handler `0x014f3174`.
+Reader mutates buffer state; another export path may involve camera storage.
+Normal-shooting export remains unverified and may be debug/service only.
+Do not use directly; no further address scanning. Remaining question:
+normal-shooting usable export vs debug/service-only; if unresolved, close
+this branch. No device artifact.
