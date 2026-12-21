@@ -79,3 +79,16 @@ path, or safe observation without mutation. No device artifact.
 Verdict: NATIVE_EVENT_RECORDER_CANDIDATE / EXPORT_PATH_UNKNOWN.
 Next: one-hop data-flow from recorder globals to reader/export consumer and
 event-ID producers near Kelvin route; stop if only crash/debug dump path.
+
+### FJ-083 export-path bounded check
+
+Lead components: init `0x56880`, record `0x56fb0`, copy `0x578fc`,
+callback `0xc1d14c`, second buffer `0x04c85000` / 512000 B.
+Muse direct-BL census: init 2 callers (`0x58bdc/e4`), record 110,
+copy 0, callback 0 — copy/callback are indirect/table-registered candidates,
+not dead code. Aligned literal `0x04c85000`: 0 hits (computed/registered
+address likely); capacity literal 512000 has 2 aligned hits
+(`0xf3ec60`, `0x18b355c`) without proven binding.
+External export, enable condition, Kelvin producer and safe readback remain
+UNKNOWN. Verdict: NATIVE_RECORDER_COMPONENTS_IDENTIFIED /
+EXTERNAL_EXPORT_UNKNOWN / NO_DEVICE_ARTIFACT.
