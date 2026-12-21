@@ -99,3 +99,10 @@ in builder 0x148723c; actual emitted Kelvin field remains UNKNOWN. No assumed
 formula, PTP command, USB, hardware, or alternate patch. R6 corrections:
 same-table composition selects original row; E84 arithmetic gives 0x11aa464;
 enumerated fallback count 242/256.
+
+PTP peer inventory: section-table record 7 is load=0, loaded size 0x66f000,
+BSS 0x19cb000 size 0x92f000, source 0x7d0000 extent 0x7f0000, flags 0x20/0.
+It mirrors section 6 loaded/BSS sizes but source/content differ; metadata does
+not identify a peer executable, IPC contract, alternate-bank role, or distinct
+destination. Classification UNKNOWN; no other-processor inference from
+size/load alone. Verdict PEER_INPUT_ABSENT_FROM_KNOWN_INVENTORY / UNKNOWN.
