@@ -52,3 +52,18 @@ FJ-084 must stay quarantined and must not be trialled until Zaka/lead proves
 whether ISP consumes rep3 directly or rep4 via IPC, and whether serializer
 uses this table. No alternate-column patch is proposed without native proof.
 Verdict update: CANCELLATION_MATH_CONFIRMED_IF_SAME_TABLE / TRIAL_HELD.
+
+FJ-084-S3: owner/derivative hashes re-verified; native converter contract from
+existing audit is first-match over 20 rows terminated by `(65535,65535,65535,
+65535)`, unsupported output or no match returns `(0,error=1)`. This contradicts
+R5 499/439-row and all-0xffffffff sentinel claims. Valid composition has no
+stock/derivative serializer-output difference: PROVIA ordinal0/storage0
+rep3 0→14 then rep4 1 both; ACROS ordinal16/storage14 rep3 14→0 then rep4
+12 both; Classic Chrome ordinal14/storage13 rep3 13 then rep4 11 both.
+Selected rows for second conversion are respectively 0,16,14 in both images.
+Inherited-filter ordinals 7 and 15 are unsupported rows: first conversion
+errors and latched error/fallback must be distinguished from valid rep4=1;
+feeding error output 0 onward is not a valid serializer path. Properties
+0x1d6/0x1d7/0x1d8 share table pointer 0xe5a598, so shared-property risk remains.
+Verdict: VALID_SERIALIZER_OUTPUT_UNCHANGED / TRIAL_HELD / LAB_NOT_FOR_SD.
+Final IPC callback and Live View/still/JPEG consumer remain UNKNOWN.
