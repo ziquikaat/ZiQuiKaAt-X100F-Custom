@@ -6,7 +6,7 @@ preserved.
 
 ## Verdict
 
-`CHROMA2_SOURCE_TRACED / DIRECT_VALUE_NOT_IN_FULL / BOUNDED_BRANCH_CANDIDATE / LEAD_APPROVAL_REQUIRED`
+`CHROMA2_SOURCE_TRACED / NO_DIRECT_DATA_SOURCE_IN_FULL / STOP_BEFORE_CAMERA_ARTIFACT`
 
 ## Source of the four chroma values
 
@@ -49,27 +49,16 @@ These are two distinct publication paths consistent with preview/still
 consumers, but static evidence alone does not label which is Live View and
 which is JPEG. Hardware observation must establish that mapping.
 
-## Bounded first-colour candidate
+## Candidate decision
 
-Smallest exact observable candidate is not a new engine: widen the existing
-special-film branch so PROVIA film ID 0 uses helper `0x014dc6b4`.
+No qualified direct data change exists yet. Issue #25 expressly forbids
+patching instructions as a substitute for a data source, so no branch or
+immediate-constant candidate is proposed. Redirecting an ID record remains
+only a hypothesis until the exact PROVIA selector/index, target record
+values/range, refresh path, and Live View/JPEG labels are closed with
+primary evidence. Stop before any camera artifact.
 
-Current logic: special if `(film-2)<=1` or `(film-10)<=3`.
-Proposed logic: special if `(film-0)<=3` or `(film-10)<=3`.
-This changes two instruction immediates in stock-owned section-6 code:
-`0x014dc778` subtract immediate 2→0 and `0x014dc780` compare immediate
-1→3. No new code bytes, RAM, table, selector, or C1–C7 path is added.
-Side effect: film ID 1 also enters the special path; test must use PROVIA
-and record that limitation. Expected result is strong chroma reduction /
-mono-like rendering if helper semantics match the special-film path.
-
-This is a code-immediate candidate, not data-only, so it requires explicit
-lead/owner approval before any test build. If lead requires strictly
-data-only, next step is closing the resource selector/index for PROVIA and
-redirecting only its existing ID record to a known strong-desaturation
-record; do not guess that index.
-
-## Validation if approved
+## Validation after a qualified data record is closed
 
 1. Host: exact owner Full baseline; delta only two immediates; independent
    readback; marker/load proof retained or separately identifiable.
