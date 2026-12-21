@@ -33,7 +33,7 @@ success is never inferred from setter return alone.
 
 ## Host mock
 
-`research/fj078-dynamic-kelvin/test_dynamic_kelvin_contract.py`: 8/8 PASS
+`research/fj078-dynamic-kelvin/test_dynamic_kelvin_contract.py`: 11/11 PASS
 (cancel, confirm+restore, rejection, refresh/readback failure with error state and restore attempt,
 restore; persistent-write mock list remains empty). Mock proof only.
 

@@ -9,16 +9,20 @@ class MockNative:
   self.active=k
   if self.fail=='refresh':raise RuntimeError('refresh')
 class Session:
- def __init__(self,n):self.n=n;self.original=n.read();self.state='open';self.selected=None
+ def __init__(self,n):
+  self.n=n;self.original=n.read()
+  if self.original not in VALID:raise ValueError('invalid original snapshot')
+  self.state='open';self.selected=None;self.restore_outcome=None;self.attempts=[]
  def _require(self,*states):
   if self.state not in states:raise RuntimeError(f'blocked:{self.state}')
  def _apply_verified(self,k):
-  self.n.apply(k)
+  self.attempts.append(k);self.n.apply(k)
   if self.n.read()!=k:raise RuntimeError('readback')
- def _fail(self,exc):
+ def _fail(self,exc,restore=True):
   self.state='error'
-  try:self._apply_verified(self.original)
-  except Exception:pass
+  if restore:
+   try:self._apply_verified(self.original);self.restore_outcome='verified'
+   except Exception as e:self.restore_outcome=f'failed:{type(e).__name__}'
   raise exc
  def preview(self,k):
   self._require('open','preview')
@@ -29,16 +33,18 @@ class Session:
  def cancel(self):
   self._require('open','preview')
   try:self._apply_verified(self.original)
-  except Exception as e:self._fail(e)
+  except Exception as e:self.restore_outcome=f'failed:{type(e).__name__}';self._fail(e,restore=False)
   self.state='cancelled'
  def confirm(self):
   self._require('preview')
-  if self.n.read()!=self.selected:self._fail(RuntimeError('readback'))
+  try:ok=self.n.read()==self.selected
+  except Exception as e:self._fail(e)
+  if not ok:self._fail(RuntimeError('readback'))
   self.state='confirmed'
  def restore(self):
   self._require('confirmed')
   try:self._apply_verified(self.original)
-  except Exception as e:self._fail(e)
+  except Exception as e:self.restore_outcome=f'failed:{type(e).__name__}';self._fail(e,restore=False)
   self.state='restored'
 class T(unittest.TestCase):
  def test_cancel(self):
@@ -75,3 +81,16 @@ class T(unittest.TestCase):
   with self.assertRaises(RuntimeError):s.preview(5000)
   self.assertEqual(s.state,'error')
 if __name__=='__main__':unittest.main()
+
+class LeadCounterexamples(unittest.TestCase):
+ def test_invalid_original(self):
+  n=MockNative();n.readback_override=6500
+  with self.assertRaises(ValueError):Session(n)
+ def test_confirm_read_exception(self):
+  n=MockNative();s=Session(n);s.preview(2500);n.read=lambda:(_ for _ in ()).throw(RuntimeError('read'))
+  with self.assertRaises(RuntimeError):s.confirm()
+  self.assertEqual(s.state,'error');self.assertIsNotNone(s.restore_outcome)
+ def test_restore_no_retry(self):
+  n=MockNative();s=Session(n);s.preview(2500);s.confirm();n.fail='apply'
+  with self.assertRaises(RuntimeError):s.restore()
+  self.assertEqual(s.attempts.count(6700),1);self.assertTrue(s.restore_outcome.startswith('failed'))
