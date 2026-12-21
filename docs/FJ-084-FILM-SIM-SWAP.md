@@ -156,3 +156,10 @@ runtime selector output, not proven constant 7. Per assignment stop at this
 immediate source; selector semantics/ordinary value UNKNOWN. Refresh call
 0xc16388 context does not itself prove slot. Alias gate remains UNKNOWN /
 CANDIDATE_NOT_QUALIFIED; no persistence/publication conclusion.
+
+FJ-085-S4: selector 0xc18e24 is a 24-byte constant function:
+push fp; fp=sp; r0=7; pop fp; bx lr. SHA-256 of bytes
+0xc18e24..0xc18e3c is recorded in lead report. It ignores prop/bank and has
+no guards/globals/branches, so Film route getter is bank0/slot7. Under the
+existing address model this is active record separate from custom slots0-6.
+Alias gate CLOSED for this route; later persistence/publication still UNKNOWN.
