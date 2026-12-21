@@ -202,3 +202,41 @@ Owner Full SD Boot comparison remains pending receipt of the owner's four
 files in Muse's workspace; ChatGPT's attachment inspection is not a substitute
 for Muse verifying the exact artifacts. No owner file was uploaded to GitHub,
 generator run, SD copied, or hardware tested.
+
+### Owner Full SD Boot artifact comparison
+
+Muse received the owner's four files privately on 2026-12-21 and verified:
+`USAGE.md` 3,416 B / `b8104e2d…`, `MANIFEST.txt` 314 B / `9aaa8e50…`,
+`X100F-SD.zip` 8,273,534 B / `d01521d0…`, and `x100f-firmware.zip`
+27,557 B / `9718cf5d…`. Both ZIP CRC checks pass; Python sources parse.
+The SD ZIP contains exact `ffsys.bin` 2,048 B / `b1e52216…`, owner Full
+`ffboot.bin` 44,969,984 B / `bfbdda4c…`, and the same manifest; it does not
+contain `FPUPDATE.DAT`, although the usage text requires that third file on
+the card. Generator was not run.
+
+Against FJ-056 XPan Full baseline (`d3fd3cf9…`), owner Full differs by 182
+bytes in 41 runs. All differences are the image-header base word, one loader
+configuration byte, and preload helper/parameter/cache code in
+`[0x00103000,0x001031d8)`. The five plan edits, raw-section-1 80-byte helper,
+and two BL redirects are byte-identical to FJ-056. Owner Full has nonzero
+bytes only in L2 slot 492; FJ-056 has no nonzero L2-arena slot. FJ-058 Micro
+instead persistently places carrier/engine/table across slots 492–510 for
+runtime ISP hooks.
+
+Static reference closure for owner slot-492 helper: the only aligned literal
+`0x00103000` is the image-header base at `0x20`; no aligned direct BL targets
+`0x00103000` or cache helper `0x00103198`, and no aligned literal references
+the latter. The separate raw-section-1 helper at `0x00cc17a8` has three
+direct BL callers and is not in the L2 arena. This supports, but does not
+prove, an early/disposable preload-helper lifecycle: external boot-ROM entry,
+reset/resume/re-entry, indirect references, allocator-init ordering, and
+whether slot 492 may be overwritten before last helper use remain unproven
+without exact boot ROM or runtime evidence.
+
+Therefore owner Full is the better integration foundation to investigate
+because it has no persistent runtime engine in slots 493–510 and its only
+L2-arena content is one early-helper slot. It is not yet qualified: provenance
+as byte-identical to an independently identified FujiMod reference, recovery
+by battery/card removal, no-flash/no-NVRAM behavior, helper last-use versus
+L2 allocator initialization, and real boot remain unproven. Hardware NOT_RUN,
+SD NOT_QUALIFIED, deployment BLOCKED, 0/107 camera-qualified.
