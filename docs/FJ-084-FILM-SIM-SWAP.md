@@ -118,3 +118,18 @@ Owner approved preparation of limited Film Swap trial package for lead review
 only. Private package prepared with exact ffsys/FPUPDATE companion hashes and
 existing derivative 7bc4c90d...; no SD copy/camera until separate lead release
 and owner trial approval.
+
+FJ-084 hardware result (lead/owner reported): stock PROVIA/ACROS/Classic
+median chroma 58/0/42; Film Swap 0/53/64. Live View crossover and stock
+boot after shutdown/battery/SD removal owner-confirmed. EXIF, C1-C7/NVRAM,
+general recovery and on-card hash receipt remain unverified. No repeat.
+
+FJ-085 dynamic active-apply feasibility: common refresh 0xc161d8 directly
+calls Film route 0xc15458 at 0xc16388, so refresh re-derives Film shadow
+from active storage; a shadow-only Film apply would be overwritten if this
+refresh runs after it. Refresh immediate callees also include aggregate
+paths calling wrapper 0xb51098, which remains unqualified for nonpersistent
+use. Kelvin aggregate boundary around 0xc0ba60/route 0xc0bbbc remains
+UNKNOWN, so Kelvin overwrite is not independently closed. No qualified
+dynamic temporary apply/readback contract yet; blocker remains active
+storage/backend publication semantics. No artifact/hook/hardware.
