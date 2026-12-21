@@ -162,3 +162,16 @@ push fp; fp=sp; r0=7; pop fp; bx lr. SHA-256 7f96393d62cc5c17465d5a7e5b8d7ba3e9e
 no guards/globals/branches, so Film route getter is bank0/slot7. Under the
 existing address model this is active record separate from custom slots0-6.
 Alias gate CLOSED for this route; later persistence/publication still UNKNOWN.
+
+FJ-085-S5: wrapper 0xb51098 thunks to 0xbe2490. It gets slot7 from
+0xc18e24; bank0 path calls 0xbb650c with descriptor base 0x1122e3c, then
+lower setter 0xbb6ffc(prop,value,0,7); if setter result !=1 calls 0xbb639c.
+Immediate helpers reach backend descriptor targets 0xcd42f0/0xcd431c and
+error helper 0xbefa84. Existing isolated audit descriptor is
+(0x1122e3c,0xe74,0x10), but actual backend side effect/persistent I/O is
+UNKNOWN because backend was stubbed. Lower setter isolated model writes
+active+mirror and readback, with no immediate backend call; this does not
+prove later flush/persistence absent. Film route itself is getter/converter/
+shadow, while Film branch/refresh aggregates can reach wrapper paths.
+Verdict CANDIDATE_NOT_QUALIFIED; unresolved edge is backend descriptor
+semantics and any later dirty/flush publication. No invocation/artifact.
