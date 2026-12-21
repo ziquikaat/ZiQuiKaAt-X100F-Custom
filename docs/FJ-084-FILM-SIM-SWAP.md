@@ -1,19 +1,33 @@
 # FJ-084 — Film Simulation Swap host candidate
 
-Owner Full `bfbdda4c…4358`, property `UI_SETP_FILM_SIM 0x1d6`, table
-`0x00e5a598`: 20 rows + sentinel. Existing backup mapping: PROVIA storage 0,
-ACROS storage 14. Rows: PROVIA internal 0; ACROS internal 11.
-Private derivative swaps only internal words at `0xe5a5a0` (0→11) and
-`0xe5a6a0` (11→0), preserving storage/labels and column uniqueness.
-Whole-file diff exactly 2 bytes; same size; SHA-256 7bc4c90dd33a1c04c6c0eb237d3878c78adc1f6f9f2f0b2931b6798b3d2bcd4a.
-Quarantined LAB_NOT_FOR_SD. No SD/camera/hook/RAM/tracer/flash.
-Expected if later approved: select PROVIA→ACROS mono, ACROS→PROVIA colour,
-control unchanged. Live View/JPEG/C1-C7/EXIF/recovery NOT_RUN.
-Verdict: FILM_SIM_SWAP_HOST_CANDIDATE / HARDWARE_NOT_RUN.
+Owner Full SHA-256 `bfbdda4c…4358`; property `UI_SETP_FILM_SIM 0x1d6`;
+property pointer resolves table `0x00e5a598`, 20 rows + sentinel.
+Conversion columns are row index plus four words. PROVIA row
+`(0,0,0,1)`, ACROS row `(14,11,14,12)`. Existing backup mapping identifies
+storage 0=PROVIA and 14=ACROS. Private derivative swaps representation-3
+values `0↔14` at `0xe5a5a0`/`0xe5a6a0`; value 11 is second word, unchanged.
+Storage/labels preserved. Derivative same size, SHA-256
+`7bc4c90dd33a1c04c6c0eb237d3878c78adc1f6f9f2f0b2931b6798b3d2bcd4a`,
+whole-file diff exactly offsets `0xe5a5a0`, `0xe5a6a0`; reverse swap restores
+owner Full SHA. Quarantined LAB_NOT_FOR_SD; no rebuild.
 
-Correction: conversion columns are row index + four words; representation 3
-is third word. PROVIA row (0,0,0,1), ACROS row (14,11,14,12); swapped
-representation-3 values are 0↔14 at 0xe5a5a0/0xe5a6a0. Value 11 is second
-word, not swapped. Derivative unchanged; lead 475 conversion cases no new
-errors. Native colour meaning of representation 3 / code 14 still requires
-lead acceptance before camera trial.
+Conversion matrix, all source/destination representations 0..4 over union
+values plus invalid `0xdeadbeef`: stock 475 cases = 412 success + 63 expected
+errors; derivative 475 = 412 + 63. Unsupported sentinel rows and invalid
+values retain error semantics; control rows unchanged.
+
+Native-meaning evidence and limits: exact X100F audits identify FILM_SIM
+storage dispatch and colour-policy route `0x00c15458`; recipe projection
+uses representation 3 as internal value. This supports code 14 as ACROS
+internal representation, but ordinary selection→refresh→Live View/JPEG,
+EXIF, C1–C7, persistence and recovery remain unproven. No SD/camera trial
+authorized by this report.
+
+Paper trial protocol if separately approved: stock references PROVIA,
+ACROS, control; verify on-card hashes; one limited boot; expected PROVIA
+selection→ACROS mono Live View/JPEG, ACROS selection→PROVIA colour, control
+unchanged; record EXIF and C1–C7; normal shutdown/remove card/stock boot.
+Stop immediately, do not repeat, on abnormal boot/hang/menu/setting/card
+error or failure to return stock. No flash/NVRAM repair.
+Verdict: FILM_SIM_SWAP_HOST_CANDIDATE / NATIVE_MEANING_SUPPORTED_NOT_CLOSED /
+HARDWARE_NOT_RUN.
