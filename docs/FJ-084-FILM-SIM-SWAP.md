@@ -35,7 +35,7 @@ HARDWARE_NOT_RUN.
 FJ-084-S2 semantic gate: `tools/x100f_backup_inspect.py` lines 40–43 maps
 storage 14 to ACROS. Exact colour-route audit maps FILM_SIM to route
 `0x00c15458`, converts active storage representation 1→3, applies policy,
-and verifies the resulting byte written to software shadow offset `0x29`.
+and verifies the resulting byte written to software shadow offset `0x57` (destination `0x112f5b7`).
 Thus representation-3 is the native colour-route/shadow value in the exact
 isolated audit, not merely recipe projection. Ordinary UI invocation,
 refresh timing and ISP/Live View/JPEG consumption remain trial questions.
