@@ -42,3 +42,25 @@ Exact dependency: primary exact-model allocation/bootstrap record proving an
 owned executable/data lease plus safe entry and independent log export, or a
 maintainer-supplied qualified observation facility. Stop; no generic repeat.
 Preserve FJ-077, owner Full, 107/255.
+
+## Lead correction — nearby candidates
+
+Initial anchor-caller scan was the wrong focus: anchors are sites inside a
+buffer-processing region, not necessarily function entries. Nearby direct BLs:
+`0x015d1c20→0x00cca5a8`, `0x015d1c28→0x0161f8d4`,
+`0x015d1c3c→0x00cca458`, `0x015d1c64→0x00cdee84`,
+`0x015d1c7c/98→0x00cdef34`.
+
+| Candidate | Direct BL callers | Bounded fan-out / prior evidence | Classification |
+|---|---:|---|---|
+| `0x00cca5a8` | 1045 | low helpers + `0x00cc9fc8`; prior FS audit: shared queue helper | queue/sync helper, not allocator proven |
+| `0x0161f8d4` | 43 | one fan-out `0x00ccd8a8` in first 0x400 | wrapper, semantics UNKNOWN |
+| `0x00cca458` | 149 | same low-helper family as cca5a8 | queue/sync helper candidate |
+| `0x00cdee84` | 57 | paired wrapper to `0x00cdb528` | buffer/mapping wrapper candidate |
+| `0x00cdef34` | 55 | paired wrapper to `0x00cdb528` | buffer/mapping wrapper candidate |
+
+No candidate yet shows allocation size input → owned pointer output, free/
+release pairing, capacity, lifetime, permissions or failure contract.
+Therefore allocator remains UNKNOWN; tracer placement/bootstrap/output remain
+blocked. Next evidence must be data-flow at these call sites (arguments,
+return use, release pairing), not another caller census.
