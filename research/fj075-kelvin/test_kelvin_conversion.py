@@ -22,8 +22,6 @@ def test_swap_bijective():
     assert conv(r,0,3,1)==10 and conv(r,20,3,1)==30
     assert conv(r,0,3,4)==5000 and conv(r,20,3,4)==2500
     for col in (0,2,3):assert len({x[col] for x in r})==31
-if __name__=='__main__':
-    test_stock();test_one_word_duplicate_reverse();test_swap_bijective();test_full_domain_and_negatives();print('4/4 PASS')
 
 UNSUPPORTED=2147483646
 def convert_ref(rows,v,src,dst):
@@ -47,3 +45,5 @@ def test_full_domain_and_negatives():
     assert convert_ref(ROWS,10,1,2)==(0,1)  # unsupported destination
     assert convert_ref(ROWS,999,1,3)==(0,1) # missing key
     assert convert_ref(ROWS,10,-1,3)==(0,1) and convert_ref(ROWS,10,1,5)==(0,1)
+if __name__=='__main__':
+    test_stock();test_one_word_duplicate_reverse();test_swap_bijective();test_full_domain_and_negatives();print('4/4 PASS')
