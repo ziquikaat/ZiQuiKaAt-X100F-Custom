@@ -10,3 +10,10 @@ Quarantined LAB_NOT_FOR_SD. No SD/camera/hook/RAM/tracer/flash.
 Expected if later approved: select PROVIA→ACROS mono, ACROS→PROVIA colour,
 control unchanged. Live View/JPEG/C1-C7/EXIF/recovery NOT_RUN.
 Verdict: FILM_SIM_SWAP_HOST_CANDIDATE / HARDWARE_NOT_RUN.
+
+Correction: conversion columns are row index + four words; representation 3
+is third word. PROVIA row (0,0,0,1), ACROS row (14,11,14,12); swapped
+representation-3 values are 0↔14 at 0xe5a5a0/0xe5a6a0. Value 11 is second
+word, not swapped. Derivative unchanged; lead 475 conversion cases no new
+errors. Native colour meaning of representation 3 / code 14 still requires
+lead acceptance before camera trial.
