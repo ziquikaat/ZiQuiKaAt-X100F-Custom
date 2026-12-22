@@ -13,3 +13,9 @@ Refresh generic, APPLY_CUSTOM_ISP wrapper backend risk unqualified.
 Conversion verification: 0x18 ptr E56798 8 rows identity rep0=rep1, input2->slot2.
 0x20 ptr E591C8 2 rows. 0x1CE/0x1D0 ptr E574A8 64 rows; 0x3E is rep1 at
 row58 (rep0=58), row62 unsupported. 0xB533BC(0x20) source UNKNOWN.
+Trace correction: 0xB533BC(0x20) returns 0 (special-case), not table scan.
+Chain 13CA908: value0 -> prop18 rep0->1 slot0 -> global byte -> gate145DDF8
+(mapping BEDBB0, assignment getter, prop1CE rep1->0, helper145CCEC);
+gate nonzero returns, zero generic14A8D98/-1. Dispatcher next 13CA94C.
+Scenario 188DE40->13CA6E0 checks C0EFA0(14A),145C1CC(18,20)==1,
+147515C(20)==0 then 1465B78/14A2BD4(93E/50A).
