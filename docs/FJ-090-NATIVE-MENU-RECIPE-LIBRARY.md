@@ -8,3 +8,5 @@ Correction: action2035 slot1, action0004 slot2 Fn3 candidate.
 Sites13D5630 full chain B533BC(4)->prop18->gate145DDF8->resolver;
 13D6E7C gate145DDF8->resolver(4), slot preset elsewhere.
 Physical Live View Fn3 path UNKNOWN.
+FJ-090-S2: old mapping docs corrected. Scenario0x64 Film menu cells
+not identified from bounded table bases; Fn3->Film menu path UNKNOWN.
