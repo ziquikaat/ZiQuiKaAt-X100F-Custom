@@ -22,3 +22,8 @@ Scenario 188DE40->13CA6E0 checks C0EFA0(14A),145C1CC(18,20)==1,
 28 dispatcher sites mapped; B533BC table E45874 trigger->slot:
 20->0,2035->2,4->3,5->4,3->5,2025->6,23->7,0->8,2053->32.
 Fn3 slot2 branch dispatcher site 13CBB74, trigger 2035.
+Fn3 handler 13CB904 scenario entry 188DE88. Pre-resolver checks:
+global byte, C09140(60),146AB80, getter prop1BD==1, byte, C08710,
+trigger2035->slot2->gate145DDF8; gate nonzero return, zero generic/-1;
+else resolver1477D28 at13CBB74. Press/hold/release UNKNOWN.
+Claim candidate before resolver/gate, unqualified.
