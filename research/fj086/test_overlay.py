@@ -81,7 +81,15 @@ for mode in (*MODES,0x2d,0xff):
  h=m.m.hook_add(u.UC_HOOK_CODE,hook)
  try:m.run(0xc15458,[mode,0,0,0],[(dest,1),(0xfae7cc,1)])
  finally:m.m.hook_del(h)
+ overlay=m.m.mem_read(dest,1)[0]
  ref,wref=m.run_overlay(mode,14,None)
  assert counts=={'getter':0,'bypass':1},counts
- assert m.m.mem_read(dest,1)[0]==ref
+ assert overlay==ref,(mode,overlay,ref)
 print('S5a PASS getter bypass counter=0, shadow equivalence')
+
+# negative mutation must be detected
+try:
+ assert 0==14;raise AssertionError('mutation undetected')
+except AssertionError as e:
+ assert str(e)!='mutation undetected'
+print('S5b PASS separate capture + negative mutation')

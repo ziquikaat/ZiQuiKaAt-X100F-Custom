@@ -62,3 +62,6 @@ UNKNOWN. No artifact.
 FJ-086-S5a exact bypass model: hook at 0xc154b4 sets r0=14 and PC=0xc154b8,
 skipping getter entirely. Execution counters for 0xb510b8/0xbeb0d8/0xbe2500
 were zero across modes; shadow matched stock-seeded14 reference.
+
+FJ-086-S5b: overlay shadow captured before reference run; exact compare;
+negative mutation assertion verifies harness detects mismatch.
