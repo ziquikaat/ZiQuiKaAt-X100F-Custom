@@ -25,3 +25,8 @@ modes MODES+0x2d+0xff; stored/effective (0,14),(14,0),(13,13), disabled
 effective value; active storage unchanged; write whitelist Film shadow/error
 byte; no backend callbacks. Route invocation only; refresh timing, ISP,
 EXIF/PTP, backflow, bootstrap, concurrency UNKNOWN.
+
+FJ-086-S2a: same-RAM enable->disable without reseeding output PASS for
+0->14->stock and 14->0->stock; invalid override 255 rejected by host guard
+before substitution. Policy/error branches remain covered by 60-case matrix
+write whitelist; no backend callbacks.

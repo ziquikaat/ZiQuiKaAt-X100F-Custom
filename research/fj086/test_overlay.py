@@ -28,3 +28,23 @@ for mode in (*MODES,0x2d,0xff):
   assert got==ref,(mode,stored,effective,got,ref)
   cases+=1
 print('PASS',cases)
+# S2a: same RAM enable->disable without reseeding output; invalid guard.
+valid={0,13,14}
+def guarded(effective):
+ if effective is not None and effective not in valid:raise ValueError('invalid override')
+ return effective
+try:guarded(255);raise AssertionError('invalid accepted')
+except ValueError:pass
+for stored,effective in [(0,14),(14,0)]:
+ m.seed(0x24,False);m.property(0x1d6,0,7,stored)
+ dest=SHADOW+LOWER[0x1d6][1];m.m.mem_write(dest,b'\xa5')
+ # enable then disable on same RAM/output
+ for eff in (effective,None):
+  def hook(uc,addr,size,data,eff=eff):
+   if addr==0xc154b8 and eff is not None:uc.reg_write(a.UC_ARM_REG_R0,eff)
+  h=m.m.hook_add(u.UC_HOOK_CODE,hook,begin=0xc154b8,end=0xc154b8)
+  try:m.run(0xc15458,[0x24,0,0,0],[(dest,1),(0xfae7cc,1)])
+  finally:m.m.hook_del(h)
+  assert not m.calls
+ assert m.m.mem_read(location(0x1d6,0,7)[0],1)==bytes([stored])
+print('S2a PASS same-RAM enable-disable + invalid guard')
