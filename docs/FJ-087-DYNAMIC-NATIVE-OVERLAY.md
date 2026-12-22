@@ -20,3 +20,8 @@ Live View/JPEG publication unproven. No new scan/artifact.
 FJ-087-S3: exact Fn3 press event, claim/suppression of stock Fn3, and
 press/hold/release discrimination remain UNKNOWN from existing evidence.
 Repeated-toggle avoidance cannot be qualified without event semantics.
+
+Zaka R9 (lead-reported): intended RAM overlaps L2 page-table pool; do not use
+unowned RAM. New hypothesis reuse native Fn3 code region, unqualified.
+FJ-087-S4 refresh: common refresh calls Film route; immediate Live View/JPEG
+publication timing after toggle UNKNOWN.
