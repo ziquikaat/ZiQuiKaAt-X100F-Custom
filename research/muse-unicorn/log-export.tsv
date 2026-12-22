@@ -1,0 +1,6 @@
+edge	evidence	class	verdict
+native logger	BEFFB8->C1D860 LOG_KEY strings	STATIC	exists
+stock USB/SD export	no documented user-facing edge in existing evidence	UNKNOWN	missing first edge
+enable/init	UNKNOWN	UNKNOWN	not stock-normal proven
+occupancy vs gates	distinct	STATIC	documented
+overall	-	-	NATIVE_LOG_EXPORT_UNQUALIFIED
