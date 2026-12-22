@@ -1,0 +1,19 @@
+# FJ-086-S1 paper-only Film route overlay
+
+Owner Full route 0xc15458: mode/policy branches precede getter call
+0xc154b4 (prop 0x1d6,bank0), conversion 0xb524d8 storage->rep3, policy
+helpers 0xb53470/0xb53480, then shadow setter 0xbf4b48. Route range
+0xc15458..0xc15538 SHA-256
+6c64579d1acf95f30b0a43a0028cc0bd0ae39dea715accc3d00389a5a9af18cd.
+
+Preferred paper boundary: substitute effective storage value immediately
+after getter and before native conversion, only inside this Film route.
+This preserves native conversion, policy and error semantics better than
+substituting rep3 after policy. Refresh naturally reapplies; disable means
+next refresh uses stock getter value. Active/custom/mirror/persistent body
+are not written by this contract.
+
+Not qualified: executable placement/bootstrap, route causality to ISP,
+shadow backflow, PTP/EXIF/UI readback, other shadow writers, 0x1d7/0x1d8
+effects, async refresh and restore timing remain UNKNOWN. No hook/patch/
+artifact/hardware. Verdict PAPER_BOUNDARY_IDENTIFIED / NOT_QUALIFIED.
