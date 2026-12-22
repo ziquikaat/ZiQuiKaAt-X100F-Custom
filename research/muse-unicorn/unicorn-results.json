@@ -1,0 +1,12 @@
+{
+  "engine": "Unicorn",
+  "records": 50,
+  "select_disable_cycles": 50,
+  "related_film_recipes": 0,
+  "related": [],
+  "protected_unchanged": true,
+  "stock_sha": "bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358",
+  "pack_sha": "9b5617e46beaff2f56cb8d5779974e48b77d79d085e4797b5e09b87cf4bea269",
+  "whole_refresh": "NOT_EXECUTED",
+  "camera": "NOT_RUN"
+}
