@@ -52,3 +52,9 @@ proof, not dynamic recipe selection. Risks: route may not be sole colour
 consumer; Live View/JPEG causality, EXIF/PTP/UI mismatch, policy suppression,
 refresh timing, checksum/container and recovery remain UNKNOWN. No artifact
 created. Separate lead/owner approval required before any build/trial.
+
+FJ-086-S5 isolated equivalence: overlay stored0/effective14 vs stock seeded14
+across MODES+0x2d+0xff produced identical shadow result and write trace;
+getter in audit is read-only/no backend callbacks. CPU flags/register
+differences outside route contract and real getter side effects remain
+UNKNOWN. No artifact.
