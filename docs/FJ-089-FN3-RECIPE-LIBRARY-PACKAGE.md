@@ -6,3 +6,7 @@ effective overlays (Film 0xC154B4, Kelvin 0xC0BC18, other native routes TBD)
 by design. Blockers: R10 Fn3 handler/claim, owned session RAM/code placement,
 picker UI surface, refresh publication timing, remaining recipe fields.
 107 pack intact, capacity 255. No fixed-colour trials, no artifact yet.
+Audit: dispatcher 0x1477D28 28 BL sites; assignment helper 0x145DDF8;
+mapping 0xBEDBB0. Shooting-state Fn3 caller/producer/claim UNKNOWN.
+No owned RAM/code; native Fn3 reuse + stock session field hypothesis.
+Refresh generic, APPLY_CUSTOM_ISP wrapper backend risk unqualified.
