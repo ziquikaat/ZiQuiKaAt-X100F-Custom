@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as t:
    if address in (0x14c6ae0,0x14c6b64,0x14c6b88,0x14cdb44,0xc0fc64):cpu.consumers[hex(address)]+=1
   cpu.uc.hook_add(UC_HOOK_CODE,hook);return cpu
  def run_slice(cpu,overrides=None,record=None):
-  cpu.allowed=AllSet();cpu.writes=[];cpu.hits=[];cpu.pending=[];cpu.overrides=overrides or {}
+  cpu.allowed={(ERR,1)}|{(SHADOW+o,1) for o in [x[1] for x in ROUTES.values()]+list(range(0x40,0x48))};cpu.writes=[];cpu.hits=[];cpu.pending=[];cpu.overrides=overrides or {}
   cpu.resolver=None if record is None else lambda site,prop,stock:c.zqn_effective(record,1,0x24,0,site,prop,0,7,stock)
   for i in range(4):cpu.uc.reg_write(UC_ARM_REG_R0+i,0)
   cpu.uc.reg_write(UC_ARM_REG_SP,0x30004000);cpu.uc.reg_write(UC_ARM_REG_LR,0x40000000)
@@ -31,10 +31,9 @@ with tempfile.TemporaryDirectory() as t:
  def shadow(cpu):return bytes(cpu.uc.mem_read(SHADOW,0x600))
  baseline={p:0 for p in ROUTES}|{0x1af:10,0x1d7:14,0x1d8:7}|{p:9 for p in (*range(0x1f3,0x1ff),*range(0x200,0x20c))}
  stock=make(baseline);run_slice(stock);stock_shadow=shadow(stock)
- passes=0;results=[]
+ passes=0;results=[];live=make(baseline);mirror_before=bytes(live.uc.mem_read(0xfad000,0x1000))
  for i,o in enumerate(intents):
   ref=make(baseline|o);run_slice(ref);expect=shadow(ref)
-  live=make(baseline);mirror_before=bytes(live.uc.mem_read(0xfad000,0x1000))
   run_slice(live,o,records[i]);actual=shadow(live)
   run_slice(live,{});restored=shadow(live)
   ok=actual==expect and restored==stock_shadow
