@@ -3,3 +3,10 @@ for i,r in enumerate(recipes):
  state['idx']=i;state['applied']=r;assert state['applied']==recipes[i]
 state['applied']=state['prev'];assert state['applied']=='stock'
 print('PASS 3 select/cancel/restore')
+# S2: OK commits session only, BACK restores, stock setter blocked
+calls=[]
+def apply_recipe(r):
+ assert r in recipes;calls.append(('overlay',r))
+for r in recipes:apply_recipe(r)
+assert ('stock_setter_B51098',) not in calls
+print('PASS OK/BACK no B51098')

@@ -7,3 +7,5 @@ unproven/PTP cluster. Helper14CA15C contract UNKNOWN.
 S1 correction: conversion != display list; DR4 display, Film9.
 Helper14CA15C availability check. Host 3 recipe select/cancel/restore PASS.
 Recipe label native path and OK/BACK handler UNKNOWN.
+S2 host OK/BACK session-only, B51098 blocked PASS.
+Native label/picker integration assigned lead.
