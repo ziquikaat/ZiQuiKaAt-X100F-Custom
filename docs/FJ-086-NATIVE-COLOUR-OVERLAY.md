@@ -42,3 +42,13 @@ found that shadow is copied back to active/custom/mirror/persistent body.
 Other shadow writers/readers, EXIF/UI readback, refresh timing and async
 interleaving remain UNKNOWN. Absence in existing evidence is not proof of
 no backflow. Verdict NO_POSITIVE_BACKFLOW_FOUND / SAFETY_NOT_PROVEN.
+
+FJ-086-S4 paper design: minimal route-scoped proof is one instruction at
+getter call site 0xc154b4: replace BL getter with MOV r0,#14 (or #0 for
+reverse proof). No new RAM, hook or trampoline. This forces effective Film
+storage value before native conversion/policy/shadow, while active/custom/
+mirror/persistent storage remain untouched by route contract. It is a fixed
+proof, not dynamic recipe selection. Risks: route may not be sole colour
+consumer; Live View/JPEG causality, EXIF/PTP/UI mismatch, policy suppression,
+refresh timing, checksum/container and recovery remain UNKNOWN. No artifact
+created. Separate lead/owner approval required before any build/trial.
