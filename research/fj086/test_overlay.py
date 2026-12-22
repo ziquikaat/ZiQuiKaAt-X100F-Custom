@@ -103,3 +103,22 @@ assert n==60
 # mutation: wrong effective must mismatch reference
 x,_=m.run_overlay(0x24,0,0);y,_=m.run_overlay(0x24,14,None);assert x!=y
 print('S5c PASS 60 exact traces + simulator mutation')
+# S5d 60 exact getter-bypass traces
+def bypass(mode,stored,effective):
+ m.seed(mode,False);m.property(0x1d6,0,7,stored);dest=SHADOW+LOWER[0x1d6][1];m.m.mem_write(dest,b'\xa5');counts=0
+ def hook(uc,addr,size,data):
+  nonlocal counts
+  if addr in (0xb510b8,0xbeb0d8,0xbe2500):counts+=1
+  if addr==0xc154b4:uc.reg_write(a.UC_ARM_REG_R0,effective);uc.reg_write(a.UC_ARM_REG_PC,0xc154b8)
+ h=m.m.hook_add(u.UC_HOOK_CODE,hook)
+ try:m.run(0xc15458,[mode,0,0,0],[(dest,1),(0xfae7cc,1)])
+ finally:m.m.hook_del(h)
+ return m.m.mem_read(dest,1)[0],tuple(m.writes),counts
+n=0
+for mode in (*MODES,0x2d,0xff):
+ for stored,effective in pairs:
+  x,wx,c=bypass(mode,stored,effective);y,wy=m.run_overlay(mode,effective,None)
+  assert c==0 and (x,wx)==(y,wy),(mode,stored,effective,x,y,wx,wy,c);n+=1
+assert n==60
+x,_,_=bypass(0x24,0,0);y,_=m.run_overlay(0x24,14,None);assert x!=y
+print('S5d PASS 60 getter-bypass exact traces + mutation')

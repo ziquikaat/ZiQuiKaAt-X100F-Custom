@@ -69,3 +69,8 @@ negative mutation assertion verifies harness detects mismatch.
 FJ-086-S5c: 60 exact cases (10 modes x 6 stored/effective pairs) compare
 shadow+write trace separately; simulator mutation wrong effective mismatches
 reference as required.
+
+FJ-086-S5d: 60 exact getter-bypass traces (10 modes x 6 pairs), getter
+counter zero, shadow+write trace equals stock-seeded reference; wrong
+effective mutation mismatches. Lead sample code was not present in PR
+comments/reviews or ChatGPT conversation checked 2026-12-22.
