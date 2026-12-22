@@ -16,3 +16,8 @@ Stock backup file not available locally; Fn3 assignment value UNKNOWN.
 Lead/JUNSU: Fn3 assignment 0x09 in 11 backups+ROM default,
 menu request0x0D UI_MENU_KIND_FUNC_FILM_SIM. Static chain
 Fn3->resolver->09->0D->Film. Physical Live View UNKNOWN.
+V3 diagnostic test: offset14AD754 word E3A0000D -> E3A0000C,
+request0D Film ->0C Dynamic Range. Other assignments untouched
+single-site; wrong-value negative control distinct. No settings/
+C1-C7/NVRAM write in local instruction. Marker: prior one-byte UI
+marker PASS owner-reported. Lead packages; no boot authorized.
