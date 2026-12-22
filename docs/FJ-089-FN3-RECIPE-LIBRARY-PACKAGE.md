@@ -19,3 +19,6 @@ Chain 13CA908: value0 -> prop18 rep0->1 slot0 -> global byte -> gate145DDF8
 gate nonzero returns, zero generic14A8D98/-1. Dispatcher next 13CA94C.
 Scenario 188DE40->13CA6E0 checks C0EFA0(14A),145C1CC(18,20)==1,
 147515C(20)==0 then 1465B78/14A2BD4(93E/50A).
+28 dispatcher sites mapped; B533BC table E45874 trigger->slot:
+20->0,2035->2,4->3,5->4,3->5,2025->6,23->7,0->8,2053->32.
+Fn3 slot2 branch dispatcher site 13CBB74, trigger 2035.
