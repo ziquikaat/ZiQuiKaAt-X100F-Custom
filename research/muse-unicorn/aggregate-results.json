@@ -1,0 +1,665 @@
+{
+  "records": 50,
+  "aggregate_pass": 0,
+  "stock_writes": 23947,
+  "stock_backend": {
+    "0xb51098": 2,
+    "0xcd42f0": 2,
+    "0xbb6ffc": 2,
+    "0xcd431c": 2,
+    "0xcc59ac": 2
+  },
+  "results": [
+    {
+      "i": 0,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 1,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 2,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 3,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 4,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 5,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 6,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 7,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 8,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 9,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 10,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 11,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 12,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 13,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 14,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 15,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 16,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 17,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 18,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 19,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 20,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 21,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 22,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 23,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 24,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 25,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 26,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 27,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 28,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 29,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 30,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 31,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 32,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 33,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 34,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 35,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 36,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 37,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 38,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 39,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 40,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 41,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 42,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 43,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 44,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 45,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 46,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 47,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 48,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    },
+    {
+      "i": 49,
+      "ok": false,
+      "writes": 23854,
+      "backend": {
+        "0xb51098": 4,
+        "0xcd42f0": 4,
+        "0xbb6ffc": 4,
+        "0xcd431c": 4,
+        "0xcc59ac": 4
+      },
+      "mirror_unchanged": true
+    }
+  ],
+  "camera": "NOT_RUN"
+}
