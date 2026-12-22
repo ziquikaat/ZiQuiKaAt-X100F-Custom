@@ -27,3 +27,7 @@ global byte, C09140(60),146AB80, getter prop1BD==1, byte, C08710,
 trigger2035->slot2->gate145DDF8; gate nonzero return, zero generic/-1;
 else resolver1477D28 at13CBB74. Press/hold/release UNKNOWN.
 Claim candidate before resolver/gate, unqualified.
+Fn3 suppression sandbox: replace BL resolver13CBB74 with MOV r0,#0;
+then SUB r0,#1, CMP#3, switch default return0. No RAM/NVRAM write in
+local path; other buttons untouched by single-site change. Hardware
+press/hold/release and stock suppression unproven; no artifact authorized.
