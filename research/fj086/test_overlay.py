@@ -70,3 +70,18 @@ for mode in (*MODES,0x2d,0xff):
  x,w1=m.run_overlay(mode,0,14);b,w2=m.run_overlay(mode,14,None)
  assert x==b and w1==w2,(mode,x,b,w1,w2)
 print('S5 PASS overlay vs stock-seeded trace equivalence')
+# S5a exact getter-bypass model with execution counters
+for mode in (*MODES,0x2d,0xff):
+ m.seed(mode,False);m.property(0x1d6,0,7,0);dest=SHADOW+LOWER[0x1d6][1];m.m.mem_write(dest,b'\xa5')
+ counts={'getter':0,'bypass':0}
+ def hook(uc,addr,size,data):
+  if addr in (0xb510b8,0xbeb0d8,0xbe2500):counts['getter']+=1
+  if addr==0xc154b4:
+   counts['bypass']+=1;uc.reg_write(a.UC_ARM_REG_R0,14);uc.reg_write(a.UC_ARM_REG_PC,0xc154b8)
+ h=m.m.hook_add(u.UC_HOOK_CODE,hook)
+ try:m.run(0xc15458,[mode,0,0,0],[(dest,1),(0xfae7cc,1)])
+ finally:m.m.hook_del(h)
+ ref,wref=m.run_overlay(mode,14,None)
+ assert counts=={'getter':0,'bypass':1},counts
+ assert m.m.mem_read(dest,1)[0]==ref
+print('S5a PASS getter bypass counter=0, shadow equivalence')

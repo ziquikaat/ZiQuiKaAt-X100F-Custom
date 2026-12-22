@@ -58,3 +58,7 @@ across MODES+0x2d+0xff produced identical shadow result and write trace;
 getter in audit is read-only/no backend callbacks. CPU flags/register
 differences outside route contract and real getter side effects remain
 UNKNOWN. No artifact.
+
+FJ-086-S5a exact bypass model: hook at 0xc154b4 sets r0=14 and PC=0xc154b8,
+skipping getter entirely. Execution counters for 0xb510b8/0xbeb0d8/0xbe2500
+were zero across modes; shadow matched stock-seeded14 reference.
