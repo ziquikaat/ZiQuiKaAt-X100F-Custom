@@ -16,3 +16,7 @@ index2/KEY_LEFT/FUNC3_SET, event-4 gate, conditional C_REC routes; normal
 producer/claim/exclusive suppression unproven. Common refresh 0xC161D8 calls
 Film route 0xC15458; ordinary Fn3-triggered refresh invocation/timing and
 Live View/JPEG publication unproven. No new scan/artifact.
+
+FJ-087-S3: exact Fn3 press event, claim/suppression of stock Fn3, and
+press/hold/release discrimination remain UNKNOWN from existing evidence.
+Repeated-toggle avoidance cannot be qualified without event semantics.
