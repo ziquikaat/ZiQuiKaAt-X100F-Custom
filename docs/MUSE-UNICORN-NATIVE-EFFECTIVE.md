@@ -6,3 +6,4 @@ Protected active storage + mirror windows unchanged.
 Related Film 1D7/1D8 in 50 pack: 0.
 Refresh: C161D8 calls Film C15458, DR C15538, WB C150E0, Kelvin aggregate C0BA60; 100+ BL callers. Whole refresh NOT executed; Live View/JPEG sync and ownership unqualified.
 No firmware/SD/camera/flash.
+Whole refresh Unicorn attempt C161D8: 11453 writes then invalid instruction PC 0xBED46C with synthetic RAM; not qualified. Needs real context/state seeding from lead.
