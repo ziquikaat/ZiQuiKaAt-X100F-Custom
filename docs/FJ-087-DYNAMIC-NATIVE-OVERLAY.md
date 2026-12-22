@@ -29,3 +29,5 @@ publication timing after toggle UNKNOWN.
 Direct split (no Zaka): KEY_LEFT string 0xDFC30C, table entry
 0xEA3980 packed 0x00040109 + string pointer; FUNC3_SET string 0xDDE574 with
 no aligned literal reference. No handler/press-hold-release/claim proven.
+Table consumer search: no aligned literal refs to 0xEA3800..0xEA3A00 step
+0x100; consumer/press-hold-release/suppression UNKNOWN. Stop bounded pass.
