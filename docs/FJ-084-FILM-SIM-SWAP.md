@@ -200,3 +200,17 @@ are ptr, u16 len@4, u16 off@8; error instruction is MVN #0x3e = -63,
 correcting S6 field order/+62. Ordinary wrapper bank0 is disqualified by
 R8 durable-risk evidence; explicit lower setter bank0/slot7 remains only
 UNQUALIFIED candidate. Reload/writeback/restoration/readback gate remains.
+
+FJ-085-S8 writeback matrix (bounded local windows, Owner Full):
+0xbe24dc and 0xbeb170 have preceding LOAD 0xbb650c in local path.
+0xbb6610,0xbb6674,0xbb6728,0xbb6af0,0xbeb908,0xbeba0c show STORE
+0xbb639c without a preceding LOAD in the bounded local window; enclosing
+function dominance/reachability/descriptor identity remain UNKNOWN, so
+classify CAN_COPY_TEMP_CONDITIONAL / UNKNOWN, not proven capture.
+Common refresh directly runs Film route; aggregate wrapper edges are not
+proven Film-specific. Sequential local order does not exclude async
+interleaving, restore race, or ordinary runtime reachability. Therefore
+naive lower-setter overlay remains UNQUALIFIED; concrete blocker is whether
+any reachable STORE captures temporary active byte or LOAD reload erases it.
+R8 equal-range digest receipt unavailable to Muse; R8-only edges remain
+R8-analyzed-image evidence, not promoted by assumption.
