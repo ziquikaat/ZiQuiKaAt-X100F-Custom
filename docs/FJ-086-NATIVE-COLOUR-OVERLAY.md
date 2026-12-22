@@ -90,3 +90,7 @@ stock PROVIA/ACROS/Classic Chrome baseline; one Fixed ACROS Overlay boot;
 expect menu/storage unchanged, Live View/JPEG ACROS-like for PROVIA selection,
 Classic Chrome control according to route policy; shutdown/remove SD, stock
 return. Stop on abnormality, no repeat. No artifact until owner approval.
+
+Owner approved package preparation 2026-12-22. Private package prepared;
+ffboot diff confined to instruction word 0xc154b4 BL->MOV r0,#14.
+Hashes in lead report. No SD/camera.
