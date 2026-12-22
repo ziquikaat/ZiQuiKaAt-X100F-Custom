@@ -35,3 +35,10 @@ FJ-086-S2b: invalid guard integrated into run_overlay (255 raises before
 route); same-RAM enable/disable asserts actual shadow values
 14->0 and 0->14 respectively, not only storage. Matrix now 50 valid cases
 plus strict guard/restore assertions.
+
+FJ-086-S3 shadow backflow review (existing evidence only): known Film shadow
+consumer is serializer/PTP-style read of shadow byte; no positive evidence
+found that shadow is copied back to active/custom/mirror/persistent body.
+Other shadow writers/readers, EXIF/UI readback, refresh timing and async
+interleaving remain UNKNOWN. Absence in existing evidence is not proof of
+no backflow. Verdict NO_POSITIVE_BACKFLOW_FOUND / SAFETY_NOT_PROVEN.
