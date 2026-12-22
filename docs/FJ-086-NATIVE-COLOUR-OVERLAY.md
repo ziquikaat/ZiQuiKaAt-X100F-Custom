@@ -74,3 +74,12 @@ FJ-086-S5d: 60 exact getter-bypass traces (10 modes x 6 pairs), getter
 counter zero, shadow+write trace equals stock-seeded reference; wrong
 effective mutation mismatches. Lead sample code was not present in PR
 comments/reviews or ChatGPT conversation checked 2026-12-22.
+
+FJ-086-S6 register/CPU compatibility: replacing BL getter at 0xc154b4 with
+MOV r0,#14 preserves LR,R1-R3 and CPSR flags, whereas BL clobbers LR and may
+clobber R0-R3. Immediately after site route overwrites R1=0,R0=0x1d6,R2=1,
+R3=3 before conversion call, so preserved R1-R3 are not consumed. Route
+return uses stacked registers, not getter LR. MOV does not set flags; no
+flag-dependent instruction intervenes before conversion BL. Therefore
+register/flag contract is compatible in bounded route. Getter side effects
+outside audit and real CPU/cache behaviour remain UNKNOWN.
