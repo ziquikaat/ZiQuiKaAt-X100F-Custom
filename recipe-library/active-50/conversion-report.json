@@ -1,0 +1,104 @@
+{
+  "count": 50,
+  "source_json_sha256": "491afaaa317a4b9c2482f0dec9bef5423c9964acf5f259635f127e97ff6f785f",
+  "source_csv_sha256": "06d20cd25619bd2ff447f471bd377ee7a3e257eb71432e4fba16c3ab9c265f6d",
+  "pack_sha256": "9b5617e46beaff2f56cb8d5779974e48b77d79d085e4797b5e09b87cf4bea269",
+  "snapshot_sha256": "79746bdc5d65a329b60ca5e99ff42731860a57e4f6df012f395b5a889cce6edf",
+  "kelvin_policy": "nearest verified discrete X100F value; ties choose lower Kelvin",
+  "kelvin_changes": [
+    {
+      "id": 6,
+      "name": "Strawberry Milk",
+      "requested_kelvin": 5800,
+      "effective_kelvin": 5900
+    },
+    {
+      "id": 9,
+      "name": "Blush Portrait Pro",
+      "requested_kelvin": 5500,
+      "effective_kelvin": 5600
+    },
+    {
+      "id": 18,
+      "name": "Patina Pastel Pink",
+      "requested_kelvin": 5800,
+      "effective_kelvin": 5900
+    },
+    {
+      "id": 21,
+      "name": "Seoul Cafe Pastel",
+      "requested_kelvin": 5400,
+      "effective_kelvin": 5300
+    },
+    {
+      "id": 22,
+      "name": "Douyin Porcelain Pink",
+      "requested_kelvin": 5200,
+      "effective_kelvin": 5300
+    },
+    {
+      "id": 28,
+      "name": "Pink Sugar Glow",
+      "requested_kelvin": 6000,
+      "effective_kelvin": 5900
+    },
+    {
+      "id": 29,
+      "name": "Velvet Lip Tint",
+      "requested_kelvin": 5500,
+      "effective_kelvin": 5600
+    },
+    {
+      "id": 32,
+      "name": "Golden Rose Hour",
+      "requested_kelvin": 6200,
+      "effective_kelvin": 6300
+    },
+    {
+      "id": 37,
+      "name": "Warm Terracotta Pink",
+      "requested_kelvin": 6000,
+      "effective_kelvin": 5900
+    },
+    {
+      "id": 38,
+      "name": "Rose Gold Shimmer",
+      "requested_kelvin": 5800,
+      "effective_kelvin": 5900
+    },
+    {
+      "id": 39,
+      "name": "Twilight Magenta",
+      "requested_kelvin": 5200,
+      "effective_kelvin": 5300
+    },
+    {
+      "id": 46,
+      "name": "Soft Window Light Pink",
+      "requested_kelvin": 5500,
+      "effective_kelvin": 5600
+    },
+    {
+      "id": 47,
+      "name": "Pink Champagne Glow",
+      "requested_kelvin": 4400,
+      "effective_kelvin": 4300
+    },
+    {
+      "id": 48,
+      "name": "Overcast Fairy Pink",
+      "requested_kelvin": 6500,
+      "effective_kelvin": 6300
+    },
+    {
+      "id": 50,
+      "name": "Velvet Mauve Portrait",
+      "requested_kelvin": 5400,
+      "effective_kelvin": 5300
+    }
+  ],
+  "exposure_compensation": "metadata only; not encoded in ZQF2",
+  "nonzero_exposure_recommendations": 46,
+  "camera_qualified": 0,
+  "camera_apply_authorized": false
+}
