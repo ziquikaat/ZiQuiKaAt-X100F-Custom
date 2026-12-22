@@ -8,3 +8,4 @@ Refresh: C161D8 calls Film C15458, DR C15538, WB C150E0, Kelvin aggregate C0BA60
 No firmware/SD/camera/flash.
 Whole refresh Unicorn attempt C161D8: 11453 writes then invalid instruction PC 0xBED46C with synthetic RAM; not qualified. Needs real context/state seeding from lead.
 VFP init 0x58CCC + FPEXC 0x59228 in Unicorn: refresh C161D8 passed VPUSH, 11667 writes, next stop invalid memory read PC 0x5782C. Protected storage/mirror unchanged in model.
+MMIO timer 0xFFF1A1F0 modeled only: refresh C161D8 returned for timer 0 and 0x12345678, 15677 writes both. Write regions FAxxxx 7134, 11Axxxx 5799, 11Bxxxx 1641, 112xxxx 1069, 5xxxx 34. Mirror FAD000 unchanged; active window synthetic A5 bytes cleared/initialized by refresh (3692 diffs), so storage unchanged NOT proven with synthetic seed.
