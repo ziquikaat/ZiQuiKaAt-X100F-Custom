@@ -4,3 +4,7 @@ Fn assignment147DAA4, helpers147915C/147D9B0/14A91EC/14CA15C.
 Invocation context, list capacity/labels, input ownership, RAM,
 refresh transaction, persistence exclusion UNKNOWN. Next decode147915C
 list descriptor + one Film picker entry context.
+Correction: action2035 slot1, action0004 slot2 Fn3 candidate.
+Sites13D5630 full chain B533BC(4)->prop18->gate145DDF8->resolver;
+13D6E7C gate145DDF8->resolver(4), slot preset elsewhere.
+Physical Live View Fn3 path UNKNOWN.
