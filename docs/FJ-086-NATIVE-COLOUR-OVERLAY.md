@@ -77,9 +77,16 @@ comments/reviews or ChatGPT conversation checked 2026-12-22.
 
 FJ-086-S6 register/CPU compatibility: replacing BL getter at 0xc154b4 with
 MOV r0,#14 preserves LR,R1-R3 and CPSR flags, whereas BL clobbers LR and may
-clobber R0-R3. Immediately after site route overwrites R1=0,R0=0x1d6,R2=1,
+clobber R0-R3. Immediately after site route copies R1=R0 (effective value), then overwrites R0=0x1d6,R2=1,
 R3=3 before conversion call, so preserved R1-R3 are not consumed. Route
 return uses stacked registers, not getter LR. MOV does not set flags; no
 flag-dependent instruction intervenes before conversion BL. Therefore
 register/flag contract is compatible in bounded route. Getter side effects
 outside audit and real CPU/cache behaviour remain UNKNOWN.
+
+FJ-086-S6 correction: 0xc154b8 e1a01000 is MOV R1,R0, carrying effective
+Film value into conversion; earlier R1=0 wording was wrong. Protocol paper:
+stock PROVIA/ACROS/Classic Chrome baseline; one Fixed ACROS Overlay boot;
+expect menu/storage unchanged, Live View/JPEG ACROS-like for PROVIA selection,
+Classic Chrome control according to route policy; shutdown/remove SD, stock
+return. Stop on abnormality, no repeat. No artifact until owner approval.
