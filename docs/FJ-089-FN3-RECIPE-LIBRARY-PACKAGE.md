@@ -10,3 +10,6 @@ Audit: dispatcher 0x1477D28 28 BL sites; assignment helper 0x145DDF8;
 mapping 0xBEDBB0. Shooting-state Fn3 caller/producer/claim UNKNOWN.
 No owned RAM/code; native Fn3 reuse + stock session field hypothesis.
 Refresh generic, APPLY_CUSTOM_ISP wrapper backend risk unqualified.
+Conversion verification: 0x18 ptr E56798 8 rows identity rep0=rep1, input2->slot2.
+0x20 ptr E591C8 2 rows. 0x1CE/0x1D0 ptr E574A8 64 rows; 0x3E is rep1 at
+row58 (rep0=58), row62 unsupported. 0xB533BC(0x20) source UNKNOWN.
