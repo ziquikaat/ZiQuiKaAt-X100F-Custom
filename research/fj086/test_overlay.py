@@ -67,6 +67,6 @@ for stored,effective,stock_shadow,overlay_shadow in [(0,14,0,14),(14,0,14,0)]:
 print('S2b PASS integrated guard + shadow restore',vals)
 # S5 equivalence traces
 for mode in (*MODES,0x2d,0xff):
- a,w1=m.run_overlay(mode,0,14);b,w2=m.run_overlay(mode,14,None)
- assert a==b and w1==w2,(mode,a,b,w1,w2)
+ x,w1=m.run_overlay(mode,0,14);b,w2=m.run_overlay(mode,14,None)
+ assert x==b and w1==w2,(mode,x,b,w1,w2)
 print('S5 PASS overlay vs stock-seeded trace equivalence')
