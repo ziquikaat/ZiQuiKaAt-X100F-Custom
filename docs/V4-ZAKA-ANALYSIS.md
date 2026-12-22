@@ -8,3 +8,5 @@ Diag A section+append boot PASS. B Fn3 no response. C key boot/buttons PASS. D g
 Inference: resident append likely not loaded/executable; guard executed early jumps resident and hangs.
 E3/E4 cave hooks black screen. E5 proven V3+ACROS only boot PASS owner 2026-12-22.
 Conclusion hooks/module cause hang; V3 base valid.
+Lead takeover 2026-12-22. Muse no self-release firmware/no more owner diag trials.
+Handover: V4 zip owner-supplied, diag hashes in chat/PR, E5 V3 PASS, stock recovered owner-reported.
