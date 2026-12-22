@@ -13,3 +13,6 @@ not identified from bounded table bases; Fn3->Film menu path UNKNOWN.
 FJ-090-S3: 147EF18 is PTP property dispatcher, not picker.
 Stock backup file not available locally; Fn3 assignment value UNKNOWN.
 107-255 host logic exists PR51, independent firmware.
+Lead/JUNSU: Fn3 assignment 0x09 in 11 backups+ROM default,
+menu request0x0D UI_MENU_KIND_FUNC_FILM_SIM. Static chain
+Fn3->resolver->09->0D->Film. Physical Live View UNKNOWN.
