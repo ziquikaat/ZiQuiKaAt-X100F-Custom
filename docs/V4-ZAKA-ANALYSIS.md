@@ -4,3 +4,5 @@ Blockers: resident load/ownership, UI renderer, Fn3/key runtime, B51098 persiste
 Next: marker-only resident load test design, owner approval before SD.
 Owner trial 2026-12-22: V4 resident ffboot did not boot. No retry.
 Symptoms: black screen, green LED solid/no blink. Stock recovered after battery/card removal.
+Diag A section+append boot PASS. B Fn3 no response. C key boot/buttons PASS. D guard black/green. D1 CC5310 alone black/green.
+Inference: resident append likely not loaded/executable; guard executed early jumps resident and hangs.
