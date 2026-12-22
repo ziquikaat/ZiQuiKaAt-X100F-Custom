@@ -13,3 +13,5 @@ Three-level sandbox PASS: 2500K stored30->shadow0; 5000K 10->20;
 Exact getter site: 0xC0BC18 BL 0xB510B8 (prop 0x1AF,bank0), next
 0xC0BC1C MOV r1,r0, conversion 0xC0BC2C BL 0xB524D8 rep1->3.
 Paper substitution MOV r0,#stored at 0xC0BC18 analogous Film overlay.
+Getter-bypass matrix PASS 9/9 stored/effective 30,10,5; shadow/write trace
+equals stock-seeded reference, getter counter 0, storage unchanged, no calls.
