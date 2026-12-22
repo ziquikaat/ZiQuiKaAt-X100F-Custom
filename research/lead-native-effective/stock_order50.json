@@ -1,0 +1,279 @@
+{
+  "entry": "0x14b8ac0",
+  "stop_before": "0x14b8b34",
+  "mode": "0x24",
+  "stock_sha": "bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358",
+  "pack_sha": "9b5617e46beaff2f56cb8d5779974e48b77d79d085e4797b5e09b87cf4bea269",
+  "recipe_count": 50,
+  "passed": 50,
+  "native_order": [
+    "0x1e2",
+    "0x1d6",
+    "0x1ae",
+    "0x1af",
+    "0x1f1",
+    "0x1ed",
+    "0x2a",
+    "0x1ee",
+    "0x1ef",
+    "0x1f0",
+    "0x1b0"
+  ],
+  "negative_mutation_detected": true,
+  "modeled_storage_mirror_unchanged": true,
+  "allowed_nonstack_writes": "only shadow fields and converter latch",
+  "refresh_executed": false,
+  "camera": "NOT_RUN",
+  "results": [
+    {
+      "index": 0,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 1,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 2,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 3,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 4,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 5,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 6,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 7,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 8,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 9,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 10,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 11,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 12,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 13,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 14,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 15,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 16,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 17,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 18,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 19,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 20,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 21,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 22,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 23,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 24,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 25,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 26,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 27,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 28,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 29,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 30,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 31,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 32,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 33,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 34,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 35,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 36,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 37,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 38,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 39,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 40,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 41,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 42,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 43,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 44,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 45,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 46,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 47,
+      "getter_overrides": 12,
+      "select_disable": true
+    },
+    {
+      "index": 48,
+      "getter_overrides": 11,
+      "select_disable": true
+    },
+    {
+      "index": 49,
+      "getter_overrides": 12,
+      "select_disable": true
+    }
+  ]
+}
