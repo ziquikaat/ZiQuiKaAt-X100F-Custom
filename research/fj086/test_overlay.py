@@ -122,3 +122,15 @@ for mode in (*MODES,0x2d,0xff):
 assert n==60
 x,_,_=bypass(0x24,0,0);y,_=m.run_overlay(0x24,14,None);assert x!=y
 print('S5d PASS 60 getter-bypass exact traces + mutation')
+# Final preflight actual derivative bytes, no register substitution
+import struct as _s
+deriv=open('/home/hatch/workspace/private-inputs/fujios-fj086/X100F-FIXED-ACROS-OVERLAY-TRIAL/ffboot.bin','rb').read()
+assert _s.unpack_from('<I',deriv,0xc154b4)[0]==0xe3a0000e
+rev=bytearray(deriv);_s.pack_into('<I',rev,0xc154b4,0xebfceeff)
+assert hashlib.sha256(rev).hexdigest()=='bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358'
+dm=S(deriv,u,a)
+for mode in (*MODES,0x2d,0xff):
+ dm.seed(mode,False);dm.property(0x1d6,0,7,0);dest=SHADOW+LOWER[0x1d6][1];dm.m.mem_write(dest,b'\xa5')
+ dm.run(0xc15458,[mode,0,0,0],[(dest,1),(0xfae7cc,1)])
+ ref,_=m.run_overlay(mode,14,None);assert dm.m.mem_read(dest,1)[0]==ref
+print('FINAL PREFLIGHT PASS actual derivative route + reverse SHA')

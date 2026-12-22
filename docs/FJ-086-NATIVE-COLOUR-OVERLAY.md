@@ -94,3 +94,7 @@ return. Stop on abnormality, no repeat. No artifact until owner approval.
 Owner approved package preparation 2026-12-22. Private package prepared;
 ffboot diff confined to instruction word 0xc154b4 BL->MOV r0,#14.
 Hashes in lead report. No SD/camera.
+
+Final preflight PASS: actual derivative word e3a0000e, reverse restores Owner
+Full SHA, derivative route in sandbox without register substitution matches
+stock-seeded14 shadow across modes.
