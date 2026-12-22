@@ -25,3 +25,7 @@ Zaka R9 (lead-reported): intended RAM overlaps L2 page-table pool; do not use
 unowned RAM. New hypothesis reuse native Fn3 code region, unqualified.
 FJ-087-S4 refresh: common refresh calls Film route; immediate Live View/JPEG
 publication timing after toggle UNKNOWN.
+
+Direct split (no Zaka): KEY_LEFT string 0xDFC30C, table entry
+0xEA3980 packed 0x00040109 + string pointer; FUNC3_SET string 0xDDE574 with
+no aligned literal reference. No handler/press-hold-release/claim proven.
