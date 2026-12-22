@@ -10,3 +10,9 @@ Required edges: (1) Fn3 event claim/suppression, (2) owned state storage,
 Existing evidence does not yet qualify Fn3 producer/claim, persistent owned
 RAM placement, or refresh trigger. Paper verdict FEASIBILITY_BLOCKED on
 state+Fn3+refresh edges; no artifact/hardware.
+
+Muse split: Fn3 event path and colour refresh. Existing evidence: Fn3 slot
+index2/KEY_LEFT/FUNC3_SET, event-4 gate, conditional C_REC routes; normal
+producer/claim/exclusive suppression unproven. Common refresh 0xC161D8 calls
+Film route 0xC15458; ordinary Fn3-triggered refresh invocation/timing and
+Live View/JPEG publication unproven. No new scan/artifact.
