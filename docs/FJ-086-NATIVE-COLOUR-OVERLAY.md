@@ -17,3 +17,11 @@ Not qualified: executable placement/bootstrap, route causality to ISP,
 shadow backflow, PTP/EXIF/UI readback, other shadow writers, 0x1d7/0x1d8
 effects, async refresh and restore timing remain UNKNOWN. No hook/patch/
 artifact/hardware. Verdict PAPER_BOUNDARY_IDENTIFIED / NOT_QUALIFIED.
+
+FJ-086-S2 isolated host audit: Owner Full hash verified; RouteSandbox hook
+at return PC 0xc154b8 substituted getter r0 only. Matrix 60 cases PASS:
+modes MODES+0x2d+0xff; stored/effective (0,14),(14,0),(13,13), disabled
+0/14, invalid effective 255. Each compared with reference route seeded with
+effective value; active storage unchanged; write whitelist Film shadow/error
+byte; no backend callbacks. Route invocation only; refresh timing, ISP,
+EXIF/PTP, backflow, bootstrap, concurrency UNKNOWN.
