@@ -4,3 +4,6 @@ DR prop1E2 table E4F280 6 rows. Handler147EFE8 entry context
 unproven/PTP cluster. Helper14CA15C contract UNKNOWN.
 3 recipes plausible only with descriptor/callback proof;
 107/255 unsupported by current evidence.
+S1 correction: conversion != display list; DR4 display, Film9.
+Helper14CA15C availability check. Host 3 recipe select/cancel/restore PASS.
+Recipe label native path and OK/BACK handler UNKNOWN.
