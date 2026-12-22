@@ -1,0 +1,12 @@
+{
+  "schema": "fujios.active-library.v1",
+  "model": "X100F",
+  "firmware": "2.12",
+  "count": 50,
+  "snapshot": "active-50/vault-snapshot-50.json",
+  "snapshot_sha256": "79746bdc5d65a329b60ca5e99ff42731860a57e4f6df012f395b5a889cce6edf",
+  "pack": "active-50/host-extended-50.zqf",
+  "pack_sha256": "9b5617e46beaff2f56cb8d5779974e48b77d79d085e4797b5e09b87cf4bea269",
+  "hardware_qualified": 0,
+  "camera_apply_authorized": false
+}

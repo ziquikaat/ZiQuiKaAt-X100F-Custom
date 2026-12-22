@@ -1,0 +1,51 @@
+﻿ID,Name,Style,FilmSimulation,DynamicRange,Highlight,Shadow,Color,Sharpness,NoiseReduction,Grain,WhiteBalance,WB_Shift_R,WB_Shift_B,FP1_WB_R,FP1_WB_B,ExposureComp
+1,Sakura Pink Pastel,Sakura / Trong trẻo,Astia,DR200,-1,-2,2,-1,-3,Weak,Daylight,4,2,80,40,+2/3
+2,Tokyo Cherry Blossom,Sakura / Nhật Bản,PRO Neg. Hi,DR200,-2,-1,2,-1,-4,Weak,Auto,3,2,60,40,+2/3
+3,Dreamy Pink Mist,Pastel / Mộng mơ,Astia,DR400,-2,-2,1,-2,-4,Off,Shade,2,4,40,80,+1
+4,Peach Blossom Glow,Hồng đào / Nắng nhẹ,Astia,DR200,-1,-1,3,0,-3,Weak,Daylight,5,-1,100,-20,+1/3
+5,Soft Rose Quartz,Hồng thạch anh / Da trắng,PRO Neg. Std,DR200,-1,-2,2,-1,-3,Off,5600K,4,2,80,40,+2/3
+6,Strawberry Milk,Hồng sữa / Hàn Quốc,Astia,DR200,-2,-2,2,-2,-4,Weak,5800K,5,1,100,20,+1
+7,Spring Hanami,Hoa xuân / Sáng mịn,Astia,DR400,-1,-1,2,0,-3,Off,Auto,4,1,80,20,+2/3
+8,Cotton Candy Sky,Kẹo bông / Hoàng hôn hồng,Classic Chrome,DR400,-2,-1,3,-1,-3,Weak,Daylight,5,3,100,60,+2/3
+9,Blush Portrait Pro,Chân dung / Má hồng tự nhiên,PRO Neg. Hi,DR200,-1,-1,1,-1,-3,Weak,5500K,3,1,60,20,+1/3
+10,Kyoto Pink Afternoon,Chiều Kyoto / Nhẹ nhàng,PRO Neg. Std,DR400,-2,-1,3,-1,-4,Weak,Daylight,4,0,80,0,+2/3
+11,Fujicolor C200 Pink,Film C200 / Ám hồng nhẹ,PRO Neg. Hi,DR200,-1,0,2,0,-4,Strong,Daylight,4,-1,80,-20,+1/3
+12,Kodak Portra 160 Rosy,Portra 160 / Da hồng hào,PRO Neg. Std,DR200,-1,-1,2,-1,-4,Weak,Daylight,5,-2,100,-40,+2/3
+13,Kodak Portra 400 Blush,Portra 400 / Ấm hồng,Classic Chrome,DR400,-1,-1,3,-1,-4,Strong,Daylight,5,-2,100,-40,+2/3
+14,Agfa Vista 400 Pink,Agfa Vista / Rực rỡ hồng đỏ,Astia,DR200,0,1,3,1,-3,Strong,Auto,4,-1,80,-20,+1/3
+15,Fujifilm Superia 400 Rose,Superia 400 / Tông hồng film,PRO Neg. Hi,DR400,-1,1,2,0,-4,Strong,Daylight,4,1,80,20,+1/3
+16,Expired Lomography Pink,Film hết hạn / Ám hồng tím,Classic Chrome,DR200,-2,0,3,-2,-4,Strong,Shade,6,4,120,80,+1/3
+17,Kodak Gold 200 Peach,Gold 200 / Vàng pha hồng đào,Classic Chrome,DR200,-2,0,4,-1,-4,Strong,Daylight,6,-3,120,-60,+2/3
+18,Patina Pastel Pink,Patina Pastel / Cổ điển nhẹ,Classic Chrome,DR400,-2,-1,2,-2,-4,Weak,5800K,4,-1,80,-20,+2/3
+19,Retro 90s Pink Magazine,Tạp chí Nhật 90s,PRO Neg. Hi,DR200,-1,0,1,-1,-3,Strong,Auto,3,1,60,20,+1/3
+20,Nostalgic Rose Chrome,Hoài niệm / Hồng trầm,Classic Chrome,DR200,-1,0,2,0,-3,Weak,Daylight,5,0,100,0,+1/3
+21,Seoul Cafe Pastel,Quán cafe Hàn / Trắng hồng,PRO Neg. Std,DR400,-2,-2,2,-2,-4,Off,5400K,3,2,60,40,+1
+22,Douyin Porcelain Pink,Nàng thơ Douyin / Da sứ hồng,Astia,DR200,-2,-2,1,-2,-4,Off,5200K,4,3,80,60,+1
+23,Creamy Apricot Pink,Hồng mơ kem sữa,PRO Neg. Std,DR200,-1,-2,3,-1,-3,Off,5600K,4,-1,80,-20,+2/3
+24,Ulzzang Fresh Berry,Trẻ trung / Hồng dâu tươi,Astia,DR200,-1,-1,3,0,-3,Off,Auto,3,1,60,20,+2/3
+25,White Peach Soda,Đào trắng / Sáng trong,Astia,DR400,-2,-1,2,-1,-4,Off,5300K,3,2,60,40,+1
+26,Sweet Macaron,Bánh Macaron / Pastel ngọt,Astia,DR200,-1,-2,3,-1,-3,Weak,Daylight,3,2,60,40,+2/3
+27,Pure Muse Silk,Nàng thơ / Mịn màng,PRO Neg. Std,DR400,-2,-2,1,-2,-4,Off,Auto,3,2,60,40,+2/3
+28,Pink Sugar Glow,Đường hồng / Ngược nắng,Astia,DR400,-2,-1,2,-1,-3,Weak,6000K,4,0,80,0,+2/3
+29,Velvet Lip Tint,Môi son hồng nhung,PRO Neg. Hi,DR200,-1,-1,2,0,-3,Off,5500K,4,1,80,20,+1/3
+30,Morning Dew Pink,Sương mai / Hồng lạnh nhẹ,PRO Neg. Std,DR200,-1,-1,2,-1,-3,Off,5000K,3,3,60,60,+2/3
+31,Pink Sunset Beach,Biển hoàng hôn hồng,Velvia,DR400,-2,-1,1,-1,-3,Weak,Daylight,4,2,80,40,+1/3
+32,Golden Rose Hour,Giờ vàng hồng ấm,Astia,DR200,-2,-1,2,-1,-3,Weak,6200K,4,-1,80,-20,+1/3
+33,Flamingo Summer,Mùa hè hồng hạc,Astia,DR200,-1,0,3,0,-3,Weak,Daylight,5,1,100,20,+1/3
+34,Lavender Pink Dusk,Chạng vạng hồng tím,PRO Neg. Hi,DR400,-2,-1,3,-1,-4,Weak,Shade,4,4,80,80,+1/3
+35,Coral Reef Sun,Hồng san hô nắng gắt,Classic Chrome,DR400,-2,-1,4,0,-3,Weak,Daylight,5,-1,100,-20,+1/3
+36,Malibu Pink Breeze,Gió biển hồng phấn,Astia,DR400,-2,-2,2,-1,-4,Off,Daylight,3,2,60,40,+2/3
+37,Warm Terracotta Pink,Hồng đất nung ấm áp,Classic Chrome,DR200,-1,0,3,0,-3,Strong,6000K,5,-2,100,-40,+1/3
+38,Rose Gold Shimmer,Vàng hồng óng ánh,Astia,DR200,-1,-1,2,0,-3,Weak,5800K,5,-1,100,-20,+2/3
+39,Twilight Magenta,Hoàng hôn tím hồng,Velvia,DR400,-2,0,0,-1,-3,Weak,5200K,5,4,100,80,0
+40,Sun-Kissed Cheek,Nắng hôn má hồng,PRO Neg. Hi,DR200,-1,-1,2,-1,-3,Weak,Daylight,4,0,80,0,+2/3
+41,90s Pink Flash Party,Chụp Flash đêm / Hồng cổ điển,PRO Neg. Hi,DR200,-1,1,2,0,-3,Strong,Auto,4,1,80,20,0
+42,Vaporwave Neon Pink,Đêm Neon hồng tím,Velvia,DR200,-1,1,2,0,-3,Strong,4500K,6,5,120,100,0
+43,Cozy Indoor Rose,Trong nhà / Đèn vàng ấm hồng,PRO Neg. Std,DR400,-2,-1,2,-1,-4,Weak,4200K,4,2,80,40,+1/3
+44,Cyber Sakura Night,Phố đêm Tokyo hồng lạnh,Classic Chrome,DR400,-1,1,3,1,-3,Strong,3800K,6,4,120,80,0
+45,Candlelight Blush,Ánh nến / Bữa tối lãng mạn,Astia,DR400,-2,-1,1,-1,-4,Weak,3600K,4,1,80,20,+1/3
+46,Soft Window Light Pink,Ánh sáng cửa sổ dịu nhẹ,PRO Neg. Std,DR200,-1,-2,2,-1,-4,Off,5500K,3,2,60,40,+2/3
+47,Pink Champagne Glow,Tiệc tối / Hồng sâm panh,PRO Neg. Hi,DR200,-1,0,2,0,-3,Weak,4400K,5,1,100,20,+1/3
+48,Overcast Fairy Pink,Trời râm / Nàng thơ hồng lạnh,Astia,DR200,-1,-1,2,-1,-3,Off,6500K,3,3,60,60,+2/3
+49,Y2K Pink Digicam,Máy ảnh số Y2K hồng,Astia,DR100,1,1,3,1,-2,Weak,Auto,5,2,100,40,+1/3
+50,Velvet Mauve Portrait,Hồng tím trầm nghệ thuật,Classic Chrome,DR200,-1,0,3,-1,-3,Weak,5400K,5,3,100,60,+1/3
