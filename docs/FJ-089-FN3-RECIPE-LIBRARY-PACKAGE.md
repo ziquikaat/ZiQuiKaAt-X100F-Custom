@@ -31,3 +31,6 @@ Fn3 suppression sandbox: replace BL resolver13CBB74 with MOV r0,#0;
 then SUB r0,#1, CMP#3, switch default return0. No RAM/NVRAM write in
 local path; other buttons untouched by single-site change. Hardware
 press/hold/release and stock suppression unproven; no artifact authorized.
+Resolver return branches: 0->handler0,1->handler1 no stock call,
+2->handler-1,3->1381A1C,4->complex. Suppression candidate MOV r0,#1
+at13CBB74 (handled/no stock local), caller semantics still UNKNOWN.
