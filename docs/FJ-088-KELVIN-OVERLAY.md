@@ -10,3 +10,6 @@ conversion family, returns via 0xC0BC44.. and shadow setter 0xBF0994.
 Exact getter substitution site not isolated; stop.
 Three-level sandbox PASS: 2500K stored30->shadow0; 5000K 10->20;
 6700K 5->25; writes error+shadow, no backend calls.
+Exact getter site: 0xC0BC18 BL 0xB510B8 (prop 0x1AF,bank0), next
+0xC0BC1C MOV r1,r0, conversion 0xC0BC2C BL 0xB524D8 rep1->3.
+Paper substitution MOV r0,#stored at 0xC0BC18 analogous Film overlay.
