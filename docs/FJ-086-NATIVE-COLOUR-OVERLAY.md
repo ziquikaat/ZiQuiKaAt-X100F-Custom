@@ -30,3 +30,8 @@ FJ-086-S2a: same-RAM enable->disable without reseeding output PASS for
 0->14->stock and 14->0->stock; invalid override 255 rejected by host guard
 before substitution. Policy/error branches remain covered by 60-case matrix
 write whitelist; no backend callbacks.
+
+FJ-086-S2b: invalid guard integrated into run_overlay (255 raises before
+route); same-RAM enable/disable asserts actual shadow values
+14->0 and 0->14 respectively, not only storage. Matrix now 50 valid cases
+plus strict guard/restore assertions.
