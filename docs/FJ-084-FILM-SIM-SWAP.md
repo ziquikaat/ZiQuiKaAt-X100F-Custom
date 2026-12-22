@@ -187,3 +187,16 @@ copy/persistent-I/O classification remains UNKNOWN in bounded layer.
 Concrete unresolved dispatcher/persistence edge for Zaka: 0xcc5890/0xcc59ac
 descriptor contract and eventual storage/flush consumer. Refresh wrapper
 evidence is aggregate/other-property, not proven Film-specific backend edge.
+
+FJ-085-S7 R8 correction verification on Owner Full bfbdda4c...:
+wrapper 0xbe2490 saves prop/value/bank, selector slot7. Bank0 path calls
+0xbb650c then lower setter 0xbb6ffc(prop,value,0,7) at 0xbe24cc.
+At 0xbe24d0 cmp setter result,#1; popne returns immediately if result !=1;
+only result==1 calls 0xbb639c at 0xbe24dc. This corrects S5 reversed wording.
+Bank!=0 path calls lower setter(prop,value,bank,7) at 0xbe24f4, so r2!=0
+does not update active bank0. Address model: bank0 Film 0x1122f4e, mirror
+0xfad1c2, bank1 Film 0x1124676 (stride 0x1728). Backend descriptor fields
+are ptr, u16 len@4, u16 off@8; error instruction is MVN #0x3e = -63,
+correcting S6 field order/+62. Ordinary wrapper bank0 is disqualified by
+R8 durable-risk evidence; explicit lower setter bank0/slot7 remains only
+UNQUALIFIED candidate. Reload/writeback/restoration/readback gate remains.
