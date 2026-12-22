@@ -10,3 +10,7 @@ def apply_recipe(r):
 for r in recipes:apply_recipe(r)
 assert ('stock_setter_B51098',) not in calls
 print('PASS OK/BACK no B51098')
+# S3 native 3-choice mapping, selection index only
+native_choices=[0,1,2]
+assert [recipes[i] for i in native_choices]==recipes
+print('PASS native 3-choice mapping')

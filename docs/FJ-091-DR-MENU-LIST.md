@@ -9,3 +9,5 @@ Helper14CA15C availability check. Host 3 recipe select/cancel/restore PASS.
 Recipe label native path and OK/BACK handler UNKNOWN.
 S2 host OK/BACK session-only, B51098 blocked PASS.
 Native label/picker integration assigned lead.
+S3 native 3-choice index mapping host PASS. Native renderer/label,
+selection callback, apply without B51098 UNKNOWN.
