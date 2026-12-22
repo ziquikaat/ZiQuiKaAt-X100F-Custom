@@ -1,0 +1,5 @@
+item	evidence	class	verdict
+namespace	2 KEY_UP 3 KEY_DOWN 1 KEY_OK 9 DISP_BACK 7 S1 8 S2	STATIC	corrected
+KEY_UP gate	14B2D48 checks C09140/C11D10/state bytes; 147515C(2) property gate; C11668 mode/state	STATIC	conditions runtime UNKNOWN
+natural trigger	col22/32/4 occupancy UNKNOWN	UNKNOWN	STOCK_TRIGGER_BLOCKED
+runtime evidence needed	scenario row/col + gate returns during shooting/picker close	RUNTIME	missing
