@@ -1,0 +1,418 @@
+{
+  "stock_sha": "bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358",
+  "pack_sha": "9b5617e46beaff2f56cb8d5779974e48b77d79d085e4797b5e09b87cf4bea269",
+  "records": 50,
+  "visited_ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50
+  ],
+  "all_preview_prefixes_match": true,
+  "back_to_previous_commit": true,
+  "ok_retains_selection": true,
+  "disable_and_media_loss_restore_in_model": true,
+  "mode": "0x24",
+  "stop_before": "0x14B8B34",
+  "native_evaluations": 58,
+  "protected_unchanged": true,
+  "trace": [
+    {
+      "id": 1,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 1,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 1,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 2,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 3,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 4,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 5,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 6,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 7,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 8,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 9,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 10,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 11,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 12,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 13,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 14,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 15,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 16,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 17,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 18,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 19,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 20,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 21,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 22,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 23,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 24,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 25,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 26,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 27,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 28,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 29,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 30,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 31,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 32,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 33,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 34,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 35,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 36,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 37,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 38,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 39,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 40,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 41,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 42,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 43,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 44,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 45,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 46,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 47,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 48,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 49,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 50,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 1,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 50,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 50,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 0,
+      "enabled": 0,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 1,
+      "enabled": 1,
+      "writes": 30,
+      "match": true
+    },
+    {
+      "id": 0,
+      "enabled": 0,
+      "writes": 30,
+      "match": true
+    }
+  ],
+  "camera": "NOT_RUN",
+  "native_ui": "UNBOUND",
+  "runtime_state_ownership": "UNKNOWN"
+}
