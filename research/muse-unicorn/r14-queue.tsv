@@ -1,0 +1,7 @@
+item	evidence	class	verdict
+producer 14A678C	sha bcf4fdbf queue stride50 counter	STATIC	verified
+dequeue 14A66D0	sha c4a636cd	STATIC	verified
+code3 emitter 13A59A0	table 188BB04 gate14A26C0==0 paired sub0/800	STATIC	event identity UNKNOWN
+code2 emitter 13A59E8	table 188BB08 gate14A26C0==0 paired sub0/800	STATIC	event identity UNKNOWN
+common 1394764	calls 149FBA0/149FB28/14A6AE0/1486B44	STATIC	dispatcher link UNKNOWN
+shooting reachability	no positive event ID	UNKNOWN	STOCK_TRIGGER_BLOCKED
