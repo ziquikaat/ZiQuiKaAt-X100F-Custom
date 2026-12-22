@@ -65,3 +65,7 @@ were zero across modes; shadow matched stock-seeded14 reference.
 
 FJ-086-S5b: overlay shadow captured before reference run; exact compare;
 negative mutation assertion verifies harness detects mismatch.
+
+FJ-086-S5c: 60 exact cases (10 modes x 6 stored/effective pairs) compare
+shadow+write trace separately; simulator mutation wrong effective mismatches
+reference as required.

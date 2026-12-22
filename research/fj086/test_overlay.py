@@ -93,3 +93,13 @@ try:
 except AssertionError as e:
  assert str(e)!='mutation undetected'
 print('S5b PASS separate capture + negative mutation')
+# S5c 60-case exact traces + simulator mutation
+pairs=[(0,14),(14,0),(13,13),(0,0),(14,14),(13,0)];n=0
+for mode in (*MODES,0x2d,0xff):
+ for stored,effective in pairs:
+  x,wx=m.run_overlay(mode,stored,effective);y,wy=m.run_overlay(mode,effective,None)
+  assert (x,wx)==(y,wy),(mode,stored,effective,x,y,wx,wy);n+=1
+assert n==60
+# mutation: wrong effective must mismatch reference
+x,_=m.run_overlay(0x24,0,0);y,_=m.run_overlay(0x24,14,None);assert x!=y
+print('S5c PASS 60 exact traces + simulator mutation')
