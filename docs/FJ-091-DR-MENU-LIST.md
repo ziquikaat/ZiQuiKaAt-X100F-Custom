@@ -1,0 +1,6 @@
+# FJ-091 DR Menu List
+Mapper14AD610 assignment09->request0D Film,08->0C DR.
+DR prop1E2 table E4F280 6 rows. Handler147EFE8 entry context
+unproven/PTP cluster. Helper14CA15C contract UNKNOWN.
+3 recipes plausible only with descriptor/callback proof;
+107/255 unsupported by current evidence.
