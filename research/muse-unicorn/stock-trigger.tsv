@@ -1,0 +1,5 @@
+caller_pc	function	source_arg_mode	scenario_context	subsequent_calls	persistence_risk	evidence_hash	verdict
+0x14B8F24	0x14B8B3C	preceded B51098 setter x2	UNKNOWN	epilogue	high setter before prefix	0e5ae9401727a84c	STOCK_TRIGGER_BLOCKED
+0x14B9094	0x14B904C	B51168 then 14B8F2C	UNKNOWN	C036C0(0) snapshot	unknown	8ae3b0faf41d3452	STOCK_TRIGGER_BLOCKED
+0x14B95D0	0x14B95C0	B51118+14B8F2C	UNKNOWN	C036C0(0) snapshot	unknown	551cf912c83b11ff	STOCK_TRIGGER_BLOCKED
+0x14B9660	0x14B960C	14B8B3C+B51168	UNKNOWN	epilogue	unknown	94ba55ef653dbef6	STOCK_TRIGGER_BLOCKED
