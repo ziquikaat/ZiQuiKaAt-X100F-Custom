@@ -23,7 +23,7 @@ class S(RouteSandbox):
   return self.m.mem_read(dest,1)[0],tuple(self.writes)
 m=S(raw,u,a);cases=0
 for mode in (*MODES,0x2d,0xff):
- for stored,effective in [(0,14),(14,0),(13,13),(0,None),(14,None),)]:
+ for stored,effective in [(0,14),(14,0),(13,13),(0,None),(14,None)]:
   got,w=m.run_overlay(mode,stored,effective)
   ref,_=m.run_overlay(mode,effective if effective is not None else stored,None)
   assert got==ref,(mode,stored,effective,got,ref)
