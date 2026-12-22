@@ -34,3 +34,5 @@ press/hold/release and stock suppression unproven; no artifact authorized.
 Resolver return branches: 0->handler0,1->handler1 no stock call,
 2->handler-1,3->1381A1C,4->complex. Suppression candidate MOV r0,#1
 at13CBB74 (handled/no stock local), caller semantics still UNKNOWN.
+Owner approved Fn3 Suppression package preparation 2026-12-22.
+Private package prepared; hashes in MANIFEST. No SD/boot authorized.
