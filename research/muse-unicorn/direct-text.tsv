@@ -1,0 +1,5 @@
+item	evidence	verdict
+caller 22FB050	r0=r4 input r1=0 encoding stack args layout	verified
+25D713C	saves r2/r3 stack converts then 25D62B4	verified
+font/runtime context	population UNKNOWN	BLOCKED rendering
+picker row relation	no direct edge 2318930 to 22FB050	UNKNOWN
