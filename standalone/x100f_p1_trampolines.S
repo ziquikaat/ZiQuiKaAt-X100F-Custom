@@ -1,0 +1,272 @@
+/* Pure ARM32 AAPCS-safe function-entry trampolines for ZiQuiKaAt FujiOS P1
+ * Active-50 Recipe Library on Fujifilm X100F firmware 2.12.
+ *
+ * Every hook replaces only a verified function-entry prologue instruction
+ * (except GetString 0x025DAB10 which is >32 MiB away and replaces the verified
+ * 2-word prologue push {r3,r4,fp,lr}; add fp,sp,#12 with ldr pc,[pc,#-4]; .word).
+ *
+ * Passthrough path executes the exact displaced instruction(s) and branches
+ * directly to orig+4 (or orig+8 for GetString) with all callee-saved registers
+ * and input arguments preserved bit-for-bit.
+ */
+
+    .syntax unified
+    .arm
+    .section .text.zqp1_trampolines, "ax", %progbits
+    .align 2
+
+    .global zqp1_header
+    .global tramp_fn_slot
+    .global tramp_fn_launch
+    .global tramp_lookup_desc
+    .global tramp_avail
+    .global tramp_cur_tok
+    .global tramp_notify
+    .global tramp_get_string
+
+    .extern zqp1_hook_fn3_slot
+    .extern zqp1_hook_fn3_launch
+    .extern zqp1_hook_lookup_desc
+    .extern zqp1_hook_availability
+    .extern zqp1_hook_current_token
+    .extern zqp1_hook_notify
+    .extern g_zqp1_utf16_ptrs
+
+/* 32-byte header / entry directory at start of Region B (0x00103200) */
+zqp1_header:
+    .ascii "ZQP1A50\0"          /* +0x00 magic */
+    .word tramp_fn_slot         /* +0x08 Hook 1: 0x00BEDC2C */
+    .word tramp_fn_launch       /* +0x0C Hook 2: 0x014AD610 */
+    .word tramp_lookup_desc     /* +0x10 Hook 3: 0x00BEC034 */
+    .word tramp_avail           /* +0x14 Hook 4: 0x014CA15C */
+    .word tramp_cur_tok         /* +0x18 Hook 5: 0x014C8348 */
+    .word tramp_notify          /* +0x1C Hook 6: 0x014C9248 */
+    .word tramp_get_string      /* +0x20 Hook 7: 0x025DAB10 */
+
+/* --------------------------------------------------------------------------
+ * Hook 1: 0x00BEDC2C (Fn slot map; displaced: 0xE92D4800 push {fp, lr})
+ * Fast-path: only intercept r0==2 (Fn3) when LR==0x01477D4C.
+ * All UI polling (LR==0x014A1A68) and other Fn slots pass straight through.
+ * -------------------------------------------------------------------------- */
+tramp_fn_slot:
+    cmp     r0, #2
+    bne     .Lfn_slot_stock
+    ldr     ip, .Lconst_lr_fn3_disp
+    cmp     lr, ip
+    bne     .Lfn_slot_stock
+    push    {r0-r3, ip, lr}     /* 6 words = 24 B (strict 8-byte AAPCS aligned) */
+    bl      zqp1_hook_fn3_slot
+    cmp     r0, #9
+    bne     .Lfn_slot_restore
+    add     sp, sp, #4          /* discard saved r0; return r0=9 */
+    pop     {r1-r3, ip, pc}
+.Lfn_slot_restore:
+    pop     {r0-r3, ip, lr}
+.Lfn_slot_stock:
+    push    {fp, lr}
+    ldr     pc, .Lret_bedc30
+
+/* --------------------------------------------------------------------------
+ * Hook 2: 0x014AD610 (Fn menu launcher; displaced: 0xE92D4800 push {fp, lr})
+ * Fast-path: only intercept LR==0x01478B1C when [0x011A8E84]==2 (Fn3).
+ * Runs AFTER stock 0x0147515C guard already approved opening the menu.
+ * -------------------------------------------------------------------------- */
+tramp_fn_launch:
+    ldr     ip, .Lconst_lr_fn3_launch
+    cmp     lr, ip
+    bne     .Lfn_launch_stock
+    ldr     ip, .Lconst_slot_byte
+    ldrb    ip, [ip]
+    cmp     ip, #2
+    bne     .Lfn_launch_stock
+    push    {r0-r3, ip, lr}     /* 6 words = 24 B (strict 8-byte AAPCS aligned) */
+    bl      zqp1_hook_fn3_launch
+    cmp     r0, #1
+    pop     {r0-r3, ip, lr}
+    bne     .Lfn_launch_stock
+    /* Enter stock Film Simulation launch case (req 0x0D) cleanly */
+    push    {fp, lr}
+    add     fp, sp, #4
+    ldr     pc, .Ltarget_14ad754
+.Lfn_launch_stock:
+    push    {fp, lr}
+    ldr     pc, .Lret_14ad614
+
+/* --------------------------------------------------------------------------
+ * Hook 3: 0x00BEC034 (Menu descriptor lookup; displaced: 0xE52DB004 push {fp})
+ * Fast-path: only intercept r0==0x0D when LR==0x01366430.
+ * -------------------------------------------------------------------------- */
+tramp_lookup_desc:
+    cmp     r0, #0x0D
+    bne     .Llookup_stock
+    ldr     ip, .Lconst_lr_lookup
+    cmp     lr, ip
+    bne     .Llookup_stock
+    push    {r0-r3, ip, lr}     /* 6 words = 24 B (strict 8-byte AAPCS aligned) */
+    mov     r1, r0              /* arg1: req_id */
+    mov     r0, lr              /* arg0: lr */
+    bl      zqp1_hook_lookup_desc
+    cmp     r0, #0
+    beq     .Llookup_restore
+    add     sp, sp, #4          /* discard saved r0; return descriptor pointer */
+    pop     {r1-r3, ip, pc}
+.Llookup_restore:
+    pop     {r0-r3, ip, lr}
+.Llookup_stock:
+    push    {fp}
+    ldr     pc, .Lret_bec038
+
+/* --------------------------------------------------------------------------
+ * Hook 4: 0x014CA15C (Row availability; displaced: 0xE92D4FF0 push {r4-sl,fp,lr})
+ * Fast-path: only intercept r0==0x1D6 when LR==0x01366A9C.
+ * -------------------------------------------------------------------------- */
+tramp_avail:
+    ldr     ip, .Lconst_prop_film
+    cmp     r0, ip
+    bne     .Lavail_stock
+    ldr     ip, .Lconst_lr_avail
+    cmp     lr, ip
+    bne     .Lavail_stock
+    push    {r0-r3, ip, lr}
+    mov     r2, r1              /* arg2: token */
+    mov     r1, r0              /* arg1: prop_id */
+    mov     r0, lr              /* arg0: lr */
+    bl      zqp1_hook_availability
+    cmn     r0, #1              /* ZQP1_PASSTHROUGH_U32 == 0xFFFFFFFF */
+    beq     .Lavail_restore
+    add     sp, sp, #4          /* discard saved r0; keep new r0 return value */
+    pop     {r1-r3, ip, pc}
+.Lavail_restore:
+    pop     {r0-r3, ip, lr}
+.Lavail_stock:
+    push    {r4-sl, fp, lr}
+    ldr     pc, .Lret_14ca160
+
+/* --------------------------------------------------------------------------
+ * Hook 5: 0x014C8348 (Current token; displaced: 0xE92D4870 push {r4-r6,fp,lr})
+ * Fast-path: only intercept r3==0x1D6 when LR==0x01366BA8.
+ * C prototype: zqp1_hook_current_token(lr, arg0, arg1, req_id, prop_id)
+ * -------------------------------------------------------------------------- */
+tramp_cur_tok:
+    ldr     ip, .Lconst_prop_film
+    cmp     r3, ip
+    bne     .Lcur_tok_stock
+    ldr     ip, .Lconst_lr_cur_tok
+    cmp     lr, ip
+    bne     .Lcur_tok_stock
+    push    {r0-r3, ip, lr}     /* 6 words -> 8-byte aligned stack */
+    sub     sp, sp, #8          /* 8-byte aligned scratch for 5th arg */
+    str     r3, [sp]            /* arg4 (stack): prop_id */
+    mov     r3, r2              /* arg3: req_id */
+    mov     r2, r1              /* arg2: arg1 */
+    mov     r1, r0              /* arg1: arg0 */
+    mov     r0, lr              /* arg0: lr */
+    bl      zqp1_hook_current_token
+    add     sp, sp, #8
+    cmn     r0, #1
+    beq     .Lcur_tok_restore
+    add     sp, sp, #4          /* discard saved r0; return r0 token */
+    pop     {r1-r3, ip, pc}
+.Lcur_tok_restore:
+    pop     {r0-r3, ip, lr}
+.Lcur_tok_stock:
+    push    {r4-r6, fp, lr}
+    ldr     pc, .Lret_14c834c
+
+/* --------------------------------------------------------------------------
+ * Hook 6: 0x014C9248 (Menu notify; displaced: 0xE92D4818 push {r3,r4,fp,lr})
+ * Fast-path: only intercept r3==0x1D6.
+ * C prototype: zqp1_hook_notify(lr, cmd, req_id, reason, prop_id) -> 1=skip
+ * -------------------------------------------------------------------------- */
+tramp_notify:
+    ldr     ip, .Lconst_prop_film
+    cmp     r3, ip
+    bne     .Lnotify_stock
+    push    {r0-r3, ip, lr}     /* 6 words -> 8-byte aligned stack */
+    sub     sp, sp, #8          /* 8-byte aligned scratch for 5th arg */
+    str     r3, [sp]            /* arg4 (stack): prop_id */
+    mov     r3, r2              /* arg3: reason (r2) */
+    mov     r2, r1              /* arg2: req_id (r1) */
+    mov     r1, r0              /* arg1: cmd (r0) */
+    mov     r0, lr              /* arg0: lr */
+    bl      zqp1_hook_notify
+    add     sp, sp, #8
+    cmp     r0, #0
+    popne   {r0-r3, ip, pc}     /* handled: return directly (void) */
+    pop     {r0-r3, ip, lr}
+.Lnotify_stock:
+    push    {r3, r4, fp, lr}
+    ldr     pc, .Lret_14c924c
+
+/* --------------------------------------------------------------------------
+ * Hook 7: 0x025DAB10 (GetString; displaced 2 words: push {r3,r4,fp,lr}; add fp,sp,#12)
+ * Serves private UTF-16LE recipe names for str_id 0x7000..0x7031 (50 recipes).
+ * All stock str_id (1..2808) fall straight through to 0x025DAB18.
+ * -------------------------------------------------------------------------- */
+tramp_get_string:
+    sub     ip, r0, #0x7000
+    cmp     ip, #50
+    bhs     .Lget_string_stock
+    ldr     r0, .Lconst_utf16_ptrs
+    ldr     r0, [r0, ip, lsl #2]
+    bx      lr
+.Lget_string_stock:
+    push    {r3, r4, fp, lr}
+    add     fp, sp, #12
+    ldr     pc, .Lret_25dab18
+
+/* Literal pool (strictly read-only constants & verified stock return targets) */
+    .align 2
+.Lconst_lr_fn3_disp:    .word 0x01477D4C
+.Lconst_lr_fn3_launch:  .word 0x01478B1C
+.Lconst_slot_byte:      .word 0x011A8E84
+.Lconst_lr_lookup:      .word 0x01366430
+.Lconst_lr_avail:       .word 0x01366A9C
+.Lconst_lr_cur_tok:     .word 0x01366BA8
+.Lconst_prop_film:      .word 0x000001D6
+.Lconst_utf16_ptrs:     .word g_zqp1_utf16_ptrs
+
+.Lret_bedc30:           .word 0x00BEDC30
+.Lret_14ad614:          .word 0x014AD614
+.Ltarget_14ad754:       .word 0x014AD754
+.Lret_bec038:           .word 0x00BEC038
+.Lret_14ca160:          .word 0x014CA160
+.Lret_14c834c:          .word 0x014C834C
+.Lret_14c924c:          .word 0x014C924C
+.Lret_25dab18:          .word 0x025DAB18
+
+/* Freestanding ARM EABI struct-copy / zero helpers (48 bytes total, zero libc) */
+    .section .text.zqp1_aeabi, "ax", %progbits
+    .align 2
+    .global __aeabi_memcpy
+    .global __aeabi_memcpy4
+    .global __aeabi_memcpy8
+    .global __aeabi_memclr
+    .global __aeabi_memclr4
+    .global __aeabi_memclr8
+
+__aeabi_memcpy:
+__aeabi_memcpy4:
+__aeabi_memcpy8:
+    cmp     r2, #0
+    bxeq    lr
+1:
+    ldrb    r3, [r1], #1
+    strb    r3, [r0], #1
+    subs    r2, r2, #1
+    bne     1b
+    bx      lr
+
+__aeabi_memclr:
+__aeabi_memclr4:
+__aeabi_memclr8:
+    cmp     r1, #0
+    bxeq    lr
+    mov     r2, #0
+2:
+    strb    r2, [r0], #1
+    subs    r1, r1, #1
+    bne     2b
+    bx      lr
+
+    .section .note.GNU-stack, "", %progbits

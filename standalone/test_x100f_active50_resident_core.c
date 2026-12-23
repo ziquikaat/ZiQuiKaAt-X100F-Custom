@@ -192,16 +192,43 @@ int main(int argc, char **argv) {
     CHECK(res.state == ZQR_READY && res.has_committed == 1u && res.committed_index == 49u);
     after_ok50 = env.cam;
 
-    /* 6. Reopen Fn3 retains index 49, preview index 0, then BACK restores exact #50 state */
+    /* 6. Reopen Fn3 retains index 49, OPEN notify skips stock, preview index 0,
+     *    then BACK (0x22) restores exact #50 state */
     CHECK(zqr_fn3_open(&res) == ZQR_OK);
+    CHECK(zqr_hook_notify_entry_ex(&res, ZQR_LR_OPEN_NOTIFY, 0u, ZQR_CLOSE_OK_B) == ZQR_HANDLED_SKIP_STOCK);
     CHECK(zqr_hook_current_token(&res, ZQR_LR_CURRENT_TOKEN, 1u, 1u, ZQR_REQ_FILM_MENU, ZQR_PROP_FILM_SIM, &tok) == ZQR_HANDLED_SKIP_STOCK);
     CHECK(tok == ZQR_TOKEN_BASE + 49u);
-    CHECK(zqr_hook_notify_entry(&res, ZQR_LR_NAV_NOTIFY, 0u) == ZQR_HANDLED_SKIP_STOCK);
+    CHECK(zqr_hook_notify_entry_ex(&res, ZQR_LR_NAV_NOTIFY, 0u, ZQR_CLOSE_OK_B) == ZQR_HANDLED_SKIP_STOCK);
     CHECK(!zq_color_state_equal(&env.cam, &after_ok50));
-    /* Close without zqr_arm_ok => BACK exact restore */
-    CHECK(zqr_hook_notify_entry(&res, ZQR_LR_CLOSE_NOTIFY, 0u) == ZQR_HANDLED_SKIP_STOCK);
+    /* Hardware-proven BACK reason 0x22 => exact restore */
+    CHECK(zqr_hook_notify_entry_ex(&res, ZQR_LR_CLOSE_NOTIFY, 0u, ZQR_CLOSE_BACK_A) == ZQR_HANDLED_SKIP_STOCK);
     CHECK(res.state == ZQR_READY);
     CHECK(zq_color_state_equal(&env.cam, &after_ok50));
+
+    /* 6b. Native hardware-proven OK reason 0x25 commits directly without zqr_arm_ok */
+    CHECK(zqr_fn3_open(&res) == ZQR_OK);
+    CHECK(zqr_hook_notify_entry_ex(&res, ZQR_LR_NAV_NOTIFY, 12u, ZQR_CLOSE_OK_B) == ZQR_HANDLED_SKIP_STOCK);
+    CHECK(zqr_hook_notify_entry_ex(&res, ZQR_LR_CLOSE_NOTIFY, 12u, ZQR_CLOSE_OK_B) == ZQR_HANDLED_SKIP_STOCK);
+    CHECK(res.state == ZQR_READY && res.has_committed == 1u && res.committed_index == 12u);
+
+    /* 6c. Immediate Fn3 -> OK (0x25) without scrolling applies focused recipe #13 cleanly */
+    {
+        unsigned before_refreshes = env.refresh_calls;
+        CHECK(zqr_fn3_open(&res) == ZQR_OK);
+        CHECK(res.focused_index == 12u && res.preview_dirty == 0u);
+        CHECK(zqr_hook_notify_entry_ex(&res, ZQR_LR_CLOSE_NOTIFY, 12u, ZQR_CLOSE_OK_B) == ZQR_HANDLED_SKIP_STOCK);
+        CHECK(res.state == ZQR_READY && env.refresh_calls == before_refreshes + 1u);
+    }
+
+    /* 6d. BACK reason 0x24 restores baseline cleanly */
+    {
+        zq_color_state saved = env.cam;
+        CHECK(zqr_fn3_open(&res) == ZQR_OK);
+        CHECK(zqr_hook_notify_entry_ex(&res, ZQR_LR_NAV_NOTIFY, 0u, ZQR_CLOSE_OK_B) == ZQR_HANDLED_SKIP_STOCK);
+        CHECK(!zq_color_state_equal(&env.cam, &saved));
+        CHECK(zqr_hook_notify_entry_ex(&res, ZQR_LR_CLOSE_NOTIFY, 0u, ZQR_CLOSE_BACK_B) == ZQR_HANDLED_SKIP_STOCK);
+        CHECK(res.state == ZQR_READY && zq_color_state_equal(&env.cam, &saved));
+    }
 
     /* 7. Refresh failure rolls back cleanly */
     CHECK(zqr_fn3_open(&res) == ZQR_OK);
