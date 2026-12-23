@@ -129,6 +129,7 @@ int main(void) {
     sim_init_camera();
     memcpy(orig_slot7, g_cam.bank0[7], sizeof(orig_slot7));
 
+    memset(&ops, 0, sizeof(ops));
     ops.get212 = sim_get212;
     ops.set212 = sim_set212;
     ops.isp_refresh = sim_isp_refresh;
@@ -190,13 +191,16 @@ int main(void) {
     memcpy(ok50_slot7, g_cam.bank0[7], sizeof(ok50_slot7));
     verify_protected_untouched();
 
-    /* 5. Reopen Fn3 retains index 49, preview #01 (Astia Daylight), BACK (0x24) restores #50 exact! */
+    /* 5. Reopen Fn3 retains index 49, Hook 8 prop_apply previews #01 (Astia Daylight)
+     *    directly, then BACK (0x24) restores #50 exact, and late prop_apply is a no-op! */
     CHECK(zqp1_hook_fn3_launch() == 1u);
     CHECK(zqp1_hook_current_token(ZQR_LR_CURRENT_TOKEN, 1u, 1u, ZQR_REQ_FILM_MENU, ZQR_PROP_FILM_SIM) == ZQR_TOKEN_BASE + 49u);
-    g_cam.focused_index = 0u;
-    CHECK(zqp1_hook_notify(ZQR_LR_NAV_NOTIFY, 5u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
+    zqp1_hook_prop_apply(ZQR_PROP_FILM_SIM, ZQR_TOKEN_BASE + 0u);
     CHECK(g_cam.bank0[7][0x1D6] == 1u); /* Astia film_storage[1] == 1 */
     CHECK(zqp1_hook_notify(ZQR_LR_CLOSE_NOTIFY, 2u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_BACK_B, ZQR_PROP_FILM_SIM) == 1u);
+    CHECK(memcmp(g_cam.bank0[7], ok50_slot7, sizeof(ok50_slot7)) == 0);
+    /* Late-arriving Hook 8 event after close MUST NOT modify committed #50 state */
+    zqp1_hook_prop_apply(ZQR_PROP_FILM_SIM, ZQR_TOKEN_BASE + 0u);
     CHECK(memcmp(g_cam.bank0[7], ok50_slot7, sizeof(ok50_slot7)) == 0);
     verify_protected_untouched();
 
@@ -208,6 +212,6 @@ int main(void) {
     CHECK(zqp1_hook_fn3_slot() == ZQP1_PASSTHROUGH_U32);
     CHECK(zqp1_hook_fn3_launch() == 0u);
 
-    printf("P1 ACTIVE50 NATIVE HOST INTEGRATION PASS: 50/50 preview + ISP refresh, OK(0x25) commit, BACK(0x22/0x24) bit-exact restore across all WB pairs, 0 C1-C7/Custom-WB writes, fail-closed verified\n");
+    printf("P1 ACTIVE50 NATIVE HOST INTEGRATION PASS: 50/50 preview + ISP refresh/commit(0x42), Hook 8 prop_apply, OK(0x25) commit, BACK(0x22/0x24) bit-exact restore across all WB pairs, 0 C1-C7/Custom-WB writes, fail-closed verified\n");
     return 0;
 }

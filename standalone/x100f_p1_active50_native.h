@@ -46,6 +46,7 @@ uint32_t zqp1_hook_notify(
     uint32_t reason,
     uint32_t prop_id
 );
+void zqp1_hook_prop_apply(uint32_t prop_id, uint32_t token);
 
 #ifdef ZQP1_HOST_TEST
 /* Host/emulator hardware abstraction hooks for deterministic host testing. */
@@ -53,6 +54,7 @@ typedef struct {
     uint32_t (*get212)(uint32_t prop, uint32_t bank, uint32_t src, uint32_t slot);
     uint32_t (*set212)(uint32_t prop, uint32_t val, uint32_t bank, uint32_t slot);
     void (*isp_refresh)(void);
+    void (*isp_commit)(uint32_t mode);
     uint32_t (*read_focused_index)(void);
     int (*hw_invariants_ok)(void);
     uint32_t desc_handle;
