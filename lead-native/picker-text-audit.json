@@ -1,0 +1,315 @@
+{
+  "owner_sha": "bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358",
+  "lang_pointer_writer": "0x25db014",
+  "writer_prefix_stop": "0x25db434",
+  "language_prefix_cases": "256/256",
+  "language_index_to_pointer": {
+    "0": "0x634a74",
+    "1": "0x634f84",
+    "2": "0x634d90",
+    "3": "0x63523c",
+    "4": "0x6350f4",
+    "5": "0x635c40",
+    "6": "0x638434",
+    "7": "0x637fe4",
+    "8": "0x6378e4",
+    "9": "0x636e44",
+    "10": "0x63865c",
+    "11": "0x63921c",
+    "12": "0x639974",
+    "13": "0x649ccc",
+    "14": "0x643c48",
+    "15": "0x6358b0",
+    "16": "0x640de0",
+    "17": "0x6380c0",
+    "18": "0x637074",
+    "19": "0x634954",
+    "20": "0x63538c",
+    "21": "0x638170",
+    "22": "0x633fe0",
+    "23": "0x6475f8",
+    "24": "0x649688",
+    "25": "0x63618c",
+    "26": "0x635908",
+    "27": "0x6376e8",
+    "28": "0x64b16c",
+    "29": "0x630ae8",
+    "30": "0x6399ec",
+    "31": "0x636a5c",
+    "32": "0x634628",
+    "33": "0x638208",
+    "34": "0x6366c4"
+  },
+  "fallback_language": 1,
+  "fallback_pointer": "0x634f84",
+  "actual_language_source": "property 0x48; gated UI init 0x231f414",
+  "selected_pointer_contents": "all-zero flat extent 0x613c90..0x6f0000; runtime population UNKNOWN",
+  "direct_text_a32_cases": "100/100 (50 ASCII and 50 UTF16LE)",
+  "longest_name": 25,
+  "ascii_cap_test_cases": [
+    0,
+    1,
+    63,
+    64,
+    65
+  ],
+  "owner_names": [
+    {
+      "id": 1,
+      "name": "Sakura Pink Pastel",
+      "glyph_code_units": 18
+    },
+    {
+      "id": 2,
+      "name": "Tokyo Cherry Blossom",
+      "glyph_code_units": 20
+    },
+    {
+      "id": 3,
+      "name": "Dreamy Pink Mist",
+      "glyph_code_units": 16
+    },
+    {
+      "id": 4,
+      "name": "Peach Blossom Glow",
+      "glyph_code_units": 18
+    },
+    {
+      "id": 5,
+      "name": "Soft Rose Quartz",
+      "glyph_code_units": 16
+    },
+    {
+      "id": 6,
+      "name": "Strawberry Milk",
+      "glyph_code_units": 15
+    },
+    {
+      "id": 7,
+      "name": "Spring Hanami",
+      "glyph_code_units": 13
+    },
+    {
+      "id": 8,
+      "name": "Cotton Candy Sky",
+      "glyph_code_units": 16
+    },
+    {
+      "id": 9,
+      "name": "Blush Portrait Pro",
+      "glyph_code_units": 18
+    },
+    {
+      "id": 10,
+      "name": "Kyoto Pink Afternoon",
+      "glyph_code_units": 20
+    },
+    {
+      "id": 11,
+      "name": "Fujicolor C200 Pink",
+      "glyph_code_units": 19
+    },
+    {
+      "id": 12,
+      "name": "Kodak Portra 160 Rosy",
+      "glyph_code_units": 21
+    },
+    {
+      "id": 13,
+      "name": "Kodak Portra 400 Blush",
+      "glyph_code_units": 22
+    },
+    {
+      "id": 14,
+      "name": "Agfa Vista 400 Pink",
+      "glyph_code_units": 19
+    },
+    {
+      "id": 15,
+      "name": "Fujifilm Superia 400 Rose",
+      "glyph_code_units": 25
+    },
+    {
+      "id": 16,
+      "name": "Expired Lomography Pink",
+      "glyph_code_units": 23
+    },
+    {
+      "id": 17,
+      "name": "Kodak Gold 200 Peach",
+      "glyph_code_units": 20
+    },
+    {
+      "id": 18,
+      "name": "Patina Pastel Pink",
+      "glyph_code_units": 18
+    },
+    {
+      "id": 19,
+      "name": "Retro 90s Pink Magazine",
+      "glyph_code_units": 23
+    },
+    {
+      "id": 20,
+      "name": "Nostalgic Rose Chrome",
+      "glyph_code_units": 21
+    },
+    {
+      "id": 21,
+      "name": "Seoul Cafe Pastel",
+      "glyph_code_units": 17
+    },
+    {
+      "id": 22,
+      "name": "Douyin Porcelain Pink",
+      "glyph_code_units": 21
+    },
+    {
+      "id": 23,
+      "name": "Creamy Apricot Pink",
+      "glyph_code_units": 19
+    },
+    {
+      "id": 24,
+      "name": "Ulzzang Fresh Berry",
+      "glyph_code_units": 19
+    },
+    {
+      "id": 25,
+      "name": "White Peach Soda",
+      "glyph_code_units": 16
+    },
+    {
+      "id": 26,
+      "name": "Sweet Macaron",
+      "glyph_code_units": 13
+    },
+    {
+      "id": 27,
+      "name": "Pure Muse Silk",
+      "glyph_code_units": 14
+    },
+    {
+      "id": 28,
+      "name": "Pink Sugar Glow",
+      "glyph_code_units": 15
+    },
+    {
+      "id": 29,
+      "name": "Velvet Lip Tint",
+      "glyph_code_units": 15
+    },
+    {
+      "id": 30,
+      "name": "Morning Dew Pink",
+      "glyph_code_units": 16
+    },
+    {
+      "id": 31,
+      "name": "Pink Sunset Beach",
+      "glyph_code_units": 17
+    },
+    {
+      "id": 32,
+      "name": "Golden Rose Hour",
+      "glyph_code_units": 16
+    },
+    {
+      "id": 33,
+      "name": "Flamingo Summer",
+      "glyph_code_units": 15
+    },
+    {
+      "id": 34,
+      "name": "Lavender Pink Dusk",
+      "glyph_code_units": 18
+    },
+    {
+      "id": 35,
+      "name": "Coral Reef Sun",
+      "glyph_code_units": 14
+    },
+    {
+      "id": 36,
+      "name": "Malibu Pink Breeze",
+      "glyph_code_units": 18
+    },
+    {
+      "id": 37,
+      "name": "Warm Terracotta Pink",
+      "glyph_code_units": 20
+    },
+    {
+      "id": 38,
+      "name": "Rose Gold Shimmer",
+      "glyph_code_units": 17
+    },
+    {
+      "id": 39,
+      "name": "Twilight Magenta",
+      "glyph_code_units": 16
+    },
+    {
+      "id": 40,
+      "name": "Sun-Kissed Cheek",
+      "glyph_code_units": 16
+    },
+    {
+      "id": 41,
+      "name": "90s Pink Flash Party",
+      "glyph_code_units": 20
+    },
+    {
+      "id": 42,
+      "name": "Vaporwave Neon Pink",
+      "glyph_code_units": 19
+    },
+    {
+      "id": 43,
+      "name": "Cozy Indoor Rose",
+      "glyph_code_units": 16
+    },
+    {
+      "id": 44,
+      "name": "Cyber Sakura Night",
+      "glyph_code_units": 18
+    },
+    {
+      "id": 45,
+      "name": "Candlelight Blush",
+      "glyph_code_units": 17
+    },
+    {
+      "id": 46,
+      "name": "Soft Window Light Pink",
+      "glyph_code_units": 22
+    },
+    {
+      "id": 47,
+      "name": "Pink Champagne Glow",
+      "glyph_code_units": 19
+    },
+    {
+      "id": 48,
+      "name": "Overcast Fairy Pink",
+      "glyph_code_units": 19
+    },
+    {
+      "id": 49,
+      "name": "Y2K Pink Digicam",
+      "glyph_code_units": 16
+    },
+    {
+      "id": 50,
+      "name": "Velvet Mauve Portrait",
+      "glyph_code_units": 21
+    }
+  ],
+  "renderer_entry_static": "0x25d5434 -> 0x25d50d4 or 0x25d5148 -> 0x25d5228",
+  "direct_text_ui_wrapper_static": "0x22FB050 (r1=0) -> 0x25D713C -> 0x25D62B4",
+  "stock_renderer_execution": "NOT_RUN",
+  "glyph_raster_and_width": "UNKNOWN",
+  "full_UI_context_and_owned_memory": "UNKNOWN",
+  "camera": "NOT_RUN",
+  "recipe_json_sha": "491afaaa317a4b9c2482f0dec9bef5423c9964acf5f259635f127e97ff6f785f"
+}
