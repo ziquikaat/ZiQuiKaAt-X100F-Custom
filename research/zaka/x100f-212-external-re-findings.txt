@@ -1,0 +1,406 @@
+X100F 2.12 — EXTERNAL RE FINDINGS / ROUND 2
+Subject: P0 RAM ownership — TTBR0 evidence adjudicated
+Date: 2026-12-23
+Analyst: external RE support (public evidence only)
+Constraints honoured: no SD writes, no camera execution, no flashing, no persistent
+setting changes, no deployable candidate generation. All work below is static reading
+of two local image copies plus arithmetic. Nothing was run.
+
+=====================================================================
+0. WHAT CHANGED THIS ROUND
+=====================================================================
+You supplied two things I had asked for: TTBR0 after init, and eight instructions at
+0x00058868. Both check out byte-for-byte, and they close more than the ceiling
+question — they close the whole MMU-attribute question, because the same init path
+programs the full 4 GiB map. Four findings below are new relative to my previous
+report and one of my own earlier guesses is retracted.
+
+Headline:
+  - Ceiling at 0x00108000 is FACT, and it is structural, not incidental.
+  - The window 0x00103000..0x00107FFF is mapped RW + executable + cacheable. Verified.
+  - 0x41000000 is read-only + execute-never + non-cacheable under the stock map.
+    Drop it for good, on better grounds than before.
+  - Your two image copies are NOT identical, and the delta lands exactly on your two
+    preload blocks plus three sites in the persistence module. This matters for P0.
+
+=====================================================================
+1. INPUTS AND IDENTITY
+=====================================================================
+Two local copies were compared. Both 44,969,984 B (0x02AE3000).
+
+  A  X100F-SD/ffboot.bin   sha256 bfbdda4c4ef67ba1a84bc91918612b824d41bee0
+                                  8ad8c4f106955bf200564358      ("owner full")
+  B  work/img.bin          sha256 adf69277287b837222aa29aafe463f455658a47e
+                                  c22164f41d548ac30e4fdbec      ("analysis copy")
+
+Delta A vs B = 263 differing bytes, localised in exactly seven places:
+
+  0x000021..0x000022        2 B
+  0x00D70D                  1 B
+  0x103000..0x1030EF      240 B
+  0x103198..0x1031D7       64 B
+  0xCC0B0C..0xCC0B0E        3 B
+  0xCC17A8..0xCC17F7       80 B
+  0xCC1904..0xCC1905        2 B
+
+Every code offset cited in this report was checked in BOTH copies and matches:
+
+  0x00058868  E92D4870 in A and B
+  0x00058C88  EE020F10 in A and B
+  0x0005BACC  00108000 in A and B
+  0x00058864  00108000 in A and B   (literal used by the mapper)
+  0x00057F08  E52DB004 in A and B
+  0x000580D0  E92D48F0 in A and B
+  0x00058748  E92D48F0 in A and B
+  0x00058F84  E3A02001 in A and B
+  0x0005BAC8  00000001 in A and B
+
+So: all structural findings apply to both copies. The seven delta sites are content,
+not context, and are discussed in §5. Pick one copy as your baseline and state it,
+because §5 shows two of those deltas are call-target changes.
+
+=====================================================================
+2. YOUR PROOF CHAIN — ADJUDICATED (V1..V4)
+=====================================================================
+V1  CONFIRMED. [0x0005BACC] = 0x00108000 in the image.
+V2  CONFIRMED. Prologue at 0x00058868 = E92D4870 = push {r4,r5,r6,fp,lr}; 0x5886C
+    add fp,sp,#0x10; 0x58870 sub sp,sp,#0xc; 0x58874/78 movw/movt r3,#5,#0xbacc;
+    0x5887C ldr r4,[r3]; 0x58880 bl 0x57E64; 0x58884 cmp r0,#0.
+V3  CONFIRMED. 0x58978 = E1A00004 (mov r0,r4); 0x5897C = EB0000C0 -> BL to 0x58C84.
+V4  CONFIRMED AND STRENGTHENED. 0x58C88 = EE020F10 = MCR p15,0,r0,c2,c0,0.
+    I enumerated every cp15 c2 access in the whole image, not just exact-pattern
+    matches for TTBR0. Result: ONE c2 access exists in 16.8 M instructions —
+    0x00058C88. There is no TTBR1 write (c2,c0,1), no TTBCR write or read
+    (c2,c0,2), anywhere. TTBCR therefore holds its reset value of 0, so N=0 and
+    TTBR0 covers the whole 4 GiB with one 4096-entry table. Your "only TTBR0 write"
+    claim is exact and it has a second consequence: the split never happens, so the
+    table size is forced to 0x4000 and the 16 KiB alignment is mandatory.
+    0x00108000 = 66 x 0x4000, so alignment holds.
+
+Additional confirmations you did not send but which close the arithmetic:
+V5  The zero loop is 0x58894..0x588A8: r3 = 0, 4, ... , compares against 0x4000,
+    stores 0 at [r4,r3]. That is 4096 words = 0x4000 B = exactly the table for
+    TTBCR.N=0. The 0x4000 figure is not a guess, it is the loop bound.
+V6  The table base is a static constant, not a computed allocation. 0x00108000
+    appears as a literal at 0x00058864 (consumed by the mapper at 0x5880C) and as
+    data at 0x0005BACC. The only setter of [0x5BACC] is the three-instruction
+    routine at 0x00058728 (str r0,[0x5BACC]) and it has ZERO BL callers in the
+    image. Combined with the single TTBR0 write, the base can never be re-pointed
+    at runtime. The 16 KiB at 0x00108000..0x0010BFFF is permanently committed.
+
+=====================================================================
+3. NEW VERIFIED FACTS (V7..V14)
+=====================================================================
+V7  TTBR0 install helper, 0x00058C84 (10 instructions, full body):
+       dsb sy
+       mcr p15,0,r0,c2,c0,0     ; TTBR0 = r0
+       mrc p15,0,r0,c1,c0,0     ; SCTLR
+       bic r0,r0,#0x1000        ; I  = 0  (I-cache OFF)
+       bic r0,r0,#4             ; C  = 0  (D-cache OFF)
+       bic r0,r0,#2             ; A  = 0  (alignment check off)
+       orr r0,r0,#1             ; M  = 1  (MMU ON)
+       mcr p15,0,r0,c1,c0,0
+       bx lr
+    The DSB before the TTBR0 write is real (0x58C84 = F57FF04F), so this is a
+    correct ARMv7 update sequence, not an incidental coprocessor poke. It is also
+    the answer to "memory permissions at install time": MMU on, both caches off.
+    SCTLR is written at 21 sites image-wide; separately, cache enable/disable
+    helpers exist at 0x58EC8 (I on), 0x58EE8 (D on), 0x58F08 (I off), 0x58F28
+    (D off) plus a mask-based SCTLR modifier at 0x58F44. Caches CAN be on later.
+    Final state needs one runtime read (E2).
+
+V8  Core gating. Init calls 0x57E64 -> 0x56608 -> 0x48CD8, which is just
+    mrc p15,0,r0,c0,c0,5 (MPIDR) ; and r0,#3. r0 != 0 takes 0x5896C:
+       ldr r3,[0x0005BAC8] ; cmp r3,#2 ; bne spin ; then the SAME TTBR0 install.
+    Core 0 builds the table and stores 2 to [0x0005BAC8] at 0x58964; everyone else
+    spins on 0x58970 and then adopts the same base. [0x5BAC8] is 1 in the file.
+    Consequence: the map is built once by one core; secondaries never construct it.
+    Anything that lives in the window inherits that ordering.
+
+V9  Full 4 GiB map, boot-time, five calls to mmu_map at 0x00058748.
+    Signature: r0 = vaddr, r1 = size, r2/r3 + [sp]/[sp+4] = the 4-word attribute
+    profile consumed by 0x00057F08. Requires (vaddr | size) & 0xFFF == 0, else
+    returns 1 (0x5875C..0x5876C). Mapping is IDENTITY: 0x58574..0x585AC computes
+    PA = (vaddr >> 20) << 20 | flags and index = vaddr >> 20. Every descriptor also
+    gets 0x40000 OR'd in at 0x58544 (bit 18, SBZ in short-descriptor sections —
+    ignorable, do not chase it).
+
+      VA range                  flags     AP        XN  TEX C B  meaning
+      0x00000000..0x3FFFFFFF    0x0014C06 0b011=   0   100 0 1  RW full, exec,
+                                          full RW              cacheable normal,
+                                                               domain 0, nG=1
+      0x40000000..0x7FFFFFFF    0x0019C12 0b111=   1   001 0 0  READ-ONLY for
+                                          RO-all               priv AND user,
+                                                               never execute,
+                                                               non-cacheable
+      0x80000000..0xBFFFFFFF    0x00000000  --     --  --  - -  FAULT (unmapped)
+      0xC0000000..0xEFFFFFFF    0x00000000  --     --  --  - -  FAULT (unmapped)
+      0xF0000000..0xFFFFFFFF    0x0000C06 0b011=   0   000 0 1  RW full, exec,
+                                          full RW              shareable device
+
+    Your window 0x00103000 sits in the first row. So, from the image itself and not
+    from any X-Trans document: the window is mapped, full read/write, executable,
+    and CACHEABLE normal memory, in domain 0.
+
+V10 FALSIFIABLE PREDICTION for the window. Section 1 = VA 0x00100000..0x001FFFFF.
+    Its L1 slot is index (0x00103000 >> 20) = 1, at address 0x00108000 + 4*1 =
+    0x00108004. Predicted value: 0x00114C06.
+      - If you read 0x00114C06 -> the boot profile is still in force, window is
+        RW/exec/cacheable, §3 V9 holds verbatim.
+      - If the low two bits read 0b01 -> a coarse L2 table was installed over that
+        1 MB at runtime (see V13: runtime remapping exists). Then also read the L2
+        entry at (that table base) + 4*((0x00103000 >> 12) & 0xFF) = +4*0x003.
+      - Anything else -> tell me the word and I will re-derive.
+
+V11 DACR is ENFORCED, not bypassed. 0x57A78 writes DACR from literal 0x57B24 =
+    0x55555555, i.e. all 16 domains = client. (The MRC at 0x57A70 is dead — r0 is
+    overwritten immediately.) Domain field in all boot descriptors is 0. So the AP
+    bits in V9 are real permission bits; they are not being ignored.
+
+V12 Exception vectors: VBAR is programmed at 0x57A54 from literal 0x57B20 =
+    0x00058B40. Vector base = 0x00058B40, not the window. Immediately after, the
+    stock sequence is BPIALL (0x57A64, c7,c5,6) and TLBIALL (0x57A6C, c8,c7,0).
+    This is why block A at 0x103000 is not the live vector table: it is yours.
+
+V13 Runtime remapping exists, and it is page-granular. mmu_map is called at runtime
+    from 0xCBBCCC (maps exactly one 4 KiB page: r0 = r4+0x1000, r1 = 0x1000) and
+    from 0xCCD998 (arbitrary base/size, flag bits taken from r4). The sub-1 MB path
+    0x000580D0 builds coarse L2 tables (entry = (PA >> 16) << 16 | flags, index =
+    (VA >> 12) & 0xFF, stride 0x1000). So a native mapping API exists in-image and
+    can install 4 KiB granularity with chosen attributes. That is the second half
+    of what P0 asked for: an alternative to squatting in the gap.
+
+V14 Cache-maintenance primitive, already in the image and callable:
+    0x00058F84(addr r0, size r1, op r2), stride 0x40 (64 B line), range rounded
+    down to a line, whole-cache path when addr==0 or size==0:
+      op 1 -> mcr p15,0,r0,c7,c14,1   clean + invalidate D by MVA
+      op 2 -> mcr p15,0,r0,c7,c10,1   clean D by MVA
+      op 3 -> mcr p15,0,r0,c7,c6,1    invalidate D by MVA
+      op 4 -> mcr p15,0,r0,c7,c5,1    invalidate I by MVA (r0=0 -> 0x59078 ICIALLU)
+    Plus 0x00058F9C = mcr p15,0,r0,c7,c1,0 (ICIAALLU).
+    16 in-image callers, including the mapper itself at 0x58814 with size 0x4000 —
+    i.e. the kernel-style "clean the page table after editing it" call over exactly
+    0x00108000..0x0010BFFF. Nothing needs to be hand-rolled.
+
+=====================================================================
+4. CONSEQUENCES FOR P0
+=====================================================================
+4.1 Ceiling: FACT, and structural.
+    Hard exclusive top = 0x00108000. Not "currently used" — committed, because the
+    base is a link-time constant (V6) behind a setter with no callers, installed by
+    the only TTBR0 write in the image (V4), sized 0x4000 by a loop bound (V5) that
+    is forced by TTBCR=0 (V4).
+    Span 0x00103000..0x00107FFF = 0x5000 = 20 KiB, in one cacheable, executable,
+    RW section. Below it, 0x0007FEC0..0x00102FFF remains the earlier gap.
+
+4.2 Permissions: FACT. RW + executable + cacheable (§3 V9/V10/V11). No attribute
+    work is needed to use the window. The only open item is whether it is still
+    covered by the boot section descriptor or has been superseded by a coarse
+    table (one word: 0x00108004).
+
+4.3 Publishing code into the window is an ABI question, not a research question.
+    Because the section is cacheable, the required order is: write, DSB, clean D by
+    MVA, invalidate I by MVA, DSB, ISB. The image supplies every step (§3 V14):
+    0x58F84(lo, len, 1) then 0x58F84(lo, len, 4). Whether it is strictly required
+    depends on the final SCTLR I/C bits (E2). Note also nG=1 with TTBCR.A=0 and no
+    ASID programming observed, so treat all TLB state as shared.
+
+4.4 0x41000000: drop it, now on image-internal grounds.
+    The 1 GiB at 0x40000000..0x7FFFFFFF is identity-mapped read-only, execute-never,
+    non-cacheable (flags 0x0019C12). A write there faults on permissions and a
+    branch there faults on XN, independent of whether some fabric aliases it to
+    physical 0. My previous reasoning ("phys 0x01000000, lands in section-5 bss")
+    reached the right verdict by a longer road; this one is direct.
+
+4.5 Caution on the window's descriptor: runtime mmu_map calls (V13) can replace the
+    section-1 descriptor with a coarse table. If someone later maps a 4 KiB page
+    near 0x00103000, the window's attributes change (possibly to XN). Check V10
+    after any new mapping is installed, not just once at boot.
+
+=====================================================================
+5. YOUR TWO IMAGE COPIES DIFFER, AND IT IS NOT COSMETIC
+=====================================================================
+This is the finding I would act on first, because it changes the P0 arithmetic and
+it is a boot-risk item.
+
+5.1 The 240 B and 64 B deltas sit exactly on the two addresses you named as anchors:
+    0x103000..0x1030EF and 0x103198..0x1031D7. In copy B those regions are all zero;
+    in copy A they contain code. So the "known-free hole" is not free in copy A —
+    it already holds your own preload. Any reservation plan built on "19 KiB free
+    from 0x103000" is wrong by construction; see 5.4 for the real free runs.
+
+5.2 What those two blocks actually are (copy A):
+    0x103000..0x103024  context save + dispatch: str r0,r1,r2,r3,r4,ip to
+                        [pc,#0x50] slots 0x103058,5C,60,64,68,6C; mrs r0,apsr;
+                        str to 0x103070; add r0,pc,#0x4c -> r0 = 0x103074;
+                        b 0x103198.
+    0x103028..0x10304F  restore path: ldr apsr slot, msr apsr_nzcvq, reload
+                        r0,r1,r2,r3,r4,ip from 0x103058..0x10306C, then
+                        ldr pc,[pc,#-4] reading the return slot at 0x103050 — the
+                        same far-branch idiom you cited from 0x025DAB10, i.e. you
+                        are already using the published contract, just
+                        self-modifying the slot. (0x103054 is unused padding.)
+    0x103050            return address slot, filled at dispatch time.
+    0x103074            count word = 10
+    0x103078..0x1030EF  patch table, 10 entries x 12 B {addr, mask, value}, ending
+                        exactly at 0x1030F0:
+                          0  0xFFF0C298  mask 0x00C00000  value 0x00000000
+                          1  0xFFF0C290  mask 0            value 0x00C00000
+                          2  0xFFF0C288  mask 0            value 0x08000800
+                          3  0xFFF0C280  mask 0            value 0x08000000
+                          4  0xFFF0C284  mask 0            value 0x08000800
+                          5  0xFFF0C298  mask 0x03000000  value 0x00000000
+                          6  0xFFF0C290  mask 0            value 0x03000000
+                          7  0xFFF0C288  mask 0            value 0x10001000
+                          8  0xFFF0C280  mask 0            value 0x10001000
+                          9  0xFFF0C284  mask 0            value 0x10001000
+                        Two passes over the same five words in 0xFFF0C280..0xFFF0C298,
+                        with masks used only on entries 0 and 5. That is a
+                        register-programming sequence (set, then re-set), not a code
+                        patch: all ten targets are device registers, none is
+                        instruction memory. 0xFFF0C000 appears exactly once in the
+                        image as a literal (at 0xF56A8C); the individual +0x280..+0x298
+                        offsets appear nowhere, so these are base+offset driver
+                        touches and their meaning is outside this image.
+    0x103198..0x1031D7  applier: ldr r3,[r0],#4 (count); per entry ldr ip,[r0,#4]
+                        mask, ldr r1,[r0] target, ldrne r4,[r1], ldr r2,[r0,#8]
+                        value, bicne ip,r4,ip, orrne r2,r2,ip, str r2,[r1],
+                        add r0,#0xC, sub r3,#1; on exit mcr p15,0,r3,c7,c10,4
+                        (whole-cache D clean) and b 0x103028 to restore.
+
+5.3 Review notes on that stub, stated plainly:
+    - The cache sequence is D-side only. There is no I-cache invalidate and no
+      BPIALL anywhere in 0x103198..0x1031D7 or in the 0x103028 restore path. For
+      the current targets that is harmless — 0xFFF0C28x/29x are device registers,
+      correctly non-cacheable under the /5 device profile, and nothing here is
+      code. If this stub is ever pointed at instruction memory (which is the
+      obvious next step), the missing invalidate is a correctness bug, not a
+      performance nit. Use 0x58F84(lo, len, 1) then 0x58F84(lo, len, 4).
+    - Fixed single save area. Return slot 0x103050 and r0..r4/ip/APSR at
+      0x103058..0x103070 are hard-coded, so the stub is not re-entrant and not safe
+      if the patched site can be reached from more than one context, including a
+      second core. Note also that the save area overlaps nothing today, but it sits
+      0x14 B above the patch table's count word at 0x103074 — the table can never
+      grow upward past it.
+    - The patch table is read from PC-relative 0x103074, so the block is not
+      position-independent. Fine at a fixed address, but it hard-codes 0x103074.
+    - mcr p15,0,r3,c7,c10,4 uses r3 as the source register while r3 is also the
+      loop counter; harmless for this encoding but a trap for anyone reusing the
+      pattern.
+
+5.4 Real free runs, both copies (byte-identical zeros in A and B):
+      0x001030F0..0x00103197   168 B   (between your two blocks)
+      0x001031D8..0x00107FFF   20,008 B  (contiguous, below the L1 table)
+      occupied: 0x103000..0x1030EF (240 B), 0x103198..0x1031D7 (64 B)  [copy A]
+    So the contiguous reservation candidate is 0x001031D8..0x00107FFF, 20,008 B,
+    not 0x00103000-based. Note 0x00104E00 (the xpan-mod exec address) falls inside
+    that run; you have no xpan payload in copy A, so no collision today, but it is
+    the collision point if that mod is ever combined with yours.
+
+5.5 The other three deltas are in the persistence module:
+      0xCC0B0C   copy B: bl 0xCC0604      copy A: bl 0xCC17A8
+      0xCC1904   copy B: bl 0xCC0604      copy A: bl 0xCC17A8
+      0xCC17A8   body replaced. Copy B is a stock-looking routine
+                 (push {fp,lr}; add fp,sp,#4; sub sp,sp,#8; mov r0,#1;
+                  bl 0xCD32FC; subs r3,r0,#0; bne ...). Copy A is an 80 B
+                 redirect shim (push {r3,lr}; ldr r3,[pc,#0x34];
+                  ldr r2,[r3,#4]; ldr r1,[r3,#8]; ldrb r2,[r2]; ldrb r1,[r1];
+                  orr r1,r2,r1,lsl #8; movw r2,#0x101 ...).
+    Both call sites are in the same module as the 0xCD03BC key hook you documented,
+    and both are 4-byte BL retargets — the shape of a call-site hook, not of a build
+    difference. Before the next boot experiment, decide whether copy A is meant to
+    be the clean baseline. If those two retargets are residue from the V4 guard-hook
+    work that V4.1 was supposed to remove, they are live boot-reachable edits in the
+    persistence path. I am not asserting intent — I am telling you exactly which
+    bytes differ so you can compare against your own patch manifest.
+    Also note 0xCC0604 (the stock callee) still exists in copy A as far as these
+    bytes show; I did not audit the whole function for other edits.
+
+5.6 The header deltas (0x21, 0x22, 0xD70D) are single bytes near the top of the
+    image: on current evidence, a build/version field rather than code. Confirm
+    against your manifest if identity is tracked by header, not only by hash.
+
+=====================================================================
+6. CORRECTIONS TO MY PREVIOUS REPORT
+=====================================================================
+R1  RETRACTED: "[0x0005BAC4] is likely an arena limit paired with the table base."
+    It is 0xFA = 250, compared against a slot index in the table functions at
+    0x56618 / 0x566D8 (25 references). It is not a memory bound. Do not chase a
+    {base,limit} pair adjacent to 0x5BACC; there isn't one. The neighbours are
+    0x5BAB0=0xFA, 0x5BAB4=1, 0x5BAB8=0x10, 0x5BABC=0xFC, 0x5BAC0=0xFA,
+    0x5BAC4=0xFA, 0x5BAC8=1 (the core gate), 0x5BACC=0x00108000, 0x5BAD0..0x5BAE4
+    all 0x800. That row is capacity/config data plus the gate plus the table base.
+R2  SUPERSEDED (verdict stands, reasoning replaced): 0x41000000. Do not use the
+    alias/bss argument; use §3 V9 (RO + XN + non-cacheable).
+R3  Refined: "one TTBR0 read plus one arena descriptor" was the right shape, but
+    the arena descriptor is not where I guessed. Ceiling no longer needs the arena
+    at all — it is fixed by construction. Allocation exclusion remains open (§7 E4).
+
+=====================================================================
+7. OPEN ITEMS AND THE EXACT NEXT READS
+=====================================================================
+E1  one word: [0x00108004]  -> expect 0x00114C06 (§3 V10). Converts the window's
+    current permissions from "as installed at boot" to "as in force". If it is a
+    coarse-table pointer, send that L2 entry too.
+E2  mrc p15,0,r0,c1,c0,0 while the UI is up (or the loader's read before handoff).
+    Converts "cache maintenance is mandatory" from strongly-implied to decided.
+E3  [0x0005BACC] and [0x0005BAC8] once the UI is running. Expect 0x00108000 and 2.
+    Proves nothing re-pointed the base and that the core gate was released.
+E4  Allocation exclusion, still open and the only real P0 remainder. What is needed
+    is the routine that hands out addresses below 0x00108000. Suggested target: the
+    free-list head or arena base used by the boot memory init, i.e. whatever the
+    allocator consults before returning a block. Two candidate forms: a
+    {base,size} descriptor or a free-list array. A read-only residency sample also
+    settles it empirically without touching anything: read 0x001031D8..0x00107FFF
+    twice — before handoff and late in a session — and diff against your loader's
+    own image of that range. If the firmware writes there, you will see it.
+E5  Final SCTLR aside, confirm DACR still reads 0x55555555 after boot (mrc p15,0,r0,
+    c3,c0,0). If any later stage switches domains to manager, AP stops mattering and
+    the XN/RO conclusions of V9 weaken accordingly.
+E6  Copy A vs copy B: send your patch manifest for 0xCC0B0C, 0xCC17A8, 0xCC1904 so
+    §5.5 can be classified as "intended hook" vs "residue".
+E7  For Hook ABI (unchanged position): the six anchors sit in sections whose
+    prologues are documented; classification is a short static pass, not research.
+    Your own 0x103000 stub is a working example of the published contract
+    (ldr pc,[pc,#-4] with the slot immediately following), which is worth reusing as
+    the reference pattern instead of re-deriving it.
+
+=====================================================================
+8. HYPOTHESIS LEDGER AFTER THIS ROUND
+=====================================================================
+H1  Ceiling 0x00108000                       FACT (V1,V4,V5,V6) — closed
+H2  Window is RW + exec + cacheable           FACT (V9,V10-pending-E1) — closed
+H3  Window survives the whole session        HYPOTHESIS — needs E1 after new maps
+H4  Allocator never returns the window        HYPOTHESIS — needs E4
+H5  Core-0-only table build, secondaries adopt FACT (V8) — closed
+H6  0x41000000 unusable                      FACT (V9) — closed
+H7  Cache maintenance required to publish    STRONG IMPLICATION — needs E2
+H8  0x40000000 gigabyte is identity RO/XN     FACT (V9); any fabric alias is
+                                              irrelevant for placement
+H9  Your preload stub is not re-entrant       FACT from its own code (§5.3)
+
+=====================================================================
+9. REPRODUCIBLE STEPS (how each fact was obtained)
+=====================================================================
+1. Hash both copies; byte-diff to the seven delta runs (§1).
+2. Disassemble 0x58868+0x68 ARM (A32, little-endian) -> V2, V5.
+3. Enumerate every cp15 access: word bits [27:24]=1110, [31:28]=1110, [23:21]=000,
+   [19:16]=CRn (2 for TTBR/TTBCR, 3 for DACR), [11:8]=1111, bit4=1; report
+   L=[20], Rt=[15:12], op2=[7:5], CRm=[3:0]. -> V4, V11 (1 c2 access, 2 c3 accesses).
+4. Disassemble 0x58C84+0x28 -> V7. 0x588AC+0xC0 -> the five boot map calls -> V9.
+5. 0x57F08 decodes the 4-word profile into section attribute bits; 0x580D0 the L2
+   form; 0x58504 the >=16 MB form with PA = (VA>>20)<<20 at 0x58578..0x585AC -> V9.
+6. 0x58748+0x114 gives the 4 KiB alignment precondition and the maintenance call
+   over [0x108000,+0x4000) -> V9/V14.
+7. 0x58F84 + 0x130 -> the op table -> V14.
+8. BL-target scan (cond 0x0B000000 class, imm24 sign-extended, PC+8) for callers of
+   0x58728 (none), 0x58748 (7), 0x58F84 (16) -> V6, V13.
+9. Decode copy A at 0x103000..0x1031D7 and 0xCC0B0C/0xCC17A8/0xCC1904 -> §5.
+
+=====================================================================
+10. BOUNDARY
+=====================================================================
+This document contains addresses, byte values, attribute bits, call contracts and
+arithmetic only. No binaries, no patch bytes, no write sequences for the camera, no
+candidate patch set. Nothing here was executed, written to SD, or flashed. Everything
+is reproducible from a read-only copy of the image plus a disassembler.
