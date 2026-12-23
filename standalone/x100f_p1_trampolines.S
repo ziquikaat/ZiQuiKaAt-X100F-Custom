@@ -23,6 +23,7 @@
     .global tramp_cur_tok
     .global tramp_notify
     .global tramp_get_string
+    .global tramp_prop_apply
 
     .extern zqp1_hook_fn3_slot
     .extern zqp1_hook_fn3_launch
@@ -30,9 +31,10 @@
     .extern zqp1_hook_availability
     .extern zqp1_hook_current_token
     .extern zqp1_hook_notify
+    .extern zqp1_hook_prop_apply
     .extern g_zqp1_utf16_ptrs
 
-/* 32-byte header / entry directory at start of Region B (0x00103200) */
+/* 40-byte header / entry directory at start of Region B (0x00103200) */
 zqp1_header:
     .ascii "ZQP1A50\0"          /* +0x00 magic */
     .word tramp_fn_slot         /* +0x08 Hook 1: 0x00BEDC2C */
@@ -41,7 +43,8 @@ zqp1_header:
     .word tramp_avail           /* +0x14 Hook 4: 0x014CA15C */
     .word tramp_cur_tok         /* +0x18 Hook 5: 0x014C8348 */
     .word tramp_notify          /* +0x1C Hook 6: 0x014C9248 */
-    .word tramp_get_string      /* +0x20 Hook 7: 0x025DAB10 */
+    .word tramp_get_string      /* +0x20 Hook 7: 0x025D5F94 */
+    .word tramp_prop_apply      /* +0x24 Hook 8: 0x014BE8EC */
 
 /* --------------------------------------------------------------------------
  * Hook 1: 0x00BEDC2C (Fn slot map; displaced: 0xE92D4800 push {fp, lr})
@@ -199,21 +202,48 @@ tramp_notify:
     ldr     pc, .Lret_14c924c
 
 /* --------------------------------------------------------------------------
- * Hook 7: 0x025DAB10 (GetString; displaced 2 words: push {r3,r4,fp,lr}; add fp,sp,#12)
- * Serves private UTF-16LE recipe names for str_id 0x7000..0x7031 (50 recipes).
- * All stock str_id (1..2808) fall straight through to 0x025DAB18.
+ * Hook 7: 0x025D5F94 (GetString wrapper; displaced 2 words: push {fp, lr}; add fp, sp, #4)
+ * Serves private UTF-16LE recipe names for BOTH 0x00007000..0x00007031 (row
+ * title) and 0xFF007000..0xFF007031 (short/highlighted label) BEFORE stock
+ * 0x025D5F9C checks cmp r0, #0xAF7.
+ * All stock str_id fall straight through to 0x025D5F9C untouched.
  * -------------------------------------------------------------------------- */
 tramp_get_string:
     sub     ip, r0, #0x7000
     cmp     ip, #50
+    blo     .Lget_string_hit
+    add     ip, r0, #0x01000000     /* 0xFF007000 + 0x01000000 == 0x00007000 */
+    sub     ip, ip, #0x7000
+    cmp     ip, #50
     bhs     .Lget_string_stock
+.Lget_string_hit:
     ldr     r0, .Lconst_utf16_ptrs
     ldr     r0, [r0, ip, lsl #2]
     bx      lr
 .Lget_string_stock:
-    push    {r3, r4, fp, lr}
-    add     fp, sp, #12
-    ldr     pc, .Lret_25dab18
+    push    {fp, lr}
+    add     fp, sp, #4
+    ldr     pc, .Lret_25d5f9c
+
+/* --------------------------------------------------------------------------
+ * Hook 8: 0x014BE8EC (Stock UI property apply/preview; displaced: push {r4-sl,fp,lr})
+ * Fast-path: ONLY intercept r0==0x1D6 AND 0x100 <= r1 < 0x132 (private 50 tokens).
+ * Blocks stock 0x014BE8EC from mapping 0x100..0x131 -> Provia(0) and calling
+ * 0x00BF4B48(0) / 0x00B51098 (NVRAM) / 0x00C161D8(0).
+ * -------------------------------------------------------------------------- */
+tramp_prop_apply:
+    ldr     ip, .Lconst_prop_film
+    cmp     r0, ip
+    bne     .Lprop_apply_stock
+    sub     ip, r1, #0x100
+    cmp     ip, #50
+    bhs     .Lprop_apply_stock
+    push    {r0-r3, ip, lr}         /* 6 words = 24 B (strict 8-byte AAPCS aligned) */
+    bl      zqp1_hook_prop_apply    /* (r0=prop_id, r1=token) -> void */
+    pop     {r0-r3, ip, pc}         /* return directly (void) */
+.Lprop_apply_stock:
+    push    {r4-sl, fp, lr}
+    ldr     pc, .Lret_14be8f0
 
 /* Literal pool (strictly read-only constants & verified stock return targets) */
     .align 2
@@ -233,7 +263,8 @@ tramp_get_string:
 .Lret_14ca160:          .word 0x014CA160
 .Lret_14c834c:          .word 0x014C834C
 .Lret_14c924c:          .word 0x014C924C
-.Lret_25dab18:          .word 0x025DAB18
+.Lret_25d5f9c:          .word 0x025D5F9C
+.Lret_14be8f0:          .word 0x014BE8F0
 
 /* Freestanding ARM EABI struct-copy / zero helpers (48 bytes total, zero libc) */
     .section .text.zqp1_aeabi, "ax", %progbits

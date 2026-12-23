@@ -18,6 +18,7 @@
 #define ZQP1_ADDR_GET212          UINT32_C(0x00BE2500)
 #define ZQP1_ADDR_SET212          UINT32_C(0x00BB6FFC)
 #define ZQP1_ADDR_ISP_REFRESH     UINT32_C(0x014B8AC0)
+#define ZQP1_ADDR_ISP_COMMIT      UINT32_C(0x00C161D8)
 #define ZQP1_ADDR_FOCUSED_INDEX   UINT32_C(0x01114EC8)
 #define ZQP1_ADDR_TTBR0_VAR       UINT32_C(0x0005BACC)
 #define ZQP1_ADDR_L2_COUNT        UINT32_C(0x0007F4F4)
@@ -65,6 +66,9 @@ static uint32_t hw_set212(uint32_t prop, uint32_t val, uint32_t bank, uint32_t s
 static void hw_isp_refresh(void) {
     g_host_ops.isp_refresh();
 }
+static void hw_isp_commit(uint32_t mode) {
+    if (g_host_ops.isp_commit) g_host_ops.isp_commit(mode);
+}
 static uint32_t hw_read_focused_index(void) {
     return g_host_ops.read_focused_index();
 }
@@ -78,6 +82,7 @@ static uint32_t hw_desc_handle(void) {
 typedef uint32_t (*fn_get212)(uint32_t, uint32_t, uint32_t, uint32_t);
 typedef uint32_t (*fn_set212)(uint32_t, uint32_t, uint32_t, uint32_t);
 typedef void (*fn_isp_refresh)(void);
+typedef void (*fn_isp_commit)(uint32_t);
 
 static uint32_t hw_get212(uint32_t prop, uint32_t bank, uint32_t src, uint32_t slot) {
     return ((fn_get212)(uintptr_t)ZQP1_ADDR_GET212)(prop, bank, src, slot);
@@ -87,6 +92,9 @@ static uint32_t hw_set212(uint32_t prop, uint32_t val, uint32_t bank, uint32_t s
 }
 static void hw_isp_refresh(void) {
     ((fn_isp_refresh)(uintptr_t)ZQP1_ADDR_ISP_REFRESH)();
+}
+static void hw_isp_commit(uint32_t mode) {
+    ((fn_isp_commit)(uintptr_t)ZQP1_ADDR_ISP_COMMIT)(mode);
 }
 static uint32_t hw_read_focused_index(void) {
     return *(const volatile uint32_t *)(uintptr_t)ZQP1_ADDR_FOCUSED_INDEX;
@@ -306,6 +314,7 @@ static int zqp1_refresh_live_view(void *ctx, const zqx100f_intent *intent) {
     (void)ctx;
     if (!intent || intent->count == 0u || !hw_invariants_ok()) return -1;
     hw_isp_refresh();
+    hw_isp_commit(UINT32_C(0x42));
     return hw_invariants_ok() ? 0 : -1;
 }
 
@@ -474,6 +483,32 @@ uint32_t zqp1_hook_notify(
     }
     g_rt.in_hook = 0u;
     return 0u;
+}
+
+/* Hook 8 (0x014BE8EC): intercepts private tokens 0x100..0x131 for prop 0x1D6.
+ * Prevents stock 0x014BE8EC (called by 0x013A12F0 on scroll and 0x013A4FDC on OK)
+ * from mapping 0x100..0x131 -> Provia(0) and overwriting our Live View preview or
+ * calling 0x00B51098 NVRAM write. Also applies & refreshes Live View if needed. */
+void zqp1_hook_prop_apply(uint32_t prop_id, uint32_t token) {
+    uint32_t idx;
+    if (prop_id != ZQR_PROP_FILM_SIM ||
+        token < ZQR_TOKEN_BASE ||
+        token >= ZQR_TOKEN_BASE + ZQP1_RECIPE_COUNT) {
+        return;
+    }
+    if (!g_rt.initialized || g_rt.in_hook || g_rt.res.state != ZQR_OPEN) {
+        return;
+    }
+    idx = token - ZQR_TOKEN_BASE;
+    g_rt.in_hook = 1u;
+    if (!g_rt.res.preview_dirty || g_rt.res.focused_index != (uint8_t)idx) {
+        int rc = zqr_hook_notify_entry_ex(
+            &g_rt.res, ZQR_LR_NAV_NOTIFY, idx, ZQR_CLOSE_OK_B
+        );
+        if (rc == ZQR_HANDLED_SKIP_STOCK) g_rt.nav_count++;
+        else g_rt.err_count++;
+    }
+    g_rt.in_hook = 0u;
 }
 
 #ifdef ZQP1_HOST_TEST
