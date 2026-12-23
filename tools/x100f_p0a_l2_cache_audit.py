@@ -376,17 +376,18 @@ def cave_audit_window(
             else:
                 if rd in pending_movw:
                     w_pc, lo16 = pending_movw.pop(rd)
-                    val = (imm16 << 16) | lo16
-                    reg_vals[rd] = (pc, val)
-                    if lo <= val < hi:
-                        layer_b_hits.append(
-                            {
-                                "movw_pc": f"0x{w_pc:08x}",
-                                "movt_pc": f"0x{pc:08x}",
-                                "rd": f"r{rd}",
-                                "addr": f"0x{val:08x}",
-                            }
-                        )
+                    if pc - w_pc <= 96:
+                        val = (imm16 << 16) | lo16
+                        reg_vals[rd] = (pc, val)
+                        if lo <= val < hi:
+                            layer_b_hits.append(
+                                {
+                                    "movw_pc": f"0x{w_pc:08x}",
+                                    "movt_pc": f"0x{pc:08x}",
+                                    "rd": f"r{rd}",
+                                    "addr": f"0x{val:08x}",
+                                }
+                            )
             continue
 
         # Check register-offset LDR/STR/LDRB/STRB: [Rn, Rm] (bit25=1, bits[27:26]=01)
