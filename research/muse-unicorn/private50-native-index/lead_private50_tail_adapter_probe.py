@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Native private ordinal navigation with explicitly new lab-only post-index adapter."""
+import argparse,hashlib,importlib.util,json,struct,sys
+from pathlib import Path
+from collections import deque
+p=argparse.ArgumentParser()
+p.add_argument("--refresh-source",type=Path,default=Path("research/muse-unicorn/verify_refresh_evidence.py"))
+p.add_argument("--audit-dir",type=Path,default=Path("research/muse-unicorn/lead-composition/lead-native-effective"))
+p.add_argument("--out",type=Path,default=Path("private50-tail-adapter-evidence"))
+a=p.parse_args();a.out.mkdir(parents=True,exist_ok=False)
+sha=lambda b:hashlib.sha256(b).hexdigest()
+enc=lambda o:json.dumps(o,sort_keys=True,separators=(",",":")).encode()
+assert sha(a.refresh_source.read_bytes())=="bd98f1c25b59286130b8211c1bcb30167cd84eed173b6d8d7bf13bdc4b394826"
+sys.path.insert(0,str(a.audit_dir.resolve()))
+spec=importlib.util.spec_from_file_location("rf",a.refresh_source.resolve())
+rf=importlib.util.module_from_spec(spec);sys.modules["rf"]=rf;spec.loader.exec_module(rf)
+from unicorn import UC_HOOK_CODE,UC_HOOK_MEM_WRITE,UC_HOOK_MEM_READ,UcError
+from unicorn.arm_const import *
+assert sha(rf.raw)=="bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358"
+assert sha(rf.pack)=="9b5617e46beaff2f56cb8d5779974e48b77d79d085e4797b5e09b87cf4bea269"
+intents=rf.load_intents()
+props=set(rf.ROUTES)|{0x1af,0x1d7,0x1d8}|set(range(0x1f3,0x1ff))|set(range(0x200,0x20c))|set().union(*(set(i) for _,i in intents))
+assert len(intents)==50 and len(props)==36
+state={k:9 if 0x1f3<=k<=0x1fe or 0x200<=k<=0x20b else 0 for k in props}
+state.update({0x1af:10,0x1d7:14,0x1d8:7});state.update(intents[0][1])
+cpu=rf.CPU(state);u=cpu.uc
+base=cpu.run_full(light=True)
+assert base["completed"] and base["sp_restored"] and not base["invalid_accesses"] and cpu.readback()==state
+B,D,DR=0x1114ec0,0xe85e94,0xe8ebfc
+COUNT,NAV,WRAP=0x136557c,0x1365e2c,0x1363ae4
+TAIL,EPILOGUE=0x13661dc,0x1366290
+for pc,word in {0x13661d8:0xe5830014,TAIL:0xe1a00006,0x13661ec:0xeb058c15,EPILOGUE:0xe24bd020,EPILOGUE+4:0xe8bd8ff0}.items():
+ assert int.from_bytes(rf.raw[pc:pc+4],"little")==word,(hex(pc),hex(word))
+LAB,CLONE,ROWS,FLAGS=0x41000000,0x41000100,0x41001000,0x41002000
+R=(UC_ARM_REG_R0,UC_ARM_REG_R1,UC_ARM_REG_R2,UC_ARM_REG_R3)
+rr=u.reg_read
+def mb(x,n):return bytes(u.mem_read(x,n))
+def rd(x,n=4):return int.from_bytes(mb(x,n),"little")
+def w(x,v):u.mem_write(x,struct.pack("<I",v))
+def menu():return dict(active=rd(B+0x82c,1),desc=hex(rd(B)),index=rd(B+8),window=rd(B+0x14),count=rd(B+0x18),available=rd(B+0x1c))
+def rows(d):
+ q=rd(d+0x10)
+ for i in range(65):
+  if rd(q+8*i)==0x7ffffffe:return q,i,mb(q,8*(i+1))
+ raise RuntimeError("stock sentinel not found")
+fp,fn,fr=rows(D);dp,dn,dr=rows(DR)
+stock={D:mb(D,24),DR:mb(DR,24),fp:fr,dp:dr}
+u.mem_map(LAB,0x3000);u.mem_write(LAB,b"\xa5"*0x3000)
+parts=[]
+def emit(n,o):
+ b=enc(o)
+ if len(b)>=5800:
+  assert isinstance(o,list) and len(o)>1,(n,len(b))
+  i=len(o)//2;emit(n+"a",o[:i]);emit(n+"b",o[i:]);return
+ f=n+".json";(a.out/f).write_bytes(b);parts.append(dict(file=f,bytes=len(b),sha256=sha(b)))
+def window(lo,hi):
+ b=bytes(rf.raw[lo:hi]);return dict(start=hex(lo),end=hex(hi),hex=b.hex(),sha256=sha(b))
+emit("windows",[window(COUNT,0x1365648),window(NAV,NAV+0x200),window(0x1366580,0x136659c),window(0x13661d0,0x1366220),window(EPILOGUE,EPILOGUE+8)])
+emit("stock-layout",dict(film=fr.hex(),film_ptr=hex(fp),dr=dr.hex(),dr_ptr=hex(dp),descriptors={hex(k):v.hex() for k,v in stock.items() if k in (D,DR)}))
+trace=[];entries=[];pending={};tail=deque(maxlen=24);guard=[];phase="stock";step=""
+intents_out=[];native_menu_writes=[];before_call=None
+forbidden={rf.SETTER,rf.GETTER,0x14ca15c,0x14c9248,0x14c8348,0xb520fc,0xb52148}
+def halt(uc,kind,**data):
+ guard.append(dict(kind=kind,pc=hex(rr(UC_ARM_REG_PC)),**data));uc.emu_stop()
+def code(uc,pc,size,data):
+ tail.append(hex(pc))
+ if phase=="private" and pc in forbidden:halt(uc,"stock_property",args=[hex(rr(r)) for r in R]);return
+ if phase=="private" and pc==TAIL:
+  m=menu();i=m["index"];win=m["window"];cmd=rr(UC_ARM_REG_R6)
+  # New explicit private callback: consume the native constructed selection.
+  # Never call/return from the stock Film property or global cache tail.
+  if not (m["active"]==1 and m["desc"]==hex(CLONE) and m["count"]==m["available"]==50 and cmd in (4,5) and 0<=i<50 and 0<=win<=i<win+rd(CLONE+4) and any(z["offset"]==0x14 and z["value"]==win for z in native_menu_writes)):
+   halt(uc,"private_adapter_precondition",menu=m,command=cmd,writes=list(native_menu_writes));return
+  if i!=before_call["index"] and not any(z["offset"]==8 and z["value"]==i for z in native_menu_writes):
+   halt(uc,"private_adapter_no_native_index_write",menu=m,writes=list(native_menu_writes));return
+  if rd(ROWS+8*i)!=0x100+i:halt(uc,"private_token_mismatch",index=i,token=hex(rd(ROWS+8*i)));return
+  intents_out.append(dict(step=step,pc=hex(pc),native_index=i,native_window=win,command=cmd,recipe_id=i+1,private_token=hex(rd(ROWS+8*i)),native_writes=list(native_menu_writes),return_contract="new lab adapter accepts ordinal; native epilogue; no stock tail"))
+  uc.reg_write(UC_ARM_REG_R0,1);uc.reg_write(UC_ARM_REG_PC,EPILOGUE);return
+ if pc in pending:
+  e=pending.pop(pc);e["return_r0"]=rr(R[0]);e["after"]=menu()
+ if pc in (COUNT,NAV):
+  e=dict(step=step,fn=hex(pc),args=[rr(r) for r in R],lr=hex(rr(UC_ARM_REG_LR)),before=menu())
+  entries.append(e);pending[rr(UC_ARM_REG_LR)]=e
+def write(uc,ac,addr,size,val,data):
+ if phase!="private":return
+ if rf.STACK_TOP-0x4000<=addr and addr+size<=rf.STACK_TOP:return
+ if B<=addr and addr+size<=B+0x830:
+  if addr-B in (8,0x14) and size==4:native_menu_writes.append(dict(offset=addr-B,value=val & 0xffffffff,pc=hex(rr(UC_ARM_REG_PC))))
+  return
+ halt(uc,"outside_menu_write",addr=hex(addr),size=size)
+def read(uc,ac,addr,size,val,data):
+ if phase!="private":return
+ if any(addr<k+len(v) and addr+size>k for k,v in stock.items()):
+  halt(uc,"stock_row_descriptor_read",addr=hex(addr),size=size)
+hs=[u.hook_add(UC_HOOK_CODE,code),u.hook_add(UC_HOOK_MEM_WRITE,write),u.hook_add(UC_HOOK_MEM_READ,read)]
+def call(label,entry,args):
+ global step,before_call
+ step=label;pending.clear();tail.clear();guard.clear();native_menu_writes.clear();cpu.invalid=[]
+ for r in range(13):u.reg_write(UC_ARM_REG_R0+r,0)
+ for r,v in zip(R,args):u.reg_write(r,v)
+ u.reg_write(UC_ARM_REG_SP,rf.STACK_TOP);u.reg_write(UC_ARM_REG_LR,rf.SENTINEL)
+ before=menu();before_call=before;cpu.stop_at=rf.SENTINEL;err=None
+ try:u.emu_start(entry,rf.SENTINEL,count=1500000)
+ except UcError as e:err=str(e)
+ finally:cpu.stop_at=None
+ ok=err is None and not cpu.invalid and not guard and rr(UC_ARM_REG_PC)==rf.SENTINEL and rr(UC_ARM_REG_SP)==rf.STACK_TOP
+ o=dict(step=label,entry=hex(entry),args=[hex(v) for v in args],before=before,after=menu(),r0=rr(R[0]),pc=hex(rr(UC_ARM_REG_PC)),sp=hex(rr(UC_ARM_REG_SP)),ok=ok,invalid=list(cpu.invalid),guard=list(guard),error=err)
+ if not ok:o["tail"]=list(tail)
+ trace.append(o);return o
+verdict="PARTIAL_private50_native_primitive";reason=None;selected=[];counts={};initial=None;property_before=None;isolated=None;lab_before=None;layout=None
+try:
+ o=call("stock-open",WRAP,(1,0xd,0,0));assert o["ok"] and o["r0"]==1 and o["after"]["active"]==1 and o["after"]["count"]==9,o
+ menu_init=mb(B,0x830)
+ for cmd in (4,5):
+  o=call("stock-action"+str(cmd),WRAP,(cmd,0xd,1,0));assert o["ok"] and o["r0"]==1,o
+ o=call("stock-close",WRAP,(2,0xd,0x25,0));assert o["ok"] and o["after"]["active"]==0,o
+ cr={e["args"][0]:e for e in entries if e["fn"]==hex(COUNT) and e["args"][1:3]==[D,B+0x20] and e.get("return_r0")==9}
+ nr={i:next((e for e in entries if e["fn"]==hex(NAV) and e["step"]=="stock-action"+str(i)),None) for i in (4,5)}
+ assert cr and all(nr.values()),"actual COUNT or NAV ABI not witnessed"
+ # Private clone: distinct opaque lab tokens, stock row stride and sentinel.
+ # Tokens are NOT film option values. Guard ALL stock property paths; the
+ # exact private post-index tail adapter is the only new selection consumer.
+ rb=b"".join(struct.pack("<I",0x100+i)+fr[8*(i%fn)+4:8*(i%fn+1)] for i in range(50))+fr[-8:]
+ db=bytearray(stock[D]);struct.pack_into("<I",db,0x10,ROWS)
+ u.mem_write(CLONE,bytes(db));u.mem_write(ROWS,rb);u.mem_write(FLAGS,b"\0"*50)
+ layout=dict(desc=db.hex(),rows=rb.hex(),sentinel=fr[-8:].hex(),nominal_unchanged=rd(CLONE+4),identity="ordinal+1; distinct lab-only opaque tokens 0x100..0x131",eligibility_input=[0]*50)
+ lab_before=mb(LAB,0x3000);property_before=cpu.readback();phase="private"
+ for mode,e in sorted(cr.items()):
+  o=call("private-count-"+hex(mode),COUNT,(mode,CLONE,FLAGS,e["args"][3]));counts[hex(mode)]=o["r0"];assert o["ok"],o
+ assert counts.get("0x43")==50 and counts.get("0x44")==50,("native count/available count not 50",counts)
+ # Initial laboratory singleton only. Count/available come from native results.
+ u.mem_write(B,menu_init);w(B,CLONE);w(B+8,0);w(B+0x14,0);w(B+0x18,counts["0x43"]);w(B+0x1c,counts["0x44"]);u.mem_write(B+0x20,b"\0"*50)
+ initial=menu();selected=[0]
+ for cmd,indices in ((4,range(1,50)),(5,range(48,-1,-1))):
+  for i in indices:
+   o=call("private-nav-%d-%d"%(cmd,i),NAV,nr[cmd]["args"])
+   if o["ok"]:selected.append(o["after"]["index"])
+   assert o["ok"] and o["r0"]==1 and o["after"]["index"]==i,o
+   assert o["after"]["count"]==50 and 0<=o["after"]["window"]<=i<o["after"]["window"]+rd(CLONE+4) and o["after"]["desc"]==hex(CLONE),o
+   assert intents_out and intents_out[-1]["step"]==o["step"] and intents_out[-1]["recipe_id"]==i+1,o
+  o=call("private-boundary-"+str(cmd),NAV,nr[cmd]["args"])
+  assert o["ok"] and 0<=o["after"]["index"]<50 and 0<=o["after"]["window"]<50,o
+  if cmd==4 and o["after"]["index"]==0:
+   o=call("private-wrap-back",NAV,nr[5]["args"]);assert o["ok"] and o["after"]["index"]==49,o
+  elif cmd==4:assert o["after"]["index"]==49,o
+ assert set(selected)==set(range(50))
+ assert set(e["recipe_id"] for e in intents_out)==set(range(1,51)), "native adapter intent coverage incomplete"
+ verdict="HOST_PRIVATE50_NATIVE_INDEX_WINDOW_LAB_ADAPTER_PASS"
+except (AssertionError,RuntimeError,UcError) as e:reason=str(e)[:1200]
+finally:
+ for h in hs:u.hook_del(h)
+ if property_before is not None:
+  isolated=dict(stock_properties=cpu.readback()==property_before,stock_desc_rows=all(mb(k,len(v))==v for k,v in stock.items()),private_data_canaries=mb(LAB,0x3000)==lab_before)
+  if not all(isolated.values()):verdict="FAIL_private_isolation"
+ emit("calls",trace);emit("native-entries",entries);emit("private-tail-intents",intents_out)
+ if layout:emit("private-layout",layout)
+ emit("ordinal-owner-map",[{ "index":i,"id":i+1,"name":name} for i,(name,_) in enumerate(intents)])
+ summary=dict(verdict=verdict,reason=reason,scope="actual native ordinal/window prefix plus explicitly new lab-only private tail adapter; no native open, physical Fn3, rendered pixels, recipe apply or firmware patch",image_sha256=sha(rf.raw),pack_sha256=sha(rf.pack),source_sha256=sha(Path(__file__).read_bytes()),stock_film_rows=fn,stock_dr_rows=dn,native_counts=counts,initial=initial,selected_indices=sorted(set(selected)),adapter_intent_ids=sorted({e["recipe_id"] for e in intents_out}),adapter_intent_events=len(intents_out),isolation=isolated,parts=parts)
+ (a.out/"summary.json").write_bytes(enc(summary));print(json.dumps(summary))
