@@ -29,8 +29,8 @@ Mục tiêu: Đóng 3 nút thắt P0 còn lại trên đường **SD Boot → Fn
 2. **Kiểm chứng & sửa gấp hợp đồng gọi cache maintenance `0x00058F84..0x00058FB0`**:
    - Đối chiếu phát hiện từ `docs/XPAN-V22-SCHEME-E-AUDIT-20261223.md`: `0x00058F84` bắt đầu bằng `0xE3A02001` (`mov r2, #1`), nên gọi `0x58F84(lo, len, 4)` như ghi trong `RESIDENT-DESIGN.md` / `APPLIED.md` có nguy cơ **bị ghi đè `r2=1` và không bao giờ invalidate I-cache**.
    - Xuất bảng chính xác: địa chỉ entry cho từng thao tác (`clean+inv D`, `clean D`, `inv D`, `inv I by MVA`, `ICIALLU`), yêu cầu tham số `(r0, r1[, r2])`, và thanh ghi bị clobber.
-3. **Phân loại dứt điểm 3 delta trong module persistence giữa Owner Full (`bfbdda4c`) và Analysis Copy (`adf69277`)** (Round 2 §5.5):
-   - Xác định rõ `0xCC0B0C`, `0xCC17A8` (80 B shim), `0xCC1904` trong `bfbdda4c` là phần thuộc SD Boot preload gốc hay dư lượng patch V4/XPan cần loại bỏ.
+3. **Phân loại 3 delta trong module persistence (`0xCC0B0C`, `0xCC17A8`, `0xCC1904`) — ĐÃ ĐƯỢC CHỦ DỰ ÁN XÁC NHẬN (E6 CLOSED)**:
+   - Chủ dự án xác nhận Owner Full (`bfbdda4c`) là bản đã boot ổn định với preload `0x103000`/`0x103198` và hai BL retarget `0xCC0B0C`/`0xCC1904 -> 0xCC17A8` (stock + marker/preload carrier có chủ đích, không phải dư lượng V4 picker). Chỉ cần giữ đối chiếu hash trong báo cáo P0-A, không sửa đổi.
 4. **Đánh giá phương án giảm footprint (nếu không khóa được khối 20 KiB liên tục)**:
    - Xác định kích thước resident tối thiểu nếu **không** nhúng `host-extended-50.zqf` (4.816 B) + bảng tên (~1 KiB) cố định trong RAM boot, mà nạp động bằng `0x014D5D18` sau khi FS sẵn sàng (trong task context).
 
