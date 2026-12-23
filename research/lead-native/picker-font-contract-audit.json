@@ -1,0 +1,94 @@
+{
+  "owner_sha": "bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358",
+  "dat_sha": "c0d4c31985aaf793e060924fbfdfbd7cf205a27986cda43c1806688e01523f89",
+  "language_id": 1,
+  "font_type": 5,
+  "bank": 5,
+  "font": {
+    "name": "FONT_LATIN.FDL",
+    "source": "0x2730000",
+    "dat_offset": "0x273025c",
+    "destination": "0x790000",
+    "pack_bytes": 262144,
+    "file_bytes": 198662,
+    "pack_sha": "66e609053533fb297898fbcc85214cc789fbc07d40da2fd3cfeac75b466ca60b",
+    "file_sha": "4b539faf71ce04b8428951f3828723bf5843098da1f4c48cb8b2c2cb5023756f"
+  },
+  "file_open_cases": [
+    {
+      "name": "FONT_ARABIC.FDL",
+      "open_result": 1,
+      "pointer": "0x790000",
+      "size": 386174,
+      "refcount": 1,
+      "reopen_close_refcount": "PASS"
+    },
+    {
+      "name": "FONT_BIG5.FDL",
+      "open_result": 1,
+      "pointer": "0x790000",
+      "size": 1275231,
+      "refcount": 1,
+      "reopen_close_refcount": "PASS"
+    },
+    {
+      "name": "FONT_GB.FDL",
+      "open_result": 1,
+      "pointer": "0x790000",
+      "size": 810175,
+      "refcount": 1,
+      "reopen_close_refcount": "PASS"
+    },
+    {
+      "name": "FONT_JIS.FDL",
+      "open_result": 1,
+      "pointer": "0x790000",
+      "size": 827909,
+      "refcount": 1,
+      "reopen_close_refcount": "PASS"
+    },
+    {
+      "name": "FONT_KSC.FDL",
+      "open_result": 1,
+      "pointer": "0x790000",
+      "size": 876266,
+      "refcount": 1,
+      "reopen_close_refcount": "PASS"
+    },
+    {
+      "name": "FONT_LATIN.FDL",
+      "open_result": 1,
+      "pointer": "0x790000",
+      "size": 198662,
+      "refcount": 1,
+      "reopen_close_refcount": "PASS"
+    },
+    {
+      "name": "FONT_THAI.FDL",
+      "open_result": 1,
+      "pointer": "0x790000",
+      "size": 78354,
+      "refcount": 1,
+      "reopen_close_refcount": "PASS"
+    },
+    {
+      "name": "FONT_ICON.FDL",
+      "open_result": 1,
+      "pointer": "0x6f0000",
+      "size": 590638,
+      "refcount": 1,
+      "reopen_close_refcount": "PASS"
+    },
+    {
+      "name": "NOT_A_NATIVE_FONT.FDL",
+      "open_result": 0,
+      "pointer": "0x0",
+      "size": 0,
+      "refcount": 0
+    }
+  ],
+  "pass_count": "9/9",
+  "scope": "Native A32 selector/open/close only; descriptor scratch fixture; actual loader I/O and glyph metrics NOT EXECUTED",
+  "glyph_rendering": "UNKNOWN",
+  "camera": "NOT_RUN"
+}
