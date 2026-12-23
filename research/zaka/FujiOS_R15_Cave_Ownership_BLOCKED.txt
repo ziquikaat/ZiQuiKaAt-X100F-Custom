@@ -1,0 +1,233 @@
+# FujiOS V4.1 — R15: kiểm tra quyền sở hữu vùng module (allocator exclusion)
+
+Ngày: 2026-12-23 · Người thực hiện: Zaka (RE support)
+Trạng thái: **BLOCKED** — không xuất candidate.
+
+---
+
+## 0. Kết luận trước (một đoạn)
+
+Vùng `0xF5A000..0xF5F000` mà V4.1 dùng làm chỗ đặt module **không phải RAM trống**.
+Nó nằm bên trong một object toàn cục được khởi tạo bằng 0, có base `0x00F598FC` và
+được firmware truy cập bằng `base + offset` với offset lên tới `+0x4044`
+(tức địa chỉ `0x00F5D940`). Vì vậy "free run 20.008 B" của R13 là **sai**: vùng đó
+zero trong ảnh nhưng **có chủ**. Build hiện tại (`ffboot_v4.bin`) đặt code, `prop_table`,
+`DATA` và `PACK` **bên trong** object này.
+
+Đây là blocker cứng, độc lập với mọi thứ đã pass trên host/Unicorn. **Không có candidate.**
+
+---
+
+## 1. Đầu vào — đã xác minh bằng hash, không dựa vào nhãn
+
+| Tệp | Kích thước | SHA-256 | Kết quả |
+|-----|-----------|---------|---------|
+| `ffboot.bin` (Owner Full) | 44.969.984 B | `bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358` | khớp |
+| `FPUPDATE.DAT` | 53.544.672 B | `c0d4c31985aaf793e060924fbfdfbd7cf205a27986cda43c1806688e01523f89` | khớp |
+| `FujiOS-Source-For-Zaka.zip` | 12.446 B | `ac20c1bd7a1c011a28a4b4b733fbff8db645ddc3e8ef390d2b0c005f38a5886d` | chỉ chứa tài liệu |
+
+Địa chỉ = file offset. Toàn bộ kết luận dưới đây tính trên `ffboot.bin` nói trên.
+
+---
+
+## 2. Những gì tôi tự chạy lại (không tin artifact cũ)
+
+```
+make clean && make all      -> exit 0
+catalog50.zqf  9b5617e46beaff2f56cb8d5779974e48b77d79d085e4797b5e09b87cf4bea269
+v4_module.bin  88999afa1e7eb78286e0db2bc4312c4513c82a5e0aa1faee5810533f586abf54   (20.480 B)
+ffboot_v4.bin  87368744944c2457e6c48f8881d4087cd354b48ecef7e891e27772d3e18d1378   (44.969.984 B)
+emu: open 4 / apply 155 / ok 1 / cancel 3 / err 0 / blocked_stores 0 -> PASS
+```
+
+Build tái lập được, hash trùng khớp từng byte với R13.
+
+**Giới hạn phải nói rõ:** `emu_test.py` thay ba hàm firmware (`0xB510B8`, `0xB51098`,
+`0xC161D8`) bằng stub. Nó kiểm chứng **logic module + hợp đồng thanh ghi + đường dẫn
+snapshot/OK/BACK trên 50 recipe** — thật, không hardcode PASS. Nhưng nó **không** và
+**không thể** kiểm chứng module nằm ở đâu trong RAM. PASS của emulator không nói gì
+về tính đúng của chỗ đặt. Đó chính là lỗ hổng mà mục 3 lấp vào.
+
+---
+
+## 3. Blocker mới — vùng module có chủ
+
+### 3.1 Bằng chứng instruction-level
+
+Hàm `0x00CBCB4C` (prologue `push {r4,r5,r6,fp,lr}`):
+
+```
+00cbcb68  movw r2, #0x98fc
+00cbcb6c  movt r2, #0xf5        ; r2 = 0x00F598FC   <-- base object
+00cbcb70  movw r3, #0x2030
+00cbcb74  ldr  r4, [r2, r3]     ; đọc word  @ 0x00F5B92C   (TRONG cave)
+00cbcb80  movw r1, #0x202c
+00cbcb84  ldrb r2, [r2, r1]     ; đọc byte  @ 0x00F5B928   (TRONG cave)
+```
+
+Cùng hàm:
+
+```
+00cbcba0  movw r2, #0x98fc
+00cbcba4  movt r2, #0xf5
+00cbcba8  movw r1, #0x2030
+00cbcbac  str  r3, [r2, r1]     ; GHI word  @ 0x00F5B92C   (TRONG cave)
+00cbcbb0  movw r1, #0x2034
+00cbcbb4  ldr  r2, [r2, r1]     ; đọc word  @ 0x00F5B930
+00cbcbe4  movw r2, #0x2038
+00cbcbe8  ldr  r2, [r3, r2]     ; đọc word  @ 0x00F5B934
+00cbcc08  strb r1, [r3, r2]     ; GHI byte  @ 0x00F5B92A  (r2=0x202e)
+```
+
+Và — quan trọng nhất — tại `0x00CBD178`:
+
+```
+00cbd178  movw r2, #0x4040
+00cbd17c  str  r5, [ip, r2]     ; GHI word  @ 0x00F5D93C
+00cbd180  movw r2, #0x4044
+00cbd184  str  r5, [ip, r2]     ; GHI word  @ 0x00F5D940
+```
+
+`ip` ở đây là `0x00F598FC` (cùng object, cùng module).
+
+⇒ **Object trải ít nhất `0x00F598FC .. 0x00F5D944`** = `0x4048` byte (16.456 B),
+và đây chỉ là **biên dưới** — chưa chứng minh được điểm kết thúc thật.
+
+### 3.2 Chồng lấn với layout V4.1
+
+| Thành phần V4.1 | Địa chỉ | Nằm trong object? |
+|-----------------|---------|-------------------|
+| module code | `0xF5A000..0xF5A4E4` | **CÓ** (offset `+0x704..+0xBE8`) |
+| `prop_table` | `0xF5BE00` | **CÓ** (`+0x2504`) |
+| `DATA` | `0xF5BF00` | **CÓ** (`+0x2604`) |
+| `PACK` | `0xF5C000` | **CÓ** (`+0x2704`) |
+| `native_table` | `0xF5E000` | trên biên dưới quan sát được (`+0x4704`) |
+
+Byte của module **chưa** đè lên các field đã quan sát (`0xF5B928..0xF5B940`,
+`0xF5D93C..0xF5D940`) — đó là lý do một lần boot E1 có thể qua. Nhưng code đang nằm
+**bên trong** một object mà firmware sở hữu, và ta không có bằng chứng nào rằng phần
+ruột đó không bị dùng (dữ liệu, buffer con, bulk init, hay bảng index 16-byte).
+
+### 3.3 Vì sao R13 kết luận sai
+
+R13 quét `movw/movt` để tìm **base rơi vào** `0xF5A000..0xF5F000`. Cách đó bỏ sót đúng
+một lớp truy cập phổ biến nhất của firmware này: **base nằm dưới cửa sổ, offset nằm trong
+thanh ghi**. Không có `movw #0xf5a0xx` nào cả — chỉ có `0xF598FC` + `0x2030`.
+Kết luận "0 tham chiếu" là đúng theo tiêu chí hẹp đó, nhưng tiêu chí đó không đủ.
+
+### 3.4 Sửa luôn sai sót phương pháp của chính tôi
+
+Lần quét đầu tôi dùng cửa sổ 10 lệnh để ghép `movw`/`movt` và nhận về 4 "hit" giả
+trong cave (`0xF5A690`, `0xF5C078`, `0xF5CB4C`, `0xF5CE6C`). Kiểm tay:
+
+- `0xc92a6c movw r3,#0xa690` + `0xc92a70 movt r3,#0x107` → thật là `0x0107A690`
+- `0xcbd8cc movw r3,#0xcb4c` + `0xcbd8d0 movt r3,#0xcb` → thật là `0x00CBCB4C`
+
+Quy tắc đúng: một `movw` bị **movt kế tiếp cùng Rd** tiêu thụ. Công cụ
+`tools/cave_audit.py` giờ ghép đúng và tính địa chỉ theo **giá trị hiện tại của thanh ghi**
+(không theo reg id), nên xử lý được cả trường hợp base register bị nạp lại.
+
+### 3.5 Hai literal word trỏ vào cave — không phải bằng chứng
+
+`0x2AC9360 → 0xF5AB04` và `0x2AD7C40 → 0xF5B9B8` nằm giữa dữ liệu entropy cao.
+Kỳ vọng ngẫu nhiên: ~53 hit cho cửa sổ 20 KiB trên 11,2 triệu word. Thấy 2 hit ⇒
+**thấp hơn ngẫu nhiên**, coi là trùng hợp. Chúng không phải là lý do chặn — lý do chặn
+là mục 3.1.
+
+---
+
+## 4. Không có cửa sổ thay thế trong ảnh
+
+Quét toàn ảnh tìm run zero ≥ 20.480 B:
+
+| Dải | Kích thước | Bản chất |
+|-----|-----------|----------|
+| `0x05BAE6..0x102FFF` | 685 KB | vùng thấp, có tham chiếu |
+| `0x1031D8..0x1DFFFF` | 905 KB | kernel/stack, có tham chiếu |
+| `0x613C90..0x6EFFFF` | 902 KB | có tham chiếu |
+| `0x78032E..0x94FFFF` | 1,9 MB | có tham chiếu |
+| `0x989E61..0xA503FF` | 812 KB | có tham chiếu |
+| `0xA89E61..0xB51004` | 816 KB | có tham chiếu |
+| `0xF598FE..0xF5F947` | 24.650 B | **có chủ (mục 3)** |
+| `0xF62CF1..0x135C004` | 4,2 MB | BSS section-5, loader xoá |
+| `0x19CAD85..0x22F9FFF` | 9,6 MB | vùng tài nguyên/không nạp |
+
+Các run lớn đều không dùng được (BSS bị xoá lúc boot, hoặc có tham chiếu dày đặc).
+**Trong ảnh không tồn tại vùng ≥20 KiB vừa zero vừa vô chủ.**
+
+---
+
+## 5. Hook ABI — hiệu chỉnh cho 6 anchor
+
+Anh đưa 6 địa chỉ như "research anchor". Decode từng cái:
+
+| Anchor | Là entry? | Nhận xét |
+|--------|-----------|----------|
+| `0x00BEC034` | **CÓ** | prologue kiểu lá: `str fp,[sp,#-4]! ; add fp,sp,#0`; đọc `[0x00EA2B04+4]` và `[0x00EA2B04]`. Hook được nếu giữ `r12`+APSR. |
+| `0x014CA15C` | **CÓ** | `push {r4-r8,sb,sl,fp,lr} ; add fp,sp,#0x20 ; sub sp,#0xdc` — thân lớn, 9 reg + 220 B stack. Lưu ý `sub sp` lệch 4 B. |
+| `0x014C8348` | **CÓ** | `push {r4-r6,fp,lr} ; add fp,sp,#0x10 ; sub sp,#0xc`; so `r4` với `0x21c`. |
+| `0x013664E0` | **KHÔNG** | thân giữa hàm (dùng `r5` chưa khởi tạo tại chỗ). Không phải hợp đồng gọi. |
+| `0x013661DC` | **KHÔNG** | thân giữa hàm, đọc `[fp,#-0x2c]`. Không phải entry. |
+| `0x01366564` | **KHÔNG** | nửa sau của một `bl 0x14C9248`; là điểm nối, không phải entry. |
+
+⇒ Với 3 anchor không phải entry, "hook ABI" không tồn tại: chèn hook ở đó phải bảo toàn
+**toàn bộ** trạng thái sống của hàm bao (thanh ghi caller-saved đang mang giá trị, biến
+local trên stack, nhánh vào từ nhiều predecessor). Đây là lý do tôi không đưa patch cho
+ba địa chỉ này. Hai anchor `0x13664E0` / `0x13661DC` cùng gọi `0x14C9248` — cần biết
+hàm đó trả gì trước khi coi là điểm chèn.
+
+---
+
+## 6. Verdict
+
+**BLOCKED.** Không xuất candidate, không flash, không mở rộng 107/255.
+
+Ba blocker đang mở, xếp theo thứ tự phải giải:
+
+| # | Blocker | Trạng thái | Cần gì |
+|---|---------|-----------|--------|
+| B-A | **Chỗ đặt module** (`0xF5A000` có chủ) | **MỚI — cứng** | xem §6.1 |
+| B-B | Fn3 vật lý có tạo `slot==2` không | chưa chứng minh | ring buffer 3 điểm, xem §6.2 |
+| B-C | Fn3 → Recipe Library mở khi nào | phụ thuộc B-B | như trên |
+
+### 6.1 Cần cho B-A (một trong hai)
+
+1. **Bản đồ RAM runtime**: dump `0x00F598FC..0x00F5E000` hai thời điểm — ngay sau boot và
+   sau khi vào Live View + mở/đóng menu vài lần. Nếu dải này **không đổi** ở mọi offset
+   mà module chiếm, thì giả thuyết "ruột object không dùng" được xác nhận và layout hiện
+   tại cứu được. Đây là phép đo rẻ nhất và quyết định nhất.
+2. Hoặc **khai báo vùng RAM do firmware cấp** (địa chỉ + kích thước + thời điểm cấp) —
+   khi đó module chuyển sang vùng đó, không dùng cave nữa.
+
+Không có một trong hai thì mọi bản build chỉ là "boot được một lần", không phải "an toàn".
+
+### 6.2 Cần cho B-B (như R10/R11 đã nêu, không đổi)
+
+Ring 3 điểm: `0x1477D28` entry `{LR,r0,slot}`, `0xBEDC2C` entry `{slot,LR}`,
+`0xBED8E4` entry `{r0,r1,r2}`; kèm giá trị stock của prop `0x1D0` và `0x18/0x20`.
+Một lần bấm Fn3 trong LV là đủ.
+
+---
+
+## 7. Công cụ bàn giao
+
+`FujiOS-V4/tools/cave_audit.py` — tái lập toàn bộ mục 3, dùng được cho mọi cửa sổ:
+
+```sh
+python3 tools/cave_audit.py --image ../X100F-SD/ffboot.bin --lo 0xF5A000 --hi 0xF5F000
+# -> CAVE_AUDIT: FAIL - window has an owner; do not place a module here   (exit 1)
+```
+
+Nó kiểm ba lớp: (A) literal word, (B) base `movw/movt` rơi trong cửa sổ,
+(C) base **dưới** cửa sổ + offset hằng số (kể cả offset nằm trong thanh ghi) trỏ vào.
+Lớp (C) là lớp đã bị bỏ sót ở R13 và là lớp bắt được blocker này.
+
+---
+
+## 8. Những gì KHÔNG làm
+
+- Không tạo, không đóng gói, không gửi candidate SD nào trong vòng này.
+- Không flash, không ghi NVRAM/C1–C7, không chạy gì trên máy ảnh.
+- Không sửa `FujiOS-V4` để "cho qua": layout hiện tại giữ nguyên làm bằng chứng,
+  chỉ thêm công cụ audit và cập nhật tài liệu.
+- Không tuyên bố bất kỳ recipe nào đã nghiệm thu — vẫn 0/50 trên máy thật.
