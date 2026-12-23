@@ -1,0 +1,41 @@
+{
+  "clear_range": [
+    "0x31fe000",
+    "0x32fe000"
+  ],
+  "clear_size": 1048576,
+  "muse_original": {
+    "initial_sp": "0x31ff000",
+    "inside_clear_range": true,
+    "before": {
+      "saved_lr": "0x40000000",
+      "r11": "0x31feffc",
+      "r4": 5
+    },
+    "after": {
+      "saved_lr": "0x0",
+      "r11": "0x0",
+      "r4": 0
+    },
+    "steps": 1310765,
+    "pc": "0x25dbbc8"
+  },
+  "disjoint_stack": {
+    "initial_sp": "0x3000f000",
+    "inside_clear_range": false,
+    "before": {
+      "saved_lr": "0x40000000",
+      "r11": "0x3000effc",
+      "r4": 5
+    },
+    "after": {
+      "saved_lr": "0x40000000",
+      "r11": "0x3000effc",
+      "r4": 5
+    },
+    "steps": 1310765,
+    "pc": "0x25dbbc8"
+  },
+  "verdict": "STACK_CORRUPTION_REPRODUCED_IN_NATIVE_PREFIX / DISJOINT_STACK_PRESERVES_FRAME",
+  "scope": "Actual unmodified A32 prefix only, no full init, glyph metrics or camera qualification"
+}
