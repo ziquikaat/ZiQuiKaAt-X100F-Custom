@@ -1,0 +1,324 @@
+{
+ "verdict": "FN3_SLOT_SCOPED_DISPATCH_HOST_PASS",
+ "scope": "routing boundary only; non-rendering private endpoint; lab placement only",
+ "image_sha256": "bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358",
+ "resolver_callers_total": 28,
+ "slot4_sites": [
+  "0x13d5630",
+  "0x13d6e7c"
+ ],
+ "other_slot_sites": [
+  {
+   "site": "0x13ca950",
+   "slot_imm": 32
+  },
+  {
+   "site": "0x13cb76c",
+   "slot_imm": 32
+  },
+  {
+   "site": "0x13cbb74",
+   "slot_imm": null
+  },
+  {
+   "site": "0x13cc85c",
+   "slot_imm": null
+  },
+  {
+   "site": "0x13cca94",
+   "slot_imm": 39
+  },
+  {
+   "site": "0x13cd19c",
+   "slot_imm": 39
+  },
+  {
+   "site": "0x13cd308",
+   "slot_imm": null
+  },
+  {
+   "site": "0x13cda28",
+   "slot_imm": null
+  },
+  {
+   "site": "0x13ce818",
+   "slot_imm": 50
+  },
+  {
+   "site": "0x13cf2e4",
+   "slot_imm": 50
+  },
+  {
+   "site": "0x13d21d4",
+   "slot_imm": 2
+  },
+  {
+   "site": "0x13d3520",
+   "slot_imm": 2
+  },
+  {
+   "site": "0x13d3b00",
+   "slot_imm": 3
+  },
+  {
+   "site": "0x13d4fcc",
+   "slot_imm": 3
+  },
+  {
+   "site": "0x13d7474",
+   "slot_imm": 5
+  },
+  {
+   "site": "0x13d8c40",
+   "slot_imm": 5
+  },
+  {
+   "site": "0x13db740",
+   "slot_imm": null
+  },
+  {
+   "site": "0x13dc410",
+   "slot_imm": null
+  },
+  {
+   "site": "0x13dc818",
+   "slot_imm": null
+  },
+  {
+   "site": "0x13dd4e8",
+   "slot_imm": null
+  },
+  {
+   "site": "0x13dd900",
+   "slot_imm": null
+  },
+  {
+   "site": "0x13de71c",
+   "slot_imm": null
+  },
+  {
+   "site": "0x13e2be4",
+   "slot_imm": 35
+  },
+  {
+   "site": "0x13e3cc0",
+   "slot_imm": 35
+  },
+  {
+   "site": "0x13e3fc4",
+   "slot_imm": null
+  },
+  {
+   "site": "0x13e44fc",
+   "slot_imm": null
+  }
+ ],
+ "mapper_callers": [
+  "0x14782d8",
+  "0x1478738",
+  "0x1478b18"
+ ],
+ "stub_sha256": "ccdb1a127dfb10ce09d503f6e44142daa3c892e702a2dd3cdf7aa26a0bc7cf27",
+ "stub_words": [
+  "0xe92d4010",
+  "0xe1a04000",
+  "0xe3500004",
+  "0x1a00000d",
+  "0xe3083e84",
+  "0xe340311a",
+  "0xe5d30000",
+  "0xe3500002",
+  "0x1a000008",
+  "0xeb9fb700",
+  "0xe3500009",
+  "0x1a000005",
+  "0xe3003100",
+  "0xe3403240",
+  "0xe3a02001",
+  "0xe5832000",
+  "0xe3a00003",
+  "0xe8bd8010",
+  "0xe1a00004",
+  "0xe8bd4010",
+  "0xeac1df34"
+ ],
+ "runs": {
+  "cand1_stock": {
+   "pc": "0x1477d28",
+   "r0": 4,
+   "byte": 2,
+   "marker": 0,
+   "hits": [
+    "0x145ddf8",
+    "0x1477d28"
+   ],
+   "writes_nonstack": [
+    [
+     "0xfae7cc",
+     1,
+     0
+    ],
+    [
+     "0x11a8e84",
+     1,
+     2
+    ]
+   ]
+  },
+  "cand1_gate0": {
+   "pc": "0x13d5620",
+   "r0": 0,
+   "byte": 2,
+   "marker": 0,
+   "hits": [
+    "0x145ddf8",
+    "0x13d5620"
+   ],
+   "writes_nonstack": [
+    [
+     "0xfae7cc",
+     1,
+     0
+    ],
+    [
+     "0x11a8e84",
+     1,
+     2
+    ]
+   ]
+  },
+  "cand2_stock": {
+   "pc": "0x1477d28",
+   "r0": 4,
+   "byte": 2,
+   "marker": 0,
+   "hits": [
+    "0x145ddf8",
+    "0x1477d28"
+   ],
+   "writes_nonstack": []
+  },
+  "stock_route_0d": {
+   "pc": "0x14a93c4",
+   "r0": 13,
+   "byte": 2,
+   "marker": 0,
+   "hits": [
+    "0xb510b8",
+    "0x147515c",
+    "0x14ad934",
+    "0xb510b8",
+    "0x14a93c4"
+   ],
+   "writes_nonstack": []
+  },
+  "mux_cand1": {
+   "pc": "0x13d5634",
+   "r0": 3,
+   "byte": 2,
+   "marker": 1,
+   "hits": [
+    "0x145ddf8",
+    "0xb510b8",
+    "0x13d5634"
+   ],
+   "writes_nonstack": [
+    [
+     "0xfae7cc",
+     1,
+     0
+    ],
+    [
+     "0x11a8e84",
+     1,
+     2
+    ],
+    [
+     "0x2400100",
+     4,
+     1
+    ]
+   ]
+  },
+  "mux_cand2": {
+   "pc": "0x13d6e80",
+   "r0": 3,
+   "byte": 2,
+   "marker": 1,
+   "hits": [
+    "0x145ddf8",
+    "0xb510b8",
+    "0x13d6e80"
+   ],
+   "writes_nonstack": [
+    [
+     "0x2400100",
+     4,
+     1
+    ]
+   ]
+  },
+  "mux_alt_assign": {
+   "pc": "0x1477d28",
+   "r0": 4,
+   "byte": 2,
+   "marker": 0,
+   "hits": [
+    "0x145ddf8",
+    "0xb510b8",
+    "0x1477d28"
+   ],
+   "writes_nonstack": [
+    [
+     "0xfae7cc",
+     1,
+     0
+    ],
+    [
+     "0x11a8e84",
+     1,
+     2
+    ]
+   ]
+  },
+  "mux_slot2": {
+   "pc": "0x1477d28",
+   "r0": 2,
+   "byte": 2,
+   "marker": 0,
+   "hits": [
+    "0x1477d28"
+   ],
+   "writes_nonstack": []
+  },
+  "mux_slot3": {
+   "pc": "0x1477d28",
+   "r0": 3,
+   "byte": 2,
+   "marker": 0,
+   "hits": [
+    "0x1477d28"
+   ],
+   "writes_nonstack": []
+  },
+  "mux_slot5": {
+   "pc": "0x1477d28",
+   "r0": 5,
+   "byte": 2,
+   "marker": 0,
+   "hits": [
+    "0x1477d28"
+   ],
+   "writes_nonstack": []
+  }
+ },
+ "not_proven": [
+  "physical Fn3 key",
+  "Live View context identity of either candidate",
+  "candidate-2 slot-byte producer",
+  "renderer/viewport/framebuffer",
+  "recipe selection",
+  "resident placement",
+  "camera/JPEG"
+ ]
+}
