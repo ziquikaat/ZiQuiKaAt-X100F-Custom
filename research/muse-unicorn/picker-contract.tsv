@@ -1,0 +1,6 @@
+item	evidence	verdict
+DR descriptor E8EBFC	prop1E2 tableE83A08 auxE6D278	verified
+Film descriptor E85E94	prop1D6 tableE7E9D8 auxE67B44	verified
+B52148 callers	BF9564 1366200 13A5024+	verified
+renderer/resource first lookup	aux descriptor+14 semantics UNKNOWN	BLOCKED
+count/scroll bounds	option rows sentinel-terminated, UI bound UNKNOWN	BLOCKED
