@@ -1,0 +1,99 @@
+{
+  "stock_sha": "bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358",
+  "actual_leaf_lookup_A32": "256/256",
+  "directory_records": 133,
+  "directory_end": "0xea2f2c",
+  "menus": {
+    "0xc": {
+      "descriptor": "0xe8ebfc",
+      "property": "0x1e2",
+      "parent_or_previous": "0x0",
+      "option_table": "0xe83a08",
+      "items": [
+        {
+          "index": 0,
+          "value": 0,
+          "child_descriptor": "0x0"
+        },
+        {
+          "index": 1,
+          "value": 1,
+          "child_descriptor": "0x0"
+        },
+        {
+          "index": 2,
+          "value": 2,
+          "child_descriptor": "0x0"
+        },
+        {
+          "index": 3,
+          "value": 3,
+          "child_descriptor": "0x0"
+        }
+      ],
+      "sentinel": "0xe83a28",
+      "auxiliary_pointer_0x14": "0xe6d278"
+    },
+    "0xd": {
+      "descriptor": "0xe85e94",
+      "property": "0x1d6",
+      "parent_or_previous": "0x0",
+      "option_table": "0xe7e9d8",
+      "items": [
+        {
+          "index": 0,
+          "value": 0,
+          "child_descriptor": "0x0"
+        },
+        {
+          "index": 1,
+          "value": 3,
+          "child_descriptor": "0x0"
+        },
+        {
+          "index": 2,
+          "value": 1,
+          "child_descriptor": "0x0"
+        },
+        {
+          "index": 3,
+          "value": 14,
+          "child_descriptor": "0x0"
+        },
+        {
+          "index": 4,
+          "value": 13,
+          "child_descriptor": "0x0"
+        },
+        {
+          "index": 5,
+          "value": 12,
+          "child_descriptor": "0x0"
+        },
+        {
+          "index": 6,
+          "value": 15,
+          "child_descriptor": "0xe915a0"
+        },
+        {
+          "index": 7,
+          "value": 7,
+          "child_descriptor": "0xe84b88"
+        },
+        {
+          "index": 8,
+          "value": 5,
+          "child_descriptor": "0x0"
+        }
+      ],
+      "sentinel": "0xe7ea20",
+      "auxiliary_pointer_0x14": "0xe67b44"
+    }
+  },
+  "linked_descriptor_count_is_NOT_option_count": true,
+  "scope": "descriptor lookup and instruction/data checks only",
+  "renderer_label_contract": "UNKNOWN",
+  "50_native_rows": "NOT_EXECUTED",
+  "OK_BACK_and_refresh": "UNKNOWN",
+  "hardware": "NOT_RUN"
+}
