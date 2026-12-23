@@ -1,0 +1,1 @@
+{"assignment8":"14AD74C mov r0,0xc","conclusion":"0D reaches shared consumer 14A93C4 with non-Fn caller, reserving it would affect other path","consumer_callers":113,"mapper":"14AD610 assignment9->14AD754 mov r0,0xd ->14AD85C bl 14A93C4","other_0d_caller":"1470174 mov r0,0xd; 1470178 bl 14A93C4","verdict":"BLOCKED_0D_shared_consumer"}
