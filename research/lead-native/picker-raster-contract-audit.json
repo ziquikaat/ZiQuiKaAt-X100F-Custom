@@ -1,0 +1,73 @@
+{
+  "owner_sha": "bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358",
+  "viewport_mode_byte": "0x112e9fd",
+  "native_dimension_query_cases": "256/256",
+  "width_height_queries": [
+    "0x25d4790",
+    "0x25d47c8"
+  ],
+  "mode_1_2": [
+    1024,
+    768
+  ],
+  "other_modes": [
+    720,
+    480
+  ],
+  "special_render_mode4_static": [
+    1920,
+    1080
+  ],
+  "actual_picker_mode": "UNKNOWN",
+  "raw_raster": {
+    "entry": "0x25db90c",
+    "caller_sites": [
+      "0x25d5834",
+      "0x25d9950"
+    ],
+    "r0": "native u16 code units",
+    "r1": "u32 descriptor: capacity bytes, buffer pointer, padding field A, padding field B",
+    "r2": "0 at both native callers",
+    "capacity_gate": "capacity >= 4*(measured_width+pad_A)*(measured_height+pad_B)",
+    "raster_lower": "0x25dbdf8",
+    "pixel_layout": "UNKNOWN",
+    "native_raster_execution": "NOT_RUN"
+  },
+  "raw_text_scratch": {
+    "counter": "0x20be78c",
+    "slot_count": 50,
+    "bytes_per_slot": 130,
+    "accept": "counter <= 49",
+    "success_increment": "0x25d740c",
+    "reset_store": "0x25d5c30",
+    "reset_context": "UNKNOWN"
+  },
+  "stock_row_origins": [
+    120,
+    280
+  ],
+  "stock_row_increment": 24,
+  "metric_rows_verified": "50/50 record consistency (Muse execution, not independently rerun)",
+  "conditional_no_margin_fit": {
+    "width_720_x120": 50,
+    "width_720_x280": 47,
+    "too_wide_at_x280": [
+      {
+        "index": 15,
+        "name": "Fujifilm Superia 400 Rose",
+        "width": 500
+      },
+      {
+        "index": 16,
+        "name": "Expired Lomography Pink",
+        "width": 460
+      },
+      {
+        "index": 19,
+        "name": "Retro 90s Pink Magazine",
+        "width": 460
+      }
+    ]
+  },
+  "note": "Widths/row coordinates in native logical units. Conditional geometry only, not actual picker clipping or style proof. No device execution."
+}
