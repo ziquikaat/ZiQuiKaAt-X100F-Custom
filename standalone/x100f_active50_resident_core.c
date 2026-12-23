@@ -240,53 +240,78 @@ int zqr_hook_current_token(
     return ZQR_HANDLED_SKIP_STOCK;
 }
 
-int zqr_hook_notify_entry(
-    zqr_resident *r,
-    uint32_t lr,
-    uint32_t native_index
-) {
+static int apply_index(zqr_resident *r, uint32_t idx) {
     uint8_t rec[ZQ_RECORD];
     zqx100f_intent intent;
     int ar;
 
+    if (idx >= r->count) return ZQR_ERR_INVALID;
+    if (zq_compact_record(&r->catalog, r->ordered_ids[idx], rec) != ZQ_OK ||
+        zqx100f_project_record(rec, &intent) != ZQ_OK) {
+        zqr_retire(r);
+        return ZQR_ERR_RETIRED;
+    }
+    if (intent.needs_special_policy ||
+        (r->port.policy_allow && r->port.policy_allow(r->port.context, &intent) != 0)) {
+        return ZQR_ERR_POLICY;
+    }
+    ar = zq_apply_record(&r->port.color, rec);
+    if (ar == ZQ_APPLY_UNCERTAIN) {
+        zqr_retire(r);
+        return ZQR_ERR_UNCERTAIN;
+    }
+    if (ar != ZQ_APPLIED && ar != ZQ_ALREADY_APPLIED) {
+        return ZQR_ERR_APPLY;
+    }
+    if (r->port.refresh_live_view(r->port.context, &intent) != 0) {
+        int rb = restore_baseline(r);
+        return (rb == ZQR_OK) ? ZQR_ERR_APPLY : ZQR_ERR_UNCERTAIN;
+    }
+    r->focused_index = (uint8_t)idx;
+    r->last_intent = intent;
+    r->preview_dirty = 1u;
+    r->pending_ok = 0u;
+    return ZQR_OK;
+}
+
+int zqr_hook_notify_entry_ex(
+    zqr_resident *r,
+    uint32_t lr,
+    uint32_t native_index,
+    uint32_t close_reason
+) {
+    int rc;
+
     if (!r) return ZQR_ERR_INVALID;
     if (r->state != ZQR_OPEN) return ZQR_PASSTHROUGH_STOCK;
 
-    if (lr == ZQR_LR_NAV_NOTIFY) {
+    if (lr == ZQR_LR_OPEN_NOTIFY) {
         if (!lease_live(r)) return ZQR_ERR_RETIRED;
-        if (native_index >= r->count) return ZQR_ERR_INVALID;
-
-        if (zq_compact_record(&r->catalog, r->ordered_ids[native_index], rec) != ZQ_OK ||
-            zqx100f_project_record(rec, &intent) != ZQ_OK) {
-            zqr_retire(r);
-            return ZQR_ERR_RETIRED;
-        }
-        if (intent.needs_special_policy ||
-            (r->port.policy_allow && r->port.policy_allow(r->port.context, &intent) != 0)) {
-            return ZQR_ERR_POLICY;
-        }
-        ar = zq_apply_record(&r->port.color, rec);
-        if (ar == ZQ_APPLY_UNCERTAIN) {
-            zqr_retire(r);
-            return ZQR_ERR_UNCERTAIN;
-        }
-        if (ar != ZQ_APPLIED && ar != ZQ_ALREADY_APPLIED) {
-            return ZQR_ERR_APPLY;
-        }
-        if (r->port.refresh_live_view(r->port.context, &intent) != 0) {
-            int rb = restore_baseline(r);
-            return (rb == ZQR_OK) ? ZQR_ERR_APPLY : ZQR_ERR_UNCERTAIN;
-        }
-        r->focused_index = (uint8_t)native_index;
-        r->last_intent = intent;
-        r->preview_dirty = 1u;
-        r->pending_ok = 0u;
         return ZQR_HANDLED_SKIP_STOCK;
     }
 
-    if (lr == ZQR_LR_CLOSE_NOTIFY) {
+    if (lr == ZQR_LR_NAV_NOTIFY) {
         if (!lease_live(r)) return ZQR_ERR_RETIRED;
-        if (r->pending_ok) {
+        rc = apply_index(r, native_index);
+        return (rc == ZQR_OK) ? ZQR_HANDLED_SKIP_STOCK : rc;
+    }
+
+    if (lr == ZQR_LR_CLOSE_NOTIFY) {
+        int is_ok;
+        if (!lease_live(r)) return ZQR_ERR_RETIRED;
+        is_ok = r->pending_ok ||
+                close_reason == ZQR_CLOSE_OK_A ||
+                close_reason == ZQR_CLOSE_OK_B;
+        if (is_ok) {
+            /* If user opened Recipe Library and pressed OK immediately without
+             * navigating, apply the highlighted recipe before committing. */
+            if (!r->preview_dirty) {
+                rc = apply_index(r, r->focused_index);
+                if (rc != ZQR_OK) {
+                    if (r->state == ZQR_OPEN) r->state = ZQR_READY;
+                    return rc;
+                }
+            }
             /* Commit focused previewed recipe without writing C1-C7 or NVRAM. */
             r->committed_index = r->focused_index;
             r->has_committed = 1u;
@@ -295,7 +320,7 @@ int zqr_hook_notify_entry(
             r->state = ZQR_READY;
             return ZQR_HANDLED_SKIP_STOCK;
         }
-        /* BACK / Cancel: exact baseline restore with complete readback. */
+        /* BACK / Cancel (0x22 / 0x24 / default): exact baseline restore. */
         if (r->preview_dirty) {
             int rb = restore_baseline(r);
             if (rb != ZQR_OK) return rb;
@@ -306,4 +331,12 @@ int zqr_hook_notify_entry(
     }
 
     return ZQR_PASSTHROUGH_STOCK;
+}
+
+int zqr_hook_notify_entry(
+    zqr_resident *r,
+    uint32_t lr,
+    uint32_t native_index
+) {
+    return zqr_hook_notify_entry_ex(r, lr, native_index, 0u);
 }
