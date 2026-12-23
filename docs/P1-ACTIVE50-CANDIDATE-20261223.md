@@ -57,3 +57,30 @@ Toàn bộ mã nguồn sạch (C99 freestanding + ARM32 thuần, `0` libc, `0` h
 5. **Test 4 — An toàn C1–C7 & Stock**: Kiểm tra mở Q-Menu/Film Simulation gốc vẫn hoạt động bình thường; kiểm tra C1–C7 không đổi; tắt máy rút thẻ test bật lại về stock 100%.
 
 > **Điều kiện dừng cứng:** Mọi dấu hiệu treo > 10 giây, tự khởi động lại, lỗi hiển thị, hoặc thay đổi bất thường ở C1–C7 → tắt máy ngay, rút thẻ test, bật stock và báo lại để phân tích trước khi chạy tiếp.
+
+---
+
+## 4. Nhật ký phần cứng & bản sửa P1-v3 (Live View realtime)
+
+| Bản | SHA-256 image | Kết quả trên X100F thật (Chủ dự án) |
+| --- | --- | --- |
+| P1-v1 | `45bc11de…51de2c` | Fn3 mở danh sách 50 ✅; tên trống ❌; Live View không đổi ❌ |
+| P1-v2 (`dd5326c`) | `33dca558…4900` | Tên hiển thị ✅; **thông số ảnh sau chụp đổi đúng** ✅; Live View không đổi ❌ |
+| P1-v3 | `b7e719e2…108be6` | **CHƯA CHẠY PHẦN CỨNG** |
+
+### Nguyên nhân P1-v2 Live View không đổi (dịch ngược Owner Full `bfbdda4c…4358`)
+
+- `0x014B8AC0` + `0x00C161D8(0x42)` chỉ cập nhật bộ tham số shadow RAM `0x0112F560` (đường chụp đọc trực tiếp vùng này → JPEG đổi đúng).
+- Live View chạy ở task khác; nó chỉ nhận tham số mới khi stock gọi **`0x01462440`** (`rec_setparam`, chuỗi log `">> rec_setparam(0x%04X)"` tại `0x0183D5A0`):
+  `memcpy(0x019E84FC, 0x0112F560, 0x524)` → IPC msg `0x020D` qua `0x00CCB12C`.
+- Mọi đường stock đổi màu đều gọi theo đúng cặp `bl 0x00C161D8` → `bl 0x01462440` (ví dụ `0x014625E0/E4`, `0x014B2230/223C`, `0x01475124/28`, `0x01478D80/84`).
+- Kiểm toán cây gọi `0x01462440` (độ sâu ≤4, 53 hàm): **0** lời gọi `0x00BB639C` / `0x00BE2490` / `0x00B51098` / `0x00CD431C` / `0x00BB65C0` → không ghi NVRAM/C1–C7/Flash.
+
+### Thay đổi P1-v3
+
+- `zqp1_refresh_live_view()` = `0x014B8AC0()` → `0x00C161D8(0x42)` → **`0x01462440()`** (áp dụng cho NAV, OK-không-cuộn và BACK khôi phục).
+- Disassembly ELF xác nhận đúng 3 `blx` theo thứ tự trên; `0` VFP/NEON; preload `0x103000..0x103200` giữ nguyên; `0` literal NVRAM.
+- Layout: `26.880 B / 32.256 B` (dư `5.376 B`).
+- Host: `test_x100f_active50_resident_core` PASS, `test_x100f_p1_active50_native` PASS (kiểm tra thứ tự refresh→commit(0x42)→rec_setparam và số lần gọi khớp 51/51). Python: 350/361 PASS, 11 lỗi có sẵn từ trước ở `test_boot_gate`/`test_xpp_snapshot` (thiếu input ngoài, không liên quan P1).
+
+> Host test không phải nghiệm thu phần cứng. Checklist phần cứng hiện tại: SD Boot ✅, Fn3 ✅, 50 tên ✅, điều hướng ✅, JPEG đổi theo recipe ✅ (chưa đối chiếu màu chi tiết), Live View ❌→chờ P1-v3, BACK/C1–C7/stock regression chưa xác nhận đầy đủ.
