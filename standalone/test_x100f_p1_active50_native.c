@@ -21,6 +21,9 @@ typedef struct {
     uint8_t custom_wb_baseline[6]; /* 0x1F4..0x1F6, 0x201..0x203 */
     uint32_t focused_index;
     uint32_t isp_refreshes;
+    uint32_t isp_commits;
+    uint32_t rec_setparams;
+    uint32_t lv_stage;
     uint32_t set_calls;
     int hw_ok;
 } sim_cam;
@@ -95,7 +98,21 @@ static uint32_t sim_set212(uint32_t prop, uint32_t val, uint32_t bank, uint32_t 
     return 1u;
 }
 
-static void sim_isp_refresh(void) { g_cam.isp_refreshes++; }
+static void sim_isp_refresh(void) {
+    if (g_cam.lv_stage != 0u) abort();
+    g_cam.lv_stage = 1u;
+    g_cam.isp_refreshes++;
+}
+static void sim_isp_commit(uint32_t mode) {
+    if (g_cam.lv_stage != 1u || mode != UINT32_C(0x42)) abort();
+    g_cam.lv_stage = 2u;
+    g_cam.isp_commits++;
+}
+static void sim_rec_setparam(void) {
+    if (g_cam.lv_stage != 2u) abort();
+    g_cam.lv_stage = 0u;
+    g_cam.rec_setparams++;
+}
 static uint32_t sim_read_focused(void) { return g_cam.focused_index; }
 static int sim_hw_ok(void) { return g_cam.hw_ok; }
 
@@ -133,6 +150,8 @@ int main(void) {
     ops.get212 = sim_get212;
     ops.set212 = sim_set212;
     ops.isp_refresh = sim_isp_refresh;
+    ops.isp_commit = sim_isp_commit;
+    ops.rec_setparam = sim_rec_setparam;
     ops.read_focused_index = sim_read_focused;
     ops.hw_invariants_ok = sim_hw_ok;
     ops.desc_handle = UINT32_C(0x00102000);
@@ -162,15 +181,19 @@ int main(void) {
         CHECK(zqp1_hook_notify(ZQR_LR_NAV_NOTIFY, 4u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
     }
     CHECK(g_cam.isp_refreshes == 50u);
+    CHECK(g_cam.isp_commits == 50u);
+    CHECK(g_cam.rec_setparams == 50u);
     /* Camera slot 7 MUST have changed from baseline while previewing recipe #50 */
     CHECK(memcmp(g_cam.bank0[7], orig_slot7, sizeof(orig_slot7)) != 0);
 
     /* Press BACK (hardware-proven reason 0x22): MUST restore ALL slot7 bytes bit-for-bit,
-     * including every WB mode's shift pair and manual Kelvin! */
+     * including every WB mode's shift pair and manual Kelvin, and push Live View IPC! */
     CHECK(zqp1_hook_notify(ZQR_LR_CLOSE_NOTIFY, 2u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_BACK_A, ZQR_PROP_FILM_SIM) == 1u);
     CHECK(zqp1_host_get_state() == ZQR_READY);
     CHECK(memcmp(g_cam.bank0[7], orig_slot7, sizeof(orig_slot7)) == 0);
     CHECK(g_cam.isp_refreshes == 51u);
+    CHECK(g_cam.isp_commits == 51u);
+    CHECK(g_cam.rec_setparams == 51u);
     verify_protected_untouched();
 
     /* 4. Press Fn3 again -> navigate to #50 (Velvet Mauve Portrait, Classic Chrome, 5400K? -> 5300K, R+5, B+3)
@@ -202,6 +225,7 @@ int main(void) {
     /* Late-arriving Hook 8 event after close MUST NOT modify committed #50 state */
     zqp1_hook_prop_apply(ZQR_PROP_FILM_SIM, ZQR_TOKEN_BASE + 0u);
     CHECK(memcmp(g_cam.bank0[7], ok50_slot7, sizeof(ok50_slot7)) == 0);
+    CHECK(g_cam.rec_setparams == g_cam.isp_refreshes && g_cam.lv_stage == 0u);
     verify_protected_untouched();
 
     /* 6. Hardware invariant violation fails closed permanently and restores stock passthrough */
@@ -212,6 +236,6 @@ int main(void) {
     CHECK(zqp1_hook_fn3_slot() == ZQP1_PASSTHROUGH_U32);
     CHECK(zqp1_hook_fn3_launch() == 0u);
 
-    printf("P1 ACTIVE50 NATIVE HOST INTEGRATION PASS: 50/50 preview + ISP refresh/commit(0x42), Hook 8 prop_apply, OK(0x25) commit, BACK(0x22/0x24) bit-exact restore across all WB pairs, 0 C1-C7/Custom-WB writes, fail-closed verified\n");
+    printf("P1 ACTIVE50 NATIVE HOST INTEGRATION PASS: 50/50 preview + ISP refresh/commit(0x42)/rec_setparam(0x01462440), Hook 8 prop_apply, OK(0x25) commit, BACK(0x22/0x24) bit-exact restore across all WB pairs, 0 C1-C7/Custom-WB writes, fail-closed verified\n");
     return 0;
 }

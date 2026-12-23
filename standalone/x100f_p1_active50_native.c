@@ -8,7 +8,10 @@
 /* Hardware-verified X100F 2.12 stock symbols (Owner Full bfbdda4c...4358 + P0-C):
  * - 0x00BE2500: GET212(prop, bank=0, src=0, slot)  -> working RAM getter
  * - 0x00BB6FFC: SET212(prop, val, bank=0, slot=7)  -> working RAM setter (0 NVRAM, 0 C1-C7)
- * - 0x014B8AC0: stock full 11-parameter ISP push + commit (0 NVRAM, 0 C1-C7)
+ * - 0x014B8AC0: stock full 11-parameter ISP shadow push -> 0x0112F560 (0 NVRAM, 0 C1-C7)
+ * - 0x00C161D8: stock full ISP shadow commit/recalc (0x42 forces WB/WBShift recalc)
+ * - 0x01462440: stock rec_setparam() -> copies 0x0112F560 (0x524 B) to 0x019E84FC and
+ *               sends IPC msg 0x020D to Task 3 (Live View ISP engine; 0 NVRAM, 0 C1-C7)
  * - 0x01114EC8: menu controller focused row index ([0x01114EC0 + 0x08])
  * - 0x0005BACC: TTBR0 shadow (P0-C measured 0x00108000)
  * - 0x0007F4F4: L2 coarse page-table bump count (P0-C measured 18 < 480)
@@ -19,6 +22,7 @@
 #define ZQP1_ADDR_SET212          UINT32_C(0x00BB6FFC)
 #define ZQP1_ADDR_ISP_REFRESH     UINT32_C(0x014B8AC0)
 #define ZQP1_ADDR_ISP_COMMIT      UINT32_C(0x00C161D8)
+#define ZQP1_ADDR_REC_SETPARAM    UINT32_C(0x01462440)
 #define ZQP1_ADDR_FOCUSED_INDEX   UINT32_C(0x01114EC8)
 #define ZQP1_ADDR_TTBR0_VAR       UINT32_C(0x0005BACC)
 #define ZQP1_ADDR_L2_COUNT        UINT32_C(0x0007F4F4)
@@ -69,6 +73,9 @@ static void hw_isp_refresh(void) {
 static void hw_isp_commit(uint32_t mode) {
     if (g_host_ops.isp_commit) g_host_ops.isp_commit(mode);
 }
+static void hw_rec_setparam(void) {
+    if (g_host_ops.rec_setparam) g_host_ops.rec_setparam();
+}
 static uint32_t hw_read_focused_index(void) {
     return g_host_ops.read_focused_index();
 }
@@ -83,6 +90,7 @@ typedef uint32_t (*fn_get212)(uint32_t, uint32_t, uint32_t, uint32_t);
 typedef uint32_t (*fn_set212)(uint32_t, uint32_t, uint32_t, uint32_t);
 typedef void (*fn_isp_refresh)(void);
 typedef void (*fn_isp_commit)(uint32_t);
+typedef uint32_t (*fn_rec_setparam)(void);
 
 static uint32_t hw_get212(uint32_t prop, uint32_t bank, uint32_t src, uint32_t slot) {
     return ((fn_get212)(uintptr_t)ZQP1_ADDR_GET212)(prop, bank, src, slot);
@@ -95,6 +103,9 @@ static void hw_isp_refresh(void) {
 }
 static void hw_isp_commit(uint32_t mode) {
     ((fn_isp_commit)(uintptr_t)ZQP1_ADDR_ISP_COMMIT)(mode);
+}
+static void hw_rec_setparam(void) {
+    (void)((fn_rec_setparam)(uintptr_t)ZQP1_ADDR_REC_SETPARAM)();
 }
 static uint32_t hw_read_focused_index(void) {
     return *(const volatile uint32_t *)(uintptr_t)ZQP1_ADDR_FOCUSED_INDEX;
@@ -315,6 +326,7 @@ static int zqp1_refresh_live_view(void *ctx, const zqx100f_intent *intent) {
     if (!intent || intent->count == 0u || !hw_invariants_ok()) return -1;
     hw_isp_refresh();
     hw_isp_commit(UINT32_C(0x42));
+    hw_rec_setparam();
     return hw_invariants_ok() ? 0 : -1;
 }
 

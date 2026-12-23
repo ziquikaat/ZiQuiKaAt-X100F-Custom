@@ -11,8 +11,9 @@
  * E4 peak L2=18/480 slots, E5 DACR=0x55555555).
  *
  * Strictly zero C1-C7 writes, zero NVRAM writes, zero Flash writes.
- * All live color changes target Bank0 working slot 7 via 0x00BB6FFC and
- * publish to the ISP via 0x014B8AC0.
+ * All live color changes target Bank0 working slot 7 via 0x00BB6FFC,
+ * recalculate 0x0112F560 via 0x014B8AC0 + 0x00C161D8(0x42), and transmit
+ * the live-view parameter block to Task 3 via 0x01462440 (rec_setparam).
  */
 
 #define ZQP1_PACK_SIZE          UINT32_C(4816)
@@ -55,6 +56,7 @@ typedef struct {
     uint32_t (*set212)(uint32_t prop, uint32_t val, uint32_t bank, uint32_t slot);
     void (*isp_refresh)(void);
     void (*isp_commit)(uint32_t mode);
+    void (*rec_setparam)(void);
     uint32_t (*read_focused_index)(void);
     int (*hw_invariants_ok)(void);
     uint32_t desc_handle;
