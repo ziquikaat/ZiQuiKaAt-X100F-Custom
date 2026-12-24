@@ -74,10 +74,11 @@ PRELOAD_GAP_HI = 0x00103200
 REGION_B_BASE = 0x00103200
 REGION_B_SIZE = 0x00004E00  # 19,968 B
 
-STR_ID_BASE = 0x7000
+STR_ID_BASE = 0x0475
 TOKEN_BASE = 0x100
 FILM_SIM_ICON_ID = 0x044A
 FILM_SIM_DESC_SUB_STR_ID = 0x0162
+FILM_SIM_BAR_ICON_ID = 0xFF000475
 
 C_SOURCES = [
     "standalone/x100f_p1_active50_native.c",
@@ -183,8 +184,8 @@ def generate_ui_data_c(pack: bytes, names: list[str]) -> str:
     lines.append("")
 
     # Display table: 50 x 48 B (12 uint32_t per row), matching stock 0x00E67B44 layout:
-    #   +0x00 icon (0x044A), +0x04 0, +0x08 str_id (0x7000+i),
-    #   +0x0C sub_str_id (0x0162), +0x10 (0xFF000000 | str_id), +0x14..+0x2C zeros
+    #   +0x00 icon (0x044A), +0x04 0, +0x08 str_id (0x0475+i, <= 0xAF3),
+    #   +0x0C sub_str_id (0x0162), +0x10 bar bitmap (0xFF000475), +0x14..+0x2C zeros
     lines.append('__attribute__((section(".rodata.zqp1_ui"), aligned(4), used))')
     lines.append(f"static const uint32_t g_zqp1_disp_tbl[{len(names) * 12}] = {{")
     for idx in range(len(names)):
@@ -192,7 +193,7 @@ def generate_ui_data_c(pack: bytes, names: list[str]) -> str:
         lines.append(
             f"    0x{FILM_SIM_ICON_ID:08x}u, 0x00000000u, "
             f"0x{sid:08x}u, 0x{FILM_SIM_DESC_SUB_STR_ID:08x}u, "
-            f"0x{0xFF000000 | sid:08x}u, 0x00000000u, "
+            f"0x{FILM_SIM_BAR_ICON_ID:08x}u, 0x00000000u, "
             f"0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u,"
         )
     lines.append("};")
