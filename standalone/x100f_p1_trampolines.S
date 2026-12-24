@@ -221,7 +221,7 @@ tramp_get_string:
     beq     .Lget_string_stock
     movw    ip, #0x0475
     sub     ip, r0, ip
-    cmp     ip, #50
+    cmp     ip, #100
     bhs     .Lget_string_stock
     ldr     r0, .Lconst_utf16_ptrs
     ldr     r0, [r0, ip, lsl #2]

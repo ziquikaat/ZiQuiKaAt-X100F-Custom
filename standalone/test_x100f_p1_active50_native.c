@@ -13,7 +13,7 @@
 /* Provided by generated data object compiled alongside this test */
 extern const uint8_t g_zqp1_pack_bytes[ZQP1_PACK_SIZE];
 extern const uint32_t g_zqp1_menu_desc[10];
-extern const uint16_t *const g_zqp1_utf16_ptrs[ZQP1_RECIPE_COUNT];
+extern const uint16_t *const g_zqp1_utf16_ptrs[ZQP1_RECIPE_COUNT * 2u];
 
 typedef struct {
     uint8_t bank0[8][0x220]; /* slots 0..6 = C1..C7, slot 7 = working Bank0 */
