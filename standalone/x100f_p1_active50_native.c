@@ -20,9 +20,20 @@
 
 #define ZQP1_ADDR_GET212          UINT32_C(0x00BE2500)
 #define ZQP1_ADDR_SET212          UINT32_C(0x00BB6FFC)
-#define ZQP1_ADDR_ISP_REFRESH     UINT32_C(0x014B8AC0)
-#define ZQP1_ADDR_OSD_SYNC        UINT32_C(0x014B8B3C)
-#define ZQP1_ADDR_ISP_COMMIT      UINT32_C(0x00C161D8)
+/* 11 BFS-audited pure Bank0->ISP-shadow pushers (0 NVRAM, 0 Bank0 reload, 0 C1-C7):
+ * Extracted from 0x014B8AD0..0x014B8B2C, intentionally omitting 0x00C161D8 and
+ * 0x014B8B3C which contain hidden 0x00B51098->0x00BB650C NVRAM reload paths. */
+#define ZQP1_ADDR_PUSH_DR         UINT32_C(0x00C15538) /* 0x1E2 */
+#define ZQP1_ADDR_PUSH_FILMSIM    UINT32_C(0x00C15458) /* 0x1D6 */
+#define ZQP1_ADDR_PUSH_WB         UINT32_C(0x00C150E0) /* 0x1AE */
+#define ZQP1_ADDR_PUSH_KELVIN     UINT32_C(0x00C0BBBC) /* 0x1AF */
+#define ZQP1_ADDR_PUSH_WBFINE     UINT32_C(0x00C151C0) /* 0x1F1 */
+#define ZQP1_ADDR_PUSH_COLOR      UINT32_C(0x00C15608) /* 0x1ED */
+#define ZQP1_ADDR_PUSH_GRAIN      UINT32_C(0x00C0C2C8) /* 0x02A */
+#define ZQP1_ADDR_PUSH_SHARP      UINT32_C(0x00C153C0) /* 0x1EE */
+#define ZQP1_ADDR_PUSH_HIGHLIGHT  UINT32_C(0x00C15A34) /* 0x1EF */
+#define ZQP1_ADDR_PUSH_SHADOW     UINT32_C(0x00C15ACC) /* 0x1F0 */
+#define ZQP1_ADDR_PUSH_NR         UINT32_C(0x00C1599C) /* 0x1B0 */
 #define ZQP1_ADDR_SET_WB_SHIFT_R  UINT32_C(0x00BF2E44)
 #define ZQP1_ADDR_SET_WB_SHIFT_B  UINT32_C(0x00BF2ED8)
 #define ZQP1_ADDR_REC_SETPARAM    UINT32_C(0x01462440)
@@ -131,17 +142,11 @@ static uint32_t hw_set212(uint32_t prop, uint32_t val, uint32_t bank, uint32_t s
 static void hw_isp_refresh(void) {
     g_host_ops.isp_refresh();
 }
-static void hw_isp_commit(uint32_t mode) {
-    if (g_host_ops.isp_commit) g_host_ops.isp_commit(mode);
-}
 static void hw_wb_shift_r(int32_t sr) {
     if (g_host_ops.wb_shift_r) g_host_ops.wb_shift_r(sr);
 }
 static void hw_wb_shift_b(int32_t sb) {
     if (g_host_ops.wb_shift_b) g_host_ops.wb_shift_b(sb);
-}
-static void hw_osd_sync(uint32_t cmd, uint32_t prop) {
-    if (g_host_ops.osd_sync) g_host_ops.osd_sync(cmd, prop);
 }
 static uint32_t hw_rec_setparam(void) {
     if (g_host_ops.rec_setparam) g_host_ops.rec_setparam();
@@ -166,9 +171,8 @@ static uint32_t hw_desc_handle(void) {
 #else
 typedef uint32_t (*fn_get212)(uint32_t, uint32_t, uint32_t, uint32_t);
 typedef uint32_t (*fn_set212)(uint32_t, uint32_t, uint32_t, uint32_t);
-typedef void (*fn_isp_refresh)(void);
-typedef void (*fn_osd_sync)(uint32_t, uint32_t);
-typedef void (*fn_isp_commit)(uint32_t);
+typedef void (*fn_isp_u32)(uint32_t);
+typedef void (*fn_isp_u32_u32)(uint32_t, uint32_t);
 typedef void (*fn_wb_shift)(int32_t);
 typedef uint32_t (*fn_rec_setparam)(void);
 typedef uint32_t (*fn_get_task_id)(void);
@@ -182,19 +186,26 @@ static uint32_t hw_set212(uint32_t prop, uint32_t val, uint32_t bank, uint32_t s
     return ((fn_set212)(uintptr_t)ZQP1_ADDR_SET212)(prop, val, bank, slot);
 }
 static void hw_isp_refresh(void) {
-    ((fn_isp_refresh)(uintptr_t)ZQP1_ADDR_ISP_REFRESH)();
-}
-static void hw_isp_commit(uint32_t mode) {
-    ((fn_isp_commit)(uintptr_t)ZQP1_ADDR_ISP_COMMIT)(mode);
+    const volatile uint8_t *s = (const volatile uint8_t *)(uintptr_t)ZQP1_ADDR_ISP_SHADOW;
+    uint32_t mode = (uint32_t)s[0x00];
+    uint32_t s3e  = (uint32_t)s[0x3E];
+    ((fn_isp_u32)(uintptr_t)ZQP1_ADDR_PUSH_DR)(mode);
+    ((fn_isp_u32)(uintptr_t)ZQP1_ADDR_PUSH_FILMSIM)(mode);
+    ((fn_isp_u32)(uintptr_t)ZQP1_ADDR_PUSH_WB)(mode);
+    ((fn_isp_u32)(uintptr_t)ZQP1_ADDR_PUSH_KELVIN)(mode);
+    ((fn_isp_u32_u32)(uintptr_t)ZQP1_ADDR_PUSH_WBFINE)(mode, s3e);
+    ((fn_isp_u32)(uintptr_t)ZQP1_ADDR_PUSH_COLOR)(mode);
+    ((fn_isp_u32)(uintptr_t)ZQP1_ADDR_PUSH_GRAIN)(mode);
+    ((fn_isp_u32)(uintptr_t)ZQP1_ADDR_PUSH_SHARP)(mode);
+    ((fn_isp_u32)(uintptr_t)ZQP1_ADDR_PUSH_HIGHLIGHT)(mode);
+    ((fn_isp_u32)(uintptr_t)ZQP1_ADDR_PUSH_SHADOW)(mode);
+    ((fn_isp_u32)(uintptr_t)ZQP1_ADDR_PUSH_NR)(mode);
 }
 static void hw_wb_shift_r(int32_t sr) {
     ((fn_wb_shift)(uintptr_t)ZQP1_ADDR_SET_WB_SHIFT_R)(sr);
 }
 static void hw_wb_shift_b(int32_t sb) {
     ((fn_wb_shift)(uintptr_t)ZQP1_ADDR_SET_WB_SHIFT_B)(sb);
-}
-static void hw_osd_sync(uint32_t cmd, uint32_t prop) {
-    ((fn_osd_sync)(uintptr_t)ZQP1_ADDR_OSD_SYNC)(cmd, prop);
 }
 static uint32_t hw_rec_setparam(void) {
     return ((fn_rec_setparam)(uintptr_t)ZQP1_ADDR_REC_SETPARAM)();
@@ -221,8 +232,8 @@ static uint32_t hw_snap_bank0(void) {
     return (raw << 24) | (wb << 16) | fs;
 }
 static void hw_dump_dbg(void) {
-    static const uint8_t k_magic[8] = {'Z','Q','P','1','D','6',0,0};
-    static const uint8_t k_end[8]   = {'E','N','D','_','D','6',0,0};
+    static const uint8_t k_magic[8] = {'Z','Q','P','1','D','7',0,0};
+    static const uint8_t k_end[8]   = {'E','N','D','_','D','7',0,0};
     static const uint8_t k_path[15] = {
         'A',':','\\','Z','Q','P','1','D','B','G','.','B','I','N',0
     };
@@ -484,10 +495,8 @@ static int zqp1_refresh_live_view(void *ctx, const zqx100f_intent *intent) {
     hw_snap_lv(g_rt.dbg.lv_before);
     hw_isp_refresh();
     g_rt.dbg.bank0_snap[1] = hw_snap_bank0();
-    hw_isp_commit(UINT32_C(0x42));
     hw_wb_shift_r(sr);
     hw_wb_shift_b(sb);
-    hw_osd_sync(1u, 0u);
     rec_ret = hw_rec_setparam();
     g_rt.dbg.bank0_snap[2] = hw_snap_bank0();
     g_rt.dbg.refresh_cnt++;

@@ -105,25 +105,23 @@ static void sim_isp_refresh(void) {
     g_cam.isp_refreshes++;
 }
 static void sim_isp_commit(uint32_t mode) {
-    if (g_cam.lv_stage != 1u || mode != UINT32_C(0x42)) abort();
-    g_cam.lv_stage = 2u;
-    g_cam.isp_commits++;
+    (void)mode;
+    abort(); /* Forbidden: 0x00C161D8 has hidden 0x00B51098->0x00BB650C NVRAM reload */
 }
 static void sim_wb_shift_r(int32_t sr) {
-    if (g_cam.lv_stage != 2u || sr < -9 || sr > 9) abort();
-    g_cam.lv_stage = 3u;
+    if (g_cam.lv_stage != 1u || sr < -9 || sr > 9) abort();
+    g_cam.lv_stage = 2u;
 }
 static void sim_wb_shift_b(int32_t sb) {
-    if (g_cam.lv_stage != 3u || sb < -9 || sb > 9) abort();
-    g_cam.lv_stage = 4u;
+    if (g_cam.lv_stage != 2u || sb < -9 || sb > 9) abort();
+    g_cam.lv_stage = 3u;
 }
 static void sim_osd_sync(uint32_t cmd, uint32_t prop) {
-    if (g_cam.lv_stage != 4u || cmd != 1u || prop != 0u) abort();
-    g_cam.lv_stage = 5u;
-    g_cam.osd_syncs++;
+    (void)cmd; (void)prop;
+    abort(); /* Forbidden: 0x014B8B3C has hidden 0x00B51098 NVRAM paths */
 }
 static void sim_rec_setparam(void) {
-    if (g_cam.lv_stage != 5u) abort();
+    if (g_cam.lv_stage != 3u) abort();
     g_cam.lv_stage = 0u;
     g_cam.rec_setparams++;
 }
@@ -203,8 +201,8 @@ int main(void) {
         CHECK(zqp1_hook_notify(ZQR_LR_NAV_NOTIFY, 4u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
     }
     CHECK(g_cam.isp_refreshes == 50u);
-    CHECK(g_cam.isp_commits == 50u);
-    CHECK(g_cam.osd_syncs == 50u);
+    CHECK(g_cam.isp_commits == 0u);
+    CHECK(g_cam.osd_syncs == 0u);
     CHECK(g_cam.rec_setparams == 50u);
     /* Camera slot 7 MUST have changed from baseline while previewing recipe #50 */
     CHECK(memcmp(g_cam.bank0[7], orig_slot7, sizeof(orig_slot7)) != 0);
@@ -215,8 +213,8 @@ int main(void) {
     CHECK(zqp1_host_get_state() == ZQR_READY);
     CHECK(memcmp(g_cam.bank0[7], orig_slot7, sizeof(orig_slot7)) == 0);
     CHECK(g_cam.isp_refreshes == 51u);
-    CHECK(g_cam.isp_commits == 51u);
-    CHECK(g_cam.osd_syncs == 51u);
+    CHECK(g_cam.isp_commits == 0u);
+    CHECK(g_cam.osd_syncs == 0u);
     CHECK(g_cam.rec_setparams == 51u);
     verify_protected_untouched();
 
