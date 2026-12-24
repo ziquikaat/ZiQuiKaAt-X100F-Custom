@@ -76,6 +76,13 @@ static zqp1_runtime g_rt;
 volatile uint8_t g_zqp1_ui_open = 0u;
 volatile uint8_t g_zqp1_overlay_active = 0u;
 volatile uint8_t g_zqp1_back_pressed = 0u;
+static uint8_t g_zqp2_fs_iq_open = 0u;
+static uint8_t g_zqp2_fs_saved_sim = 0u;
+static uint8_t g_zqp2_lib_saved_sim = 0u;
+
+#define ZQP2_PROP_FILMSIM         UINT32_C(0x000001D6)
+#define ZQP2_REQ_FN3_FILMSIM      UINT32_C(0x0000000D)
+#define ZQP2_DESC_IQ_FILMSIM      UINT32_C(0x00E69F1C)
 
 #ifdef ZQP1_HOST_TEST
 static zqp1_host_ops g_host_ops;
@@ -87,6 +94,9 @@ static uint32_t hw_set212(uint32_t prop, uint32_t val, uint32_t bank, uint32_t s
     return g_host_ops.set212(prop, val, bank, slot);
 }
 static void hw_isp_refresh(void) {
+    g_host_ops.isp_refresh();
+}
+static void hw_push_filmsim_only(void) {
     g_host_ops.isp_refresh();
 }
 static void hw_wb_shift_r(int32_t sr) {
@@ -140,6 +150,11 @@ static __attribute__((noinline)) void hw_isp_refresh(void) {
     ((fn_isp_u32)(uintptr_t)ZQP1_ADDR_PUSH_HIGHLIGHT)(mode);
     ((fn_isp_u32)(uintptr_t)ZQP1_ADDR_PUSH_SHADOW)(mode);
     ((fn_isp_u32)(uintptr_t)ZQP1_ADDR_PUSH_NR)(mode);
+}
+static __attribute__((noinline)) void hw_push_filmsim_only(void) {
+    const volatile uint8_t *s = (const volatile uint8_t *)(uintptr_t)ZQP1_ADDR_ISP_SHADOW;
+    uint32_t mode = (uint32_t)s[0x00];
+    ((fn_isp_u32)(uintptr_t)ZQP1_ADDR_PUSH_FILMSIM)(mode);
 }
 static void hw_wb_shift_r(int32_t sr) {
     ((fn_wb_shift)(uintptr_t)ZQP1_ADDR_SET_WB_SHIFT_R)(sr);
@@ -420,6 +435,8 @@ static int ensure_initialized(void) {
 }
 
 /* Hook 1 (0x014CA15C):
+ * - Native FilmSim menu (prop=0x01D6, tokens 0x20..0x24): selectable (0) when
+ *   invariants hold, else grayed (2).
  * - In parent I.Q. menu (prop=0x0006, token=0x01F0): initializes runtime and
  *   returns 0 (selectable) when invariants hold, or 2 (grayed) fail-closed.
  * - Inside Recipe Library submenu (prop=0x07FE, tokens 0x100..0x131): delegates
@@ -429,6 +446,12 @@ uint32_t zqp1_hook_availability(uint32_t lr, uint32_t prop_id, uint32_t token) {
     uint32_t out_avail = 2u;
     int rc;
     if (g_rt.in_hook) return ZQP1_PASSTHROUGH_U32;
+
+    if (prop_id == ZQP2_PROP_FILMSIM &&
+        token >= ZQP2_FS_TOK_BASE &&
+        token < ZQP2_FS_TOK_BASE + ZQP2_CUSTOM_SIM_COUNT) {
+        return hw_invariants_ok() ? 0u : 2u;
+    }
 
     if (prop_id == ZQR_PROP_IQ_MENU && token == ZQR_TOK_IQ_RECIPE_LIB) {
         g_rt.in_hook = 1u;
@@ -448,10 +471,11 @@ uint32_t zqp1_hook_availability(uint32_t lr, uint32_t prop_id, uint32_t token) {
 }
 
 /* Hook 2 (0x014C8348):
- * - At LR==0x01362FC8 (parent I.Q. row badge check for child prop 0x07FE):
- *   returns 0x7FFFFFFE (clean row with no conflicting right-side value badge).
- * - At LR==0x01366BA8 (entering Recipe Library submenu, prop 0x07FE):
- *   returns active recipe token 0x100..0x131 so cursor lands on active recipe. */
+ * - Native FilmSim (prop 0x01D6) in Fn3 (req=0x0D) or I.Q. (req=0x32):
+ *   when g_zqp2_custom_sim in 1..5, returns 0x20 + (id - 1) so both Fn3/I.Q.
+ *   cursor and I.Q. row [3] label reflect the active hardware FilmSim.
+ *   EDIT/SAVE CUSTOM SETTING (req=0x52) passes straight through to stock.
+ * - Recipe Library (prop 0x07FE): unchanged from P1. */
 uint32_t zqp1_hook_current_token(
     uint32_t lr,
     uint32_t arg0,
@@ -461,7 +485,24 @@ uint32_t zqp1_hook_current_token(
 ) {
     uint32_t out_tok = 0u;
     int rc;
-    if (g_rt.in_hook || prop_id != ZQR_PROP_RECIPE_LIB) {
+    if (g_rt.in_hook) {
+        return ZQP1_PASSTHROUGH_U32;
+    }
+    if (prop_id == ZQP2_PROP_FILMSIM) {
+        uint8_t sid = g_zqp2_custom_sim;
+        if (lr == ZQR_LR_CURRENT_TOKEN &&
+            (req_id == ZQP2_REQ_FN3_FILMSIM || req_id == ZQR_REQ_IQ_MENU) &&
+            !g_zqp2_fs_iq_open) {
+            g_zqp2_fs_saved_sim = sid;
+            g_zqp2_fs_iq_open = 1u;
+        }
+        if (sid >= 1u && sid <= ZQP2_CUSTOM_SIM_COUNT &&
+            (req_id == ZQP2_REQ_FN3_FILMSIM || req_id == ZQR_REQ_IQ_MENU)) {
+            return ZQP2_FS_TOK_BASE + (uint32_t)(sid - 1u);
+        }
+        return ZQP1_PASSTHROUGH_U32;
+    }
+    if (prop_id != ZQR_PROP_RECIPE_LIB) {
         return ZQP1_PASSTHROUGH_U32;
     }
     if (lr == ZQR_LR_BADGE_TOKEN) {
@@ -499,12 +540,15 @@ static __attribute__((noinline)) void restamp_active_intent_locked(void) {
 
 /* Hook 3 (0x014C9248): returns 1 to skip stock notify, or 0 for stock passthrough.
  * Handles:
+ *  0) Fn3 (0x00E85E94) & I.Q. -> [3] FILM SIMULATION (0x00E69F1C) enter/exit:
+ *     remembers pre-open g_zqp2_custom_sim so BACK/Left restores it cleanly.
  *  1) Enter I.Q. -> [17] RECIPE LIBRARY: cmd==22, LR==0x01366EE8, prop==0x0006,
  *     and [0x01114EC0] == &g_zqp1_menu_desc[0]. Captures baseline and opens UI.
- *  2) Scroll preview: LR==0x013661F0, prop==0x07FE.
+ *  2) Scroll preview: LR==0x013661F0, prop==0x07FE (temporarily clears
+ *     g_zqp2_custom_sim so stock-parameter recipes preview exact colors).
  *  3) Exit submenu (OK/BACK/LEFT at cmd==23 LR==0x01366EE8, or shutter-exit at
  *     LR==0x01366568): commits on 0x23/0x25 (unless back latched), else restores
- *     exact pre-open baseline. */
+ *     exact pre-open baseline including pre-open g_zqp2_custom_sim. */
 uint32_t zqp1_hook_notify(
     uint32_t lr,
     uint32_t cmd,
@@ -517,10 +561,16 @@ uint32_t zqp1_hook_notify(
 
     if (g_rt.in_hook) return 0u;
 
-    /* 1) Entering a submenu from I.Q. (prop_id == 0x0006, cmd == 22). */
+    /* 0a) Entering I.Q. -> [3] FILM SIMULATION (stock desc 0x00E69F1C). */
     if (cmd == 22u && prop_id == ZQR_PROP_IQ_MENU && lr == ZQR_LR_SUBMENU_NOTIFY) {
-        if (hw_read_active_desc() != hw_desc_handle()) {
-            return 0u; /* Stock I.Q. submenu: 100% passthrough */
+        uint32_t active = hw_read_active_desc();
+        if (active == ZQP2_DESC_IQ_FILMSIM) {
+            g_zqp2_fs_saved_sim = g_zqp2_custom_sim;
+            g_zqp2_fs_iq_open = 1u;
+            return 0u; /* Stock opens 0x00E69F1C normally */
+        }
+        if (active != hw_desc_handle()) {
+            return 0u; /* Other stock I.Q. submenu: 100% passthrough */
         }
         g_rt.in_hook = 1u;
         if (ensure_initialized() != 0) {
@@ -536,6 +586,7 @@ uint32_t zqp1_hook_notify(
             g_rt.res.pending_ok = 0u;
             g_zqp1_ui_open = 0u;
         }
+        g_zqp2_lib_saved_sim = g_zqp2_custom_sim;
         rc = zqr_fn3_open(&g_rt.res);
         if (rc != ZQR_OK) {
             g_zqp1_ui_open = 0u;
@@ -549,12 +600,34 @@ uint32_t zqp1_hook_notify(
         return 1u;
     }
 
+    /* 0b) Exiting Fn3 or I.Q. -> [3] FILM SIMULATION: restore saved custom_sim on BACK/Left. */
+    if (prop_id == ZQP2_PROP_FILMSIM && g_zqp2_fs_iq_open &&
+        ((lr == ZQR_LR_SUBMENU_NOTIFY && cmd == 23u) || lr == ZQR_LR_CLOSE_NOTIFY)) {
+        g_zqp2_fs_iq_open = 0u;
+        if (reason != ZQR_CLOSE_OK_A && reason != ZQR_CLOSE_OK_B) {
+            if (g_zqp2_custom_sim != g_zqp2_fs_saved_sim) {
+                g_zqp2_custom_sim = g_zqp2_fs_saved_sim;
+                if (hw_invariants_ok()) {
+                    g_rt.in_hook = 1u;
+                    if (g_zqp2_custom_sim != ZQP2_SIM_NONE) {
+                        (void)hw_set212(ZQP2_PROP_FILMSIM, 0u, 0u, 7u);
+                    }
+                    hw_push_filmsim_only();
+                    (void)hw_rec_setparam();
+                    g_rt.in_hook = 0u;
+                }
+            }
+        }
+        return 0u; /* Stock completes menu close normally */
+    }
+
     if (!g_rt.initialized || g_rt.res.state != ZQR_OPEN) return 0u;
     if (prop_id != ZQR_PROP_RECIPE_LIB || req_id != ZQR_REQ_IQ_MENU) return 0u;
 
     g_rt.in_hook = 1u;
     if (lr == ZQR_LR_NAV_NOTIFY) {
         idx = hw_read_focused_index();
+        g_zqp2_custom_sim = ZQP2_SIM_NONE;
         rc = zqr_hook_notify_entry_ex(&g_rt.res, lr, idx, reason);
         if (rc == ZQR_HANDLED_SKIP_STOCK) {
             g_rt.nav_count++;
@@ -569,6 +642,12 @@ uint32_t zqp1_hook_notify(
         uint32_t eff_reason = g_zqp1_back_pressed ? ZQR_CLOSE_BACK_A : reason;
         g_zqp1_back_pressed = 0u;
         idx = g_rt.res.focused_index;
+        if (eff_reason != ZQR_CLOSE_OK_A && eff_reason != ZQR_CLOSE_OK_B) {
+            /* Restore pre-open custom hardware FilmSim before baseline ISP refresh. */
+            g_zqp2_custom_sim = g_zqp2_lib_saved_sim;
+        } else {
+            g_zqp2_custom_sim = ZQP2_SIM_NONE;
+        }
         rc = zqr_hook_notify_entry_ex(&g_rt.res, lr, idx, eff_reason);
         g_zqp1_ui_open = 0u;
         if (rc == ZQR_HANDLED_SKIP_STOCK) {
@@ -593,9 +672,7 @@ uint32_t zqp1_hook_notify(
     return 0u;
 }
 
-/* Hook 5 (0x014BE8EC): intercepts private tokens 0x100..0x131 for prop 0x07FE.
- * Applies & refreshes Live View if not already applied by NAV_NOTIFY, while
- * preventing stock 0x014BE8EC from touching NVRAM or overwriting Live View. */
+/* Hook 5a (0x014BE8EC): intercepts private tokens 0x100..0x131 for prop 0x07FE. */
 void zqp1_hook_prop_apply(uint32_t prop_id, uint32_t token) {
     uint32_t idx;
     if (prop_id != ZQR_PROP_RECIPE_LIB ||
@@ -609,7 +686,9 @@ void zqp1_hook_prop_apply(uint32_t prop_id, uint32_t token) {
     idx = token - ZQR_TOKEN_BASE;
     g_rt.in_hook = 1u;
     if (!g_rt.res.preview_dirty || g_rt.res.focused_index != (uint8_t)idx) {
-        int rc = zqr_hook_notify_entry_ex(
+        int rc;
+        g_zqp2_custom_sim = ZQP2_SIM_NONE;
+        rc = zqr_hook_notify_entry_ex(
             &g_rt.res, ZQR_LR_NAV_NOTIFY, idx, ZQR_CLOSE_OK_B
         );
         if (rc == ZQR_HANDLED_SKIP_STOCK) {
@@ -622,12 +701,48 @@ void zqp1_hook_prop_apply(uint32_t prop_id, uint32_t token) {
     g_rt.in_hook = 0u;
 }
 
+/* Hook 5b (0x014BE8EC): native Film Simulation (prop 0x01D6) handler for both
+ * Fn3 (0x00E85E94) and I.Q. -> FILM SIMULATION (0x00E69F1C).
+ * Returns 1 to skip stock 0x014BE8EC (custom token 0x20..0x24 handled safely
+ * in pure RAM with valid stock PROVIA base 0x00 in Bank0), or 0 to pass
+ * stock FilmSim tokens (< 0x20) through to stock 0x014BE8EC. */
+uint32_t zqp1_hook_filmsim_apply(uint32_t token) {
+    if (g_rt.in_hook) return 0u;
+    if (token >= ZQP2_FS_TOK_BASE &&
+        token < ZQP2_FS_TOK_BASE + ZQP2_CUSTOM_SIM_COUNT) {
+        if (!hw_invariants_ok()) return 1u; /* Fail closed: never pass 0x20+ to stock */
+        g_rt.in_hook = 1u;
+        g_zqp2_custom_sim = (uint8_t)(token - ZQP2_FS_TOK_BASE + 1u);
+        (void)hw_set212(ZQP2_PROP_FILMSIM, 0u, 0u, 7u); /* Valid stock PROVIA base */
+        hw_push_filmsim_only();
+        (void)hw_rec_setparam();
+        g_rt.in_hook = 0u;
+        return 1u;
+    }
+    /* Stock FilmSim token (< 0x20): clear custom hardware FilmSim immediately. */
+    if (g_zqp2_custom_sim != ZQP2_SIM_NONE) {
+        g_zqp2_custom_sim = ZQP2_SIM_NONE;
+        if (token == 0u && hw_invariants_ok()) {
+            /* Bank0 already holds 0x00 (PROVIA), so force Live View refresh to drop overlay. */
+            g_rt.in_hook = 1u;
+            hw_push_filmsim_only();
+            (void)hw_rec_setparam();
+            g_rt.in_hook = 0u;
+        }
+    }
+    return 0u;
+}
+
 #ifdef ZQP1_HOST_TEST
 void zqp1_host_reset(const zqp1_host_ops *ops) {
     rt_zero(&g_rt, sizeof(g_rt));
     g_zqp1_ui_open = 0u;
     g_zqp1_overlay_active = 0u;
     g_zqp1_back_pressed = 0u;
+    g_zqp2_custom_sim = ZQP2_SIM_NONE;
+    g_zqp2_fs_iq_open = 0u;
+    g_zqp2_fs_saved_sim = ZQP2_SIM_NONE;
+    g_zqp2_lib_saved_sim = ZQP2_SIM_NONE;
     g_host_ops = *ops;
 }
 uint8_t zqp1_host_get_state(void) {
