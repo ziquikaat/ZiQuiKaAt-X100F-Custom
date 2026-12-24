@@ -2,7 +2,7 @@
 
 Phân tích tĩnh chỉ đọc trên Owner Full `ffboot.bin` (`44.969.984 B`, SHA-256 `bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358`). Tiếp nối trực tiếp sau `docs/P0-A-STATIC-CLOSURE-20261223.md` và `PR #59` (`standalone/x100f_active50_resident_core.c`).
 
-> **Trạng thái**: 100% đường gọi tĩnh đã khép bằng bằng chứng từng lệnh ARM32. **Chưa chạy phần cứng (`0/50`)** — cần đóng P0-C (1 lần quan sát chỉ đọc trên máy thật) trước khi build bản thử nghiệm P1.
+> **Trạng thái**: 100% đường gọi tĩnh đã khép và **P0-C đã PASS trên X100F 2.12 thật** (`docs/P0-C-HARDWARE-RECEIPT-20261223.md`: `E1=0x00114c06`, `E4=18/480`, `ZQP0C.BIN` 512 B sạch, về stock + C1–C7 nguyên vẹn). Đã mở cổng **P1**.
 
 ---
 
@@ -21,24 +21,28 @@ Disassembly thực tế `0x01477D28`, `0x00BEDBB0..0x00BEDC44` và `0x01478AD8..
      - Gọi **`0x014AD934(r4)`** → mở menu tương ứng qua controller `0x01363AE4(1, 0x0D, ...)`.
 
 ### Cách tích hợp Fn3 sạch 100%
-- Hook entry-point chuẩn **`0x00BEDC2C`** (chỉ kích hoạt khi `LR == 0x01477D4C` và `r0 == 2` tức **Fn3**):
-  - Nếu `r0 != 2` hoặc `LR != 0x01477D4C`: chạy nguyên bản stock → **không ảnh hưởng Fn1, Fn2, Fn4..Fn8**.
+- Hook entry-point chuẩn **`0x00BEDC2C`** (chỉ kích hoạt khi `LR == 0x01477D4C` và `r0 == 2` tức **Fn3** — đã chứng minh thực tế trên P0-C rằng `0x014A1A68` polling `0x00BEDC2C(0..6)` liên tục nên khóa `LR` là bắt buộc):
+  - Nếu `r0 != 2` hoặc `LR != 0x01477D4C`: chạy nguyên bản stock → **không ảnh hưởng Fn1, Fn2, Fn4..Fn8 và vòng vẽ icon UI**.
   - Nếu `r0 == 2` và `LR == 0x01477D4C`: gọi `zqr_fn3_open()` (chụp baseline Bank0 + bật cờ `private_session = 1`) và trả về `r0 = 9` (Film Simulation shortcut) mà **không sửa `FUNC3_SET` hay NVRAM**.
   - Mọi guard gốc của Fujifilm (`0x0147515C`) và đường mở menu gốc (`0x014AD934(9)` → `0x01363AE4(1, 0x0D)`) hoạt động tự nhiên như tính năng chính hãng.
   - Khi người dùng mở Film Simulation bằng Q-Menu hoặc Main Menu (`private_session == 0`), toàn bộ menu Film Simulation gốc chạy 100% nguyên bản.
 
 ---
 
-## 2. Phân biệt OK vs BACK trực tiếp tại entry `0x014C9248`
+## 2. Phân biệt OK vs BACK trực tiếp tại entry `0x014C9248` (ĐÃ CHỨNG MINH TRÊN PHẦN CỨNG P0-C)
 
-Disassembly `0x0136653C..0x0136657C` và `0x014C92D4..0x014C92E8`:
+Disassembly `0x0136653C..0x0136657C`, `0x014C92D4..0x014C92E8`, `0x00BB65C0` và `ZQP0C.BIN` thật:
 - Khi đóng menu (command `r0 == 2` trong `0x01366298`), controller gọi **`0x014C9248(r0=2, r1=req, r2=reason, r3=prop)`** với `reason ∈ {0x22, 0x23, 0x24, 0x25}` (`34..37`):
-  - `0x014C92D4`: `cmp r2, #0x22; cmpne r2, #0x24; moveq r0, #1; movne r0, #0` → gọi `0x00C036C0`.
-  - **`r2 ∈ {0x22, 0x24}`** = nhánh xác nhận/commit (**OK**); **`r2 ∈ {0x23, 0x25}`** = nhánh hủy/đóng (**BACK**). *(Cần xác nhận giá trị `r2` thực tế của OK và BACK trên máy thật trong P0-C.)*
+  - `0x014C92D4`: `cmp r2, #0x22; cmpne r2, #0x24; moveq r0, #1; movne r0, #0` → gọi `0x00C036C0` → `0x00BB65C0(r0)`:
+    - `0x00BB65C0(1)` khôi phục bản shadow `0x01124554 → 0x01122E2C` (`0x1728 B`) + gọi `0x00BB639C` đồng bộ ISP.
+    - `0x00BB65C0(0)` chốt bản live `0x01122E2C → 0x01124554` (`0x1728 B`).
+  - **ĐÃ CHỨNG MINH TRÊN MÁY THẬT (`ZQP0C.BIN` slot 2 = `r2=0x25` khi nhấn OK)**:
+    - **`r2 ∈ {0x23, 0x25}`** = nhánh xác nhận/commit (**OK**).
+    - **`r2 ∈ {0x22, 0x24}`** = nhánh hủy/khôi phục (**BACK**).
 - Nhờ hook entry `0x014C9248` (`push {r3, r4, fp, lr}`, trả `void`):
   - `LR == 0x013664FC` (OPEN): bỏ qua ghi stock notify, để `0x0136651C (BL 0x01366F10)` mở UI bình thường.
   - `LR == 0x013661F0` (NAV): áp dụng temporary preview Bank0/ISP cho `index` (`0..49`), bỏ qua ghi stock, rồi trả về `0x013661F0` để `0x00B51998` cập nhật ngay màn hình LCD/EVF!
-  - `LR == 0x01366568` (CLOSE): nếu `r2` là OK → commit màu đang preview (không chạm C1–C7/NVRAM); nếu `r2` là BACK → khôi phục từng byte `baseline` + làm mới Live View; rồi trả về `0x01366568` để `0x01366574` xóa `active = 0` bình thường!
+  - `LR == 0x01366568` (CLOSE): nếu `r2 ∈ {0x23, 0x25}` (OK) → chốt màu đang preview (và cập nhật shadow `0x00C036C0(0)` để đồng bộ phiên kế tiếp, **0 ghi C1–C7/NVRAM**); nếu `r2 ∈ {0x22, 0x24}` (BACK) → khôi phục từng byte `baseline` + làm mới Live View; rồi trả về `0x01366568` để `0x01366574` xóa `active = 0` bình thường!
 
 ---
 

@@ -25,10 +25,19 @@
 #define ZQR_REQ_FILM_MENU      UINT32_C(0x0D)
 #define ZQR_PROP_FILM_SIM      UINT32_C(0x1D6)
 #define ZQR_LR_LOOKUP_DESC     UINT32_C(0x01366430)
+#define ZQR_LR_OPEN_NOTIFY     UINT32_C(0x013664FC)
 #define ZQR_LR_AVAILABILITY    UINT32_C(0x01366A9C)
 #define ZQR_LR_CURRENT_TOKEN   UINT32_C(0x01366BA8)
 #define ZQR_LR_NAV_NOTIFY      UINT32_C(0x013661F0)
 #define ZQR_LR_CLOSE_NOTIFY    UINT32_C(0x01366568)
+
+/* Hardware-proven P0-C close reasons at 0x014C9248(r0=2, r2=reason):
+ * 0x22/0x24 -> stock 0x00C036C0(1) -> 0x00BB65C0(1) rollback (BACK/Cancel).
+ * 0x23/0x25 -> stock 0x00C036C0(0) -> 0x00BB65C0(0) commit (OK/Confirm). */
+#define ZQR_CLOSE_BACK_A       UINT32_C(0x22)
+#define ZQR_CLOSE_OK_A         UINT32_C(0x23)
+#define ZQR_CLOSE_BACK_B       UINT32_C(0x24)
+#define ZQR_CLOSE_OK_B         UINT32_C(0x25)
 
 enum zqr_state {
     ZQR_FRESH   = 0,
@@ -132,8 +141,16 @@ int zqr_hook_current_token(
 );
 
 /* Clean Function-Entry Hook 4: 0x014C9248 notify callee entry.
- * Handles LR=0x013661F0 (navigation preview) and LR=0x01366568 (close: OK commit
- * or BACK exact baseline restore). All other callers pass through untouched. */
+ * Handles LR=0x013664FC (open skip), LR=0x013661F0 (navigation preview), and
+ * LR=0x01366568 (close: OK commit on 0x23/0x25 or pending_ok, BACK exact
+ * baseline restore on 0x22/0x24). All other callers pass through untouched. */
+int zqr_hook_notify_entry_ex(
+    zqr_resident *r,
+    uint32_t lr,
+    uint32_t native_index,
+    uint32_t close_reason
+);
+
 int zqr_hook_notify_entry(
     zqr_resident *r,
     uint32_t lr,

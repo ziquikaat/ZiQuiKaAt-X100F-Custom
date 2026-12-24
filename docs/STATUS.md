@@ -1100,3 +1100,34 @@ evidence/film-policy-20261218-resume/result.json.
 - FJ-022: compact recipe record reads now stage and validate locally, publishing to the caller only after fingerprint and final lease checks; non-OK leaves a valid output buffer unchanged. Host tests only; hardware NOT_RUN, deployment BLOCKED.
 
 FJ-024: compact open no longer retains a second 1300 B catalog on stack (slot-1 summary validation + chosen-slot rescan with exact identity match). Host differential/regression and ET_REL compile-only evidence in bridge job FJ-024; hardware NOT_RUN, deployment BLOCKED.
+
+## 2026-12-23 / 2026-12-24: P0-C hardware receipt & P1 Active-50 native SD-Boot bring-up (PR #62)
+
+- **P0-C hardware probe (PASS on real X100F fw 2.12, SD Boot)**:
+  - Verified live runtime invariants on Owner Full (`bfbdda4c...4358`): `TTBR0 = 0x00108000`, `L1[0x00108004] = 0x00114C06` (RW+X+Cacheable), `L2_COUNT = 18 / 480`, `DACR = 0x55555555`, close reasons `OK = 0x25/0x23`, `BACK = 0x22/0x24`, SD file write `0x014D5D18` verified (`ZQP0C.BIN`). See [docs/P0-C-HARDWARE-RECEIPT-20261223.md](P0-C-HARDWARE-RECEIPT-20261223.md).
+- **P1 Active-50 Native Recipe Library (`lead/p1-active50-native-integration`, PR #62)**:
+  - Placed inside L2-excluded `[0x00100000, 0x00108000)` with preload gap `0x00103000..0x00103200` bit-identical; `0` NVRAM writes, `0` C1–C7 writes, `0` NOR Flash writes, `0` VFP/NEON instructions.
+  - **Hardware milestones PASS on real X100F fw 2.12 (P1-v13, `ffboot_p1_active50_v13.bin`, SHA-256 `821ad913b73e1e49d5ce35b6aa7a17e116ad9d762e8db450bd7e75e60fb2fc0b`)**:
+    - SD Boot & safe stock rollback (remove battery/SD): **PASS**.
+    - Fn3 opens 50-recipe native list (`01 Sakura Pink Pastel`..`50 Velvet Mauve Portrait`) with crisp UTF-16LE names (`0x0475..0x04A6 <= 0xAF3`, gated on `g_zqp1_ui_open`) and per-recipe ASCII `style_vi` descriptions (`0x04A7..0x04D8`): **PASS**.
+    - Real-time Live View preview changing color per recipe (11 BFS-audited pure RAM ISP pushers `0x00C15538..0x00C1599C` + `0x00BF2E44`/`0x00BF2ED8` + `0x01462440`): **PASS**.
+    - **OK commit persists across Live View exit AND real JPEG capture matches exact preset color/parameters** (fixed in v12 via two 7-instruction zero-stack leaf guards on Bank0↔EEPROM bottlenecks `0x00BB650C` and `0x00BB639C`, guaranteeing `0` EEPROM reload wipes and `0` NVRAM writes): **PASS**.
+    - **DISP/BACK exact baseline restore** (both first-session rollback to stock and post-OK rollback to previously committed recipe, fixed in v13 via Hook 11 `tramp_back_key` at `0x013F78F4` overriding stock `0x013F79F8` FilmSim `0x25` special-case): **PASS**.
+    - Stock Q-menu / I.Q. menu unaffected: **PASS**.
+  - **Historical failures logged honestly**:
+    - P1-v7: Live View PASS, JPEG lost color on OK close (`0x014BBC30` NVRAM reload).
+    - P1-v8: Global Hook 9 at `0x00B51098` froze buttons/power at boot (FAIL; reverted).
+    - P1-v9: Hook 9 at `0x013657EC` froze UI on OK (FAIL; reverted).
+    - P1-v10/v11: OK close smooth, but menu exit `0x01478D80`/other callers still triggered `0x00BB650C` EEPROM reload (fixed in v12).
+    - P1-v12: OK + Live View + JPEG PASS, only DISP/BACK kept scrolled preset because `0x013F79F8` sends `0x25` for `0x1D6` (fixed in v13).
+  - **Clean diagnostic-free P1 candidate (`ffboot.bin`, SHA-256 `449d5a6553cbc0b7476e8b910320525558381249a92562b78970275e4a4e7b4d`)**:
+    - Stripped all temporary `ZQP1DBG.BIN` logging & SD write (`0x014D5D18`) code while keeping all 11 hooks and runtime behavior identical to hardware-PASS P1-v13. Saved `1,972 B` (`29,608 / 32,256 B`, Region B `2,556 B` free).
+    - Host ASan/UBSan `-Werror` suites PASS; ELF audit `0` VFP/NEON, `0` `ZQP1DBG` / `0x014D5D18` / NVRAM-reload literals, preload gap bit-identical.
+  - **Remaining `AGENTS.md` acceptance before production**: run real-hardware verification on clean `ffboot.bin` (stock photo/RAW/JPEG/video/AF, 50× battery swaps, 24h without main battery, exact WB readback, interrupted-save recovery, safe stock boot). See [docs/P1-ACTIVE50-CANDIDATE-20261223.md](P1-ACTIVE50-CANDIDATE-20261223.md).
+- **Next roadmap steps (requested by owner)**:
+  1. Merge PR #62 after owner approval & long-term acceptance receipt.
+  2. Add dedicated `RECIPE LIBRARY` row inside stock `I.Q.` menu (returning Fn3 to 100% stock).
+  3. P2 color-pipeline research: reverse-engineer X100F 2.12 Film Simulation 3D LUT / color matrix tables (Classic Negative / ETERNA / Nostalgic Neg. / REALA ACE — strictly distinguishing approximations from genuine LUTs).
+
+
+
