@@ -1120,10 +1120,14 @@ FJ-024: compact open no longer retains a second 1300 B catalog on stack (slot-1 
     - P1-v9: Hook 9 at `0x013657EC` froze UI on OK (FAIL; reverted).
     - P1-v10/v11: OK close smooth, but menu exit `0x01478D80`/other callers still triggered `0x00BB650C` EEPROM reload (fixed in v12).
     - P1-v12: OK + Live View + JPEG PASS, only DISP/BACK kept scrolled preset because `0x013F79F8` sends `0x25` for `0x1D6` (fixed in v13).
-  - **Remaining `AGENTS.md` acceptance before production**: remove temporary `ZQP1DBG.BIN` dump; run real-hardware photo/RAW/JPEG/video/AF verification, 50× battery swaps, 24h without main battery, exact WB readback, and interrupted-save recovery. See [docs/P1-ACTIVE50-CANDIDATE-20261223.md](P1-ACTIVE50-CANDIDATE-20261223.md).
+  - **Clean diagnostic-free P1 candidate (`ffboot.bin`, SHA-256 `449d5a6553cbc0b7476e8b910320525558381249a92562b78970275e4a4e7b4d`)**:
+    - Stripped all temporary `ZQP1DBG.BIN` logging & SD write (`0x014D5D18`) code while keeping all 11 hooks and runtime behavior identical to hardware-PASS P1-v13. Saved `1,972 B` (`29,608 / 32,256 B`, Region B `2,556 B` free).
+    - Host ASan/UBSan `-Werror` suites PASS; ELF audit `0` VFP/NEON, `0` `ZQP1DBG` / `0x014D5D18` / NVRAM-reload literals, preload gap bit-identical.
+  - **Remaining `AGENTS.md` acceptance before production**: run real-hardware verification on clean `ffboot.bin` (stock photo/RAW/JPEG/video/AF, 50× battery swaps, 24h without main battery, exact WB readback, interrupted-save recovery, safe stock boot). See [docs/P1-ACTIVE50-CANDIDATE-20261223.md](P1-ACTIVE50-CANDIDATE-20261223.md).
 - **Next roadmap steps (requested by owner)**:
-  1. Remove temporary `ZQP1DBG.BIN` dump & finalize PR #62 (pending owner merge approval).
+  1. Merge PR #62 after owner approval & long-term acceptance receipt.
   2. Add dedicated `RECIPE LIBRARY` row inside stock `I.Q.` menu (returning Fn3 to 100% stock).
   3. P2 color-pipeline research: reverse-engineer X100F 2.12 Film Simulation 3D LUT / color matrix tables (Classic Negative / ETERNA / Nostalgic Neg. / REALA ACE — strictly distinguishing approximations from genuine LUTs).
+
 
 

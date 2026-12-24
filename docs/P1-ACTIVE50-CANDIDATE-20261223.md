@@ -197,4 +197,8 @@ Toàn bộ mã nguồn sạch (C99 freestanding + ARM32 thuần, `0` libc, `0` h
     - Bấm **DISP/BACK** (cả lần đầu về stock lẫn lần sau về recipe đã OK trước đó) khôi phục chính xác màu trước đó: **PASS**.
     - Menu Q-menu / I.Q. stock không bị ảnh hưởng: **PASS**.
     - **Chưa đánh dấu production theo `AGENTS.md`**: còn cần gỡ `ZQP1DBG.BIN` tạm và chạy nghiệm thu dài hạn trên máy thật (50× thay pin, 24h tháo pin chính, readback WB đầy đủ, interrupted save recovery).
+- **Bản sạch P1 không log (`ffboot.bin`, SHA-256 `449d5a6553cbc0b7476e8b910320525558381249a92562b78970275e4a4e7b4d`)**:
+  1. Gỡ bỏ hoàn toàn mã chẩn đoán tạm `ZQP1DBG.BIN` (`zqp1_dbg_log`, `dbg_push`, `hw_dump_dbg`, `hw_snap_lv`, `hw_snap_bank0`, địa chỉ ghi SD `0x014D5D18`), giữ nguyên 100% 11 hook và hành vi runtime đã PASS trên P1-v13.
+  2. **Kiểm chứng build & host**: `LINK_OK` (`29.608 / 32.256 B`, tiết kiệm `1.972 B`, Region A dư `92 B`, Region B dư `2.556 B`), 2 suite ASan/UBSan `-Werror` PASS, ELF audit `0` VFP/NEON, `0` chuỗi `ZQP1DBG`, `0` literal `0x014D5D18` (SD write) & `0` literal NVRAM/reload, preload gap `0x00103000..0x00103200` nguyên vẹn. **Hardware acceptance trên bản sạch này: NOT RUN (chờ test thực tế & nghiệm thu dài hạn theo `AGENTS.md`).**
+
 
