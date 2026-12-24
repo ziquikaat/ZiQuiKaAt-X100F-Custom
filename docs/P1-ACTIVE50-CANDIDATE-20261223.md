@@ -165,6 +165,12 @@ Toàn bộ mã nguồn sạch (C99 freestanding + ARM32 thuần, `0` libc, `0` h
   1. **Trả `0x00B51098` về 100% stock nguyên bản** (0 đụng chuỗi khởi động giống hệt V7).
   2. **Chuyển Hook 9 sang đúng điểm đóng menu `0x013657EC`** (chỉ chạy ngay sau `CLOSE_NOTIFY` tại `0x0136656C`, **không bao giờ chạy lúc boot**), khóa chặt theo `r0 == 0x0D` (`ZQR_REQ_FILM_MENU`) **và** `g_zqp1_overlay_active != 0`. Cho `0x013657EC` lưu con trỏ xong rồi đóng dấu lại đúng 13 byte màu vào Bank0 slot 7 + 11 hàm đẩy ISP thuần RAM.
   3. **Kiểm chứng build & host**: `LINK_OK` (`31.740 / 32.256 B`, Region A dư `92 B`, Region B dư `424 B`), 2 suite ASan/UBSan `-Werror` PASS, ELF audit `0` VFP/NEON, `0` literal NVRAM/reload, `0x00B51098` nguyên bản 100%, preload gap nguyên vẹn.
+  - **Kết quả phần cứng P1-v9**: boot thành công, Fn3 mở list + Live View hoạt động, `ZQP1DBG_v9.BIN` (`ZQP1D9`, SHA-256 `a86eb2fe...1f22f0d`) chứng minh **`bank0_snap[0..3]` đều giữ nguyên `0x01010001` (Astia + Daylight) kể cả tại `CLOSE_NOTIFY`** — nhưng ngay sau `CLOSE_NOTIFY` thì Hook 9 tại `0x013657EC` (kèm gọi IPC `hw_rec_setparam()` khi đang đóng menu) làm treo UI. Kiểm tra disassembly `0x01365878` (`cmp r0, #3; popne {fp, pc}`) xác nhận `0x013657EC` với `r0 == 0x0D` **không bao giờ gọi `0x00B51098`**, nên Hook 9 hoàn toàn thừa.
+- **Bản ứng viên P1-v10 (`ffboot_p1_active50_v10.bin`, SHA-256 `030b26b1dab4f2019514ce3389866f5c5d023ec6c256917f872ae8837b737149`)**:
+  1. **Gỡ bỏ hoàn toàn Hook 9** — quay về đúng **8 hook ổn định tuyệt đối của V7** (cả `0x00B51098` lẫn `0x013657EC` nguyên bản stock 100%).
+  2. **Giữ duy nhất bước đóng dấu lại thuần RAM** (`restamp_active_intent_locked`: `hw_set212` + 11 hàm đẩy ISP + WB shift, **0 gọi IPC `hw_rec_setparam()` lúc đóng menu**) ngay trong `CLOSE_NOTIFY` (OK) — bước đã được `ZQP1DBG_v9.BIN` chứng minh giữ nguyên `bank0_snap[3] = 0x01010001`.
+  3. **Kiểm chứng build & host**: `LINK_OK` (`31.316 / 32.256 B`, Region A dư `92 B`, Region B dư `848 B`), 2 suite ASan/UBSan `-Werror` PASS, ELF audit `0` VFP/NEON, `0` literal NVRAM/reload, preload gap + `0x00B51098` + `0x013657EC` nguyên bản 100%.
+
 
 
 

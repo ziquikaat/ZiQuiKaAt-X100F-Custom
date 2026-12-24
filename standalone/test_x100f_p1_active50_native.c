@@ -100,7 +100,7 @@ static uint32_t sim_set212(uint32_t prop, uint32_t val, uint32_t bank, uint32_t 
 }
 
 static void sim_isp_refresh(void) {
-    if (g_cam.lv_stage != 0u) abort();
+    if (g_cam.lv_stage != 0u && g_cam.lv_stage != 3u) abort();
     g_cam.lv_stage = 1u;
     g_cam.isp_refreshes++;
 }
@@ -247,19 +247,18 @@ int main(void) {
     /* Late-arriving Hook 8 event after close MUST NOT modify committed #50 state */
     zqp1_hook_prop_apply(ZQR_PROP_FILM_SIM, ZQR_TOKEN_BASE + 0u);
     CHECK(memcmp(g_cam.bank0[7], ok50_slot7, sizeof(ok50_slot7)) == 0);
-    /* Simulate stock 0x013657EC / shutter NVRAM reload on unrelated prop 0x3C5:
-     * Bank0 gets reloaded from NVRAM (orig_slot7), and Hook 9 MUST immediately re-stamp #50! */
+    /* Reopen #50, simulate 0x014BBC30 wiping Bank0 right before OK CLOSE_NOTIFY:
+     * CLOSE_NOTIFY MUST re-stamp #50 in pure RAM (no IPC rec_setparam during close). */
+    CHECK(zqp1_hook_fn3_launch() == 1u);
+    g_cam.focused_index = 49u;
+    CHECK(zqp1_hook_notify(ZQR_LR_NAV_NOTIFY, 4u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
     memcpy(g_cam.bank0[7], orig_slot7, sizeof(orig_slot7));
-    zqp1_hook_after_nvram_set(0x3C5u);
+    CHECK(zqp1_hook_notify(ZQR_LR_CLOSE_NOTIFY, 2u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
     CHECK(g_cam.bank0[7][0x1D6] == 13u);
     CHECK(g_cam.bank0[7][0x1E2] == 2u);
     CHECK(g_cam.bank0[7][0x1AE] == 8u);
     CHECK(g_cam.bank0[7][0x1F3 + 4] == 4u);
     CHECK(g_cam.bank0[7][0x200 + 4] == 6u);
-    CHECK(g_cam.rec_setparams == g_cam.isp_refreshes && g_cam.lv_stage == 0u);
-    /* Manual stock Q-menu change (0x1D6 while UI closed) MUST yield overlay to stock */
-    zqp1_hook_after_nvram_set(0x1D6u);
-    CHECK(g_zqp1_overlay_active == 0u);
     verify_protected_untouched();
 
     /* 6. Hardware invariant violation fails closed permanently and restores stock passthrough */

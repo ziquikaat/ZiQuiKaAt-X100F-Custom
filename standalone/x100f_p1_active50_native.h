@@ -28,7 +28,6 @@ extern const uint8_t g_zqp1_pack_bytes[ZQP1_PACK_SIZE];
 extern const uint32_t g_zqp1_menu_desc[10];
 extern const uint16_t *const g_zqp1_utf16_ptrs[ZQP1_RECIPE_COUNT * 2u];
 extern volatile uint8_t g_zqp1_ui_open;
-extern volatile uint8_t g_zqp1_overlay_active;
 
 /* C hook entry points invoked by standalone/x100f_p1_trampolines.S */
 uint32_t zqp1_hook_fn3_slot(void);
@@ -50,7 +49,6 @@ uint32_t zqp1_hook_notify(
     uint32_t prop_id
 );
 void zqp1_hook_prop_apply(uint32_t prop_id, uint32_t token);
-void zqp1_hook_after_nvram_set(uint32_t prop_id);
 
 #ifdef ZQP1_HOST_TEST
 /* Host/emulator hardware abstraction hooks for deterministic host testing. */

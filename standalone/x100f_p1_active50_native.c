@@ -120,7 +120,6 @@ typedef struct {
 
 static zqp1_runtime g_rt;
 volatile uint8_t g_zqp1_ui_open = 0u;
-volatile uint8_t g_zqp1_overlay_active = 0u;
 
 static void dbg_push(uint32_t tag, uint32_t lr, uint32_t a0, uint32_t a1) {
     uint32_t slot = g_rt.dbg.ring_total % ZQP1_DBG_RING_CAP;
@@ -233,8 +232,8 @@ static uint32_t hw_snap_bank0(void) {
     return (raw << 24) | (wb << 16) | fs;
 }
 static void hw_dump_dbg(void) {
-    static const uint8_t k_magic[8] = {'Z','Q','P','1','D','9',0,0};
-    static const uint8_t k_end[8]   = {'E','N','D','_','D','9',0,0};
+    static const uint8_t k_magic[8] = {'Z','Q','P','1','D','A',0,0};
+    static const uint8_t k_end[8]   = {'E','N','D','_','D','A',0,0};
     static const uint8_t k_path[15] = {
         'A',':','\\','Z','Q','P','1','D','B','G','.','B','I','N',0
     };
@@ -635,19 +634,6 @@ uint32_t zqp1_hook_current_token(
     return (rc == ZQR_HANDLED_SKIP_STOCK) ? out_tok : ZQP1_PASSTHROUGH_U32;
 }
 
-static int is_recipe_color_prop(uint32_t p) {
-    if (p == 0x1D6u || p == 0x1D7u || p == 0x1D8u ||
-        p == 0x1AEu || p == 0x1AFu || p == 0x1E2u ||
-        p == 0x02Au || p == 0x1EFu || p == 0x1F0u ||
-        p == 0x1EDu || p == 0x1EEu || p == 0x1B0u) {
-        return 1;
-    }
-    if ((p >= 0x1F3u && p <= 0x1FBu) || (p >= 0x200u && p <= 0x208u)) {
-        return 1;
-    }
-    return 0;
-}
-
 static __attribute__((noinline)) void restamp_active_intent_locked(void) {
     const zqx100f_intent *it = &g_rt.res.last_intent;
     uint32_t i;
@@ -663,12 +649,10 @@ static __attribute__((noinline)) void restamp_active_intent_locked(void) {
         if (it->value[i].property == prop_r) sr = it->value[i].internal;
         else if (it->value[i].property == prop_b) sb = it->value[i].internal;
     }
+    /* Pure RAM ISP shadow sync only (zero IPC during menu teardown). */
     hw_isp_refresh();
     hw_wb_shift_r(sr);
     hw_wb_shift_b(sb);
-    if (hw_get_task_id() == 1u) {
-        (void)hw_rec_setparam();
-    }
 }
 
 /* Hook 6 (0x014C9248): returns 1 to skip stock notify, or 0 for stock passthrough. */
@@ -699,12 +683,8 @@ uint32_t zqp1_hook_notify(
         g_rt.dbg.last_idx = idx;
         g_rt.dbg.last_apply_rc = (uint32_t)rc;
         dbg_push(64u, lr, idx, (uint32_t)rc);
-        if (rc == ZQR_HANDLED_SKIP_STOCK) {
-            g_rt.nav_count++;
-            g_zqp1_overlay_active = 1u;
-        } else {
-            g_rt.err_count++;
-        }
+        if (rc == ZQR_HANDLED_SKIP_STOCK) g_rt.nav_count++;
+        else g_rt.err_count++;
         g_rt.in_hook = 0u;
         /* Never forward private 0x100..0x131 tokens to stock 0x014C9248. */
         return 1u;
@@ -717,16 +697,13 @@ uint32_t zqp1_hook_notify(
         if (rc == ZQR_HANDLED_SKIP_STOCK) {
             if (reason == ZQR_CLOSE_OK_A || reason == ZQR_CLOSE_OK_B) {
                 g_rt.ok_count++;
-                g_zqp1_overlay_active = 1u;
-                /* Re-stamp committed recipe in case stock reloaded Bank0 on OK. */
+                /* Re-stamp committed recipe in pure RAM after 0x014BBC30 Bank0 reload. */
                 restamp_active_intent_locked();
             } else {
                 g_rt.back_count++;
-                g_zqp1_overlay_active = g_rt.res.has_committed;
             }
         } else {
             g_rt.err_count++;
-            g_zqp1_overlay_active = 0u;
             if (g_rt.res.state == ZQR_OPEN) g_rt.res.state = ZQR_READY;
         }
         if (!g_rt.dbg_dumped) {
@@ -766,30 +743,9 @@ void zqp1_hook_prop_apply(uint32_t prop_id, uint32_t token) {
         );
         g_rt.dbg.last_idx = idx;
         g_rt.dbg.last_apply_rc = (uint32_t)rc;
-        if (rc == ZQR_HANDLED_SKIP_STOCK) {
-            g_rt.nav_count++;
-            g_zqp1_overlay_active = 1u;
-        } else {
-            g_rt.err_count++;
-        }
+        if (rc == ZQR_HANDLED_SKIP_STOCK) g_rt.nav_count++;
+        else g_rt.err_count++;
     }
-    g_rt.in_hook = 0u;
-}
-
-/* Hook 9 (0x00B51098 post-return): stock 0x00BE2490 reloads Bank0 from NVRAM on
- * every unrelated property save (menu cursor 0x3C5, OK close, shutter, etc.).
- * After stock finishes saving cleanly to NVRAM (0 recipe pollution in NVRAM),
- * re-stamp ONLY our active recipe's color bytes into Bank0 slot 7 + ISP shadow. */
-void zqp1_hook_after_nvram_set(uint32_t prop_id) {
-    if (!g_rt.initialized || g_rt.in_hook || !g_zqp1_overlay_active || !hw_invariants_ok()) {
-        return;
-    }
-    if (!g_zqp1_ui_open && is_recipe_color_prop(prop_id)) {
-        g_zqp1_overlay_active = 0u;
-        return;
-    }
-    g_rt.in_hook = 1u;
-    restamp_active_intent_locked();
     g_rt.in_hook = 0u;
 }
 
@@ -797,7 +753,6 @@ void zqp1_hook_after_nvram_set(uint32_t prop_id) {
 void zqp1_host_reset(const zqp1_host_ops *ops) {
     rt_zero(&g_rt, sizeof(g_rt));
     g_zqp1_ui_open = 0u;
-    g_zqp1_overlay_active = 0u;
     g_host_ops = *ops;
 }
 uint8_t zqp1_host_get_state(void) {
