@@ -233,8 +233,8 @@ static uint32_t hw_snap_bank0(void) {
     return (raw << 24) | (wb << 16) | fs;
 }
 static void hw_dump_dbg(void) {
-    static const uint8_t k_magic[8] = {'Z','Q','P','1','D','B',0,0};
-    static const uint8_t k_end[8]   = {'E','N','D','_','D','B',0,0};
+    static const uint8_t k_magic[8] = {'Z','Q','P','1','D','C',0,0};
+    static const uint8_t k_end[8]   = {'E','N','D','_','D','C',0,0};
     static const uint8_t k_path[15] = {
         'A',':','\\','Z','Q','P','1','D','B','G','.','B','I','N',0
     };
@@ -684,8 +684,12 @@ uint32_t zqp1_hook_notify(
         g_rt.dbg.last_idx = idx;
         g_rt.dbg.last_apply_rc = (uint32_t)rc;
         dbg_push(64u, lr, idx, (uint32_t)rc);
-        if (rc == ZQR_HANDLED_SKIP_STOCK) g_rt.nav_count++;
-        else g_rt.err_count++;
+        if (rc == ZQR_HANDLED_SKIP_STOCK) {
+            g_rt.nav_count++;
+            g_zqp1_overlay_active = 1u;
+        } else {
+            g_rt.err_count++;
+        }
         g_rt.in_hook = 0u;
         /* Never forward private 0x100..0x131 tokens to stock 0x014C9248. */
         return 1u;

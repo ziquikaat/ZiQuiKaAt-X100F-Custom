@@ -174,6 +174,14 @@ Toàn bộ mã nguồn sạch (C99 freestanding + ARM32 thuần, `0` libc, `0` h
 - **Bản ứng viên P1-v11 (`ffboot_p1_active50_v11.bin`, SHA-256 `2fbba36ec735f066cd8b8525b342a359190cbb8dd517f5f5209a816d20450fbc`)**:
   1. **Chốt chặn lá 6 lệnh (`tramp_skip_c1b6c0` tại `0x00C1B6C0`, 0 stack, 0 IPC)**: khi đang có recipe đã bấm OK (`g_zqp1_overlay_active != 0`), trả về `bx lr` bỏ qua duy nhất lệnh lưu `0x2DE` gây reload EEPROM bên trong `0x00C161D8`. Nhờ vậy cả `0x01478D80` (thoát menu về Live View) lẫn `0x014625E0..0x01463144` (chụp JPEG) đều chạy đủ `0x00C161D8` trên Bank0 **giữ nguyên 13 thông số recipe** mà không bao giờ tải lại EEPROM! Khi chưa chọn recipe (`g_zqp1_overlay_active == 0`, gồm cả lúc boot) đi thẳng `0x00C1B6C4` stock 100%.
   2. **Kiểm chứng build & host**: `LINK_OK` (`31.400 / 32.256 B`, Region A dư `92 B`, Region B dư `764 B`), 2 suite ASan/UBSan `-Werror` PASS, ELF audit `0` VFP/NEON, `0` literal NVRAM/reload, preload gap + `0x00B51098` + `0x013657EC` nguyên bản 100%.
+  - **Kết quả phần cứng P1-v11**: boot & đóng menu mượt, nhưng thoát về Live View vẫn bị mất màu — chứng tỏ còn caller khác ngoài `0x00C1B6C0` gọi `0x00B51098` / `0x00B51060` → `0x00BB650C` tải lại Bank0 từ EEPROM.
+- **Bản ứng viên P1-v12 (`ffboot_p1_active50_v12.bin`, SHA-256 `e614bf048df251d7506876ef6f2aa47e75a6d3bc0ebe01ac95acf5f989ca2ba4`)**:
+  1. **Chốt chặn lá 7 lệnh ngay tại 2 cổ chai duy nhất của Bank0↔EEPROM trong toàn bộ 44 MB firmware** (`tramp_guard_bb650c` tại `0x00BB650C` đọc EEPROM → Bank0 và `tramp_guard_bb639c` tại `0x00BB639C` ghi Bank0 → EEPROM; 0 stack, 0 IPC):
+     - Lúc boot & khi chưa bật recipe (`g_zqp1_overlay_active == 0`): đi thẳng `0x00BB6510`/`0x00BB63A0` stock 100%.
+     - Khi đang áp recipe (`g_zqp1_overlay_active == 1`): cả 2 trả ngay `r0 = 0` (`bx lr`), khóa cứng **0 tải lại EEPROM đè Bank0** (từ mọi caller `0x00B51098`/`0x00B51060` trong toàn bộ firmware) **và 0 ghi recipe xuống EEPROM**.
+     - Mọi tùy chỉnh Q-menu/I.Q. stock (ISO/WB/FilmSim/AF...) vẫn ghi vào Bank0 RAM (`0x00BB6FFC`) hoạt động bình thường; tháo pin/SD vẫn về stock nguyên vẹn 100%.
+  2. **Kiểm chứng build & host**: `LINK_OK` (`31.456 / 32.256 B`, Region A dư `92 B`, Region B dư `708 B`), 2 suite ASan/UBSan `-Werror` PASS, ELF audit `0` VFP/NEON, `0` literal NVRAM/reload, preload gap + `0x00B51098` + `0x013657EC` + `0x00C1B6C0` nguyên bản 100%.
+
 
 
 

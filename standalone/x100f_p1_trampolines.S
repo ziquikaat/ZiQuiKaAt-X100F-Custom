@@ -24,7 +24,8 @@
     .global tramp_notify
     .global tramp_get_string
     .global tramp_prop_apply
-    .global tramp_skip_c1b6c0
+    .global tramp_guard_bb650c
+    .global tramp_guard_bb639c
 
     .extern zqp1_hook_fn3_slot
     .extern zqp1_hook_fn3_launch
@@ -37,7 +38,7 @@
     .extern g_zqp1_overlay_active
     .extern g_zqp1_utf16_ptrs
 
-/* 44-byte header / entry directory at start of Region B (0x00103200) */
+/* 48-byte header / entry directory at start of Region B (0x00103200) */
 zqp1_header:
     .ascii "ZQP1A50\0"          /* +0x00 magic */
     .word tramp_fn_slot         /* +0x08 Hook 1: 0x00BEDC2C */
@@ -48,7 +49,8 @@ zqp1_header:
     .word tramp_notify          /* +0x1C Hook 6: 0x014C9248 */
     .word tramp_get_string      /* +0x20 Hook 7: 0x025D5F94 */
     .word tramp_prop_apply      /* +0x24 Hook 8: 0x014BE8EC */
-    .word tramp_skip_c1b6c0     /* +0x28 Hook 9: 0x00C1B6C0 (leaf) */
+    .word tramp_guard_bb650c    /* +0x28 Hook 9: 0x00BB650C (leaf) */
+    .word tramp_guard_bb639c    /* +0x2C Hook 10: 0x00BB639C (leaf) */
 
 /* --------------------------------------------------------------------------
  * Hook 1: 0x00BEDC2C (Fn slot map; displaced: 0xE92D4800 push {fp, lr})
@@ -255,20 +257,32 @@ tramp_prop_apply:
     ldr     pc, .Lret_14be8f0
 
 /* --------------------------------------------------------------------------
- * Hook 9: 0x00C1B6C0 (Leaf guard inside 0x00C161D8 -> 0x00C0B718; displaced: push {fp, lr})
- * When a recipe overlay is active (g_zqp1_overlay_active != 0), skips the
- * 0x2DE NVRAM save (which calls 0x00BB650C EEPROM reload and wipes all 13
- * RAM-only recipe bytes on menu exit 0x01478D80 and shutter 0x014625E0).
- * Pure 6-instruction leaf (0 stack, 0 IPC, 0 boot impact when overlay == 0).
+ * Hook 9:  0x00BB650C (Bank0 EEPROM reload; displaced: 0xE92D4810 push {r4,fp,lr})
+ * Hook 10: 0x00BB639C (Bank0 EEPROM flush;  displaced: 0xE92D4810 push {r4,fp,lr})
+ * While a recipe is active (g_zqp1_overlay_active != 0), BOTH return 0 (OK)
+ * immediately as 7-instruction zero-stack leaves:
+ *   - 0x00BB650C never overwrites Bank0 RAM (0x01122E3C) from EEPROM!
+ *   - 0x00BB639C never flushes RAM-only recipes to EEPROM (0 NVRAM writes)!
+ * At boot & when no recipe is active (g_zqp1_overlay_active == 0): 100% stock.
  * -------------------------------------------------------------------------- */
-tramp_skip_c1b6c0:
+tramp_guard_bb650c:
     ldr     ip, .Lconst_overlay_active
     ldrb    ip, [ip]
     cmp     ip, #0
-    bne     .Lc1b6c0_skip
-    push    {fp, lr}
-    ldr     pc, .Lret_c1b6c4
-.Lc1b6c0_skip:
+    bne     .Lguard_ret0
+    push    {r4, fp, lr}
+    ldr     pc, .Lret_bb6510
+
+tramp_guard_bb639c:
+    ldr     ip, .Lconst_overlay_active
+    ldrb    ip, [ip]
+    cmp     ip, #0
+    bne     .Lguard_ret0
+    push    {r4, fp, lr}
+    ldr     pc, .Lret_bb63a0
+
+.Lguard_ret0:
+    mov     r0, #0
     bx      lr
 
 /* Literal pool (strictly read-only constants & verified stock return targets) */
@@ -292,7 +306,8 @@ tramp_skip_c1b6c0:
 .Lret_14c924c:          .word 0x014C924C
 .Lret_25d5f9c:          .word 0x025D5F9C
 .Lret_14be8f0:          .word 0x014BE8F0
-.Lret_c1b6c4:           .word 0x00C1B6C4
+.Lret_bb6510:           .word 0x00BB6510
+.Lret_bb63a0:           .word 0x00BB63A0
 
 /* Freestanding ARM EABI struct-copy / zero helpers (48 bytes total, zero libc) */
     .section .text.zqp1_aeabi, "ax", %progbits
