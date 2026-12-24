@@ -1100,3 +1100,24 @@ evidence/film-policy-20261218-resume/result.json.
 - FJ-022: compact recipe record reads now stage and validate locally, publishing to the caller only after fingerprint and final lease checks; non-OK leaves a valid output buffer unchanged. Host tests only; hardware NOT_RUN, deployment BLOCKED.
 
 FJ-024: compact open no longer retains a second 1300 B catalog on stack (slot-1 summary validation + chosen-slot rescan with exact identity match). Host differential/regression and ET_REL compile-only evidence in bridge job FJ-024; hardware NOT_RUN, deployment BLOCKED.
+
+## 2026-12-23 / 2026-12-24: P0-C hardware receipt & P1 Active-50 native SD-Boot bring-up (PR #62)
+
+- **P0-C hardware probe (PASS on real X100F fw 2.12, SD Boot)**:
+  - Verified live runtime invariants on Owner Full (`bfbdda4c...4358`): `TTBR0 = 0x00108000`, `L1[0x00108004] = 0x00114C06` (RW+X+Cacheable), `L2_COUNT = 18 / 480`, `DACR = 0x55555555`, close reasons `OK = 0x25/0x23`, `BACK = 0x22/0x24`, SD file write `0x014D5D18` verified (`ZQP0C.BIN`). See [docs/P0-C-HARDWARE-RECEIPT-20261223.md](P0-C-HARDWARE-RECEIPT-20261223.md).
+- **P1 Active-50 Native Recipe Library (`lead/p1-active50-native-integration`, PR #62)**:
+  - Placed inside L2-excluded `[0x00100000, 0x00108000)` with preload gap `0x00103000..0x00103200` bit-identical; `0` NVRAM writes, `0` C1–C7 writes, `0` NOR Flash writes, `0` VFP/NEON instructions.
+  - **Hardware milestones PASS so far (v1..v9)**:
+    - SD Boot & safe stock rollback (remove battery/SD): **PASS**.
+    - Fn3 opens 50-recipe native list (`01 Sakura Pink Pastel`..`50 Velvet Mauve Portrait`) with crisp UTF-16LE names (fixed in v6 by using stock-valid `0x0475..0x04A6 <= 0xAF3` gated on `g_zqp1_ui_open`) and per-recipe ASCII `style_vi` descriptions (`0x04A7..0x04D8`, added in v7): **PASS**.
+    - **Real-time Live View preview changing color per recipe** (fixed in v7 by replacing NVRAM-reloading `0x014B8AC0`/`0x00C161D8`/`0x014B8B3C` with the 11 BFS-audited pure RAM ISP pushers `0x00C15538..0x00C1599C` + `0x00BF2E44`/`0x00BF2ED8` + `0x01462440`): **PASS**.
+  - **Known failures logged honestly**:
+    - P1-v7: Live View PASS, but JPEG output lost recipe settings because OK close (`0x014BBC30`) reloaded Bank0 from NVRAM before `CLOSE_NOTIFY`.
+    - P1-v8: Global Hook 9 at `0x00B51098` froze buttons/power at boot (FAIL).
+    - P1-v9: `0x00B51098` restored to stock; boot & Fn3 PASS and `ZQP1DBG_v9.BIN` proved `bank0_snap[0..3] = 0x01010001` through `CLOSE_NOTIFY`, but Hook 9 at `0x013657EC` froze UI on OK (FAIL; disassembly `0x01365878` confirmed `0x013657EC(0x0D)` never calls `0x00B51098`).
+  - **Current candidate P1-v10** (`ffboot_p1_active50_v10.bin`, SHA-256 `030b26b1dab4f2019514ce3389866f5c5d023ec6c256917f872ae8837b737149`): exact 8 hooks of v7 (`0x00B51098` & `0x013657EC` 100% stock untouched) + pure-RAM OK Bank0/ISP restamp inside `CLOSE_NOTIFY` (no IPC during close). Host ASan/UBSan `-Werror` suites PASS; hardware JPEG/OK/BACK/C1–C7/50× battery swap/24h retention acceptance **PENDING** on P1-v10. See [docs/P1-ACTIVE50-CANDIDATE-20261223.md](P1-ACTIVE50-CANDIDATE-20261223.md).
+- **Planned next steps after P1-v10 hardware PASS**:
+  1. Remove temporary `ZQP1DBG.BIN` diagnostic dump and complete full AGENTS.md hardware acceptance.
+  2. Add dedicated `RECIPE LIBRARY` row inside stock `I.Q.` menu (returning Fn3 to 100% stock).
+  3. Begin P2 color-pipeline research: reverse-engineer X100F 2.12 Film Simulation 3D LUT / color matrix tables (Classic Negative / ETERNA / Nostalgic Neg. / REALA ACE).
+
