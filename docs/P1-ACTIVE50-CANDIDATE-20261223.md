@@ -188,4 +188,13 @@ Toàn bộ mã nguồn sạch (C99 freestanding + ARM32 thuần, `0` libc, `0` h
      - Khi menu Recipe Library đang đóng (`g_zqp1_ui_open == 0`, gồm boot, Q-menu, I.Q. stock): passthrough 4 lệnh không dùng stack, 100% stock.
      - Khi menu Recipe Library đang mở (`g_zqp1_ui_open != 0`): chốt cờ `g_zqp1_back_pressed = 1` rồi trả về `0x013F78F8` stock.
   2. **Tại `CLOSE_NOTIFY` (`zqp1_hook_notify`)**: nếu `g_zqp1_back_pressed != 0`, ép `eff_reason = ZQR_CLOSE_BACK_A (0x22)` và xóa cờ, buộc `restore_baseline()` khôi phục bit-exact trạng thái màu trước khi mở Fn3 (cả 11 thông số + Kelvin + đủ 9 cặp WB shift) + đẩy lại Live View, đồng thời giữ `g_zqp1_overlay_active = g_rt.res.has_committed` (`1` nếu khôi phục về recipe đã bấm OK trước đó để `0x01478D80` không xóa bằng EEPROM, hoặc `0` nếu khôi phục về stock gốc).
-  3. **Kiểm chứng build & host**: `LINK_OK` (`31.580 / 32.256 B`, Region A dư `92 B`, Region B dư `584 B`), 2 suite ASan/UBSan `-Werror` PASS (bổ sung test `g_zqp1_back_pressed=1` + `reason=0x25` cho cả BACK lần đầu về stock lẫn BACK sau OK về recipe cũ), ELF audit `0` VFP/NEON, `0` literal NVRAM/reload, preload gap `0x00103000..0x00103200` nguyên vẹn. **Hardware test: NOT RUN.**
+  3. **Kiểm chứng build & host**: `LINK_OK` (`31.580 / 32.256 B`, Region A dư `92 B`, Region B dư `584 B`), 2 suite ASan/UBSan `-Werror` PASS (bổ sung test `g_zqp1_back_pressed=1` + `reason=0x25` cho cả BACK lần đầu về stock lẫn BACK sau OK về recipe cũ), ELF audit `0` VFP/NEON, `0` literal NVRAM/reload, preload gap `0x00103000..0x00103200` nguyên vẹn.
+  - **Kết quả phần cứng P1-v13 (PASS TOÀN BỘ LUỒNG TÍNH NĂNG P1)**:
+    - SD Boot & safe stock boot (tháo thẻ/pin): **PASS**.
+    - Fn3 mở danh sách 50 recipe (`01 Sakura Pink Pastel`..`50 Velvet Mauve Portrait`) với tên UTF-16LE sắc nét + mô tả `style_vi`: **PASS**.
+    - Live View xem trước đổi màu tức thì khi cuộn: **PASS**.
+    - Bấm **OK** giữ nguyên màu Live View & chụp **JPEG** xuất đúng chuẩn màu và thông số preset: **PASS**.
+    - Bấm **DISP/BACK** (cả lần đầu về stock lẫn lần sau về recipe đã OK trước đó) khôi phục chính xác màu trước đó: **PASS**.
+    - Menu Q-menu / I.Q. stock không bị ảnh hưởng: **PASS**.
+    - **Chưa đánh dấu production theo `AGENTS.md`**: còn cần gỡ `ZQP1DBG.BIN` tạm và chạy nghiệm thu dài hạn trên máy thật (50× thay pin, 24h tháo pin chính, readback WB đầy đủ, interrupted save recovery).
+
