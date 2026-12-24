@@ -1,5 +1,5 @@
 @echo off
-rem TaoThe-CreateCard.bat - ZiQuiKaAt FujiOS (X100F Ver. 2.12) SD Card Builder. Vietnamese + English.
+rem TaoThe-CreateCard.bat - ZiQuiKaAt X100F Custom (X100F Ver. 2.12) SD Card Builder. Vietnamese + English.
 rem Builds ffsys.bin (2,048 B) and ffboot.bin (44,969,984 B) locally from official Fujifilm X100F 2.12
 rem FPUPDATE.DAT + open-source builder\ziquikaat-x100f-212-v5.zqpatch (ZERO Fujifilm bytes).
 setlocal EnableExtensions DisableDelayedExpansion
@@ -7,7 +7,7 @@ set "OLDCP="
 for /f "tokens=*" %%a in ('chcp ^<nul') do for %%b in (%%a) do set "OLDCP=%%~b"
 set "OLDCP=%OLDCP:.=%"
 chcp 65001 <nul >nul
-title ZiQuiKaAt FujiOS - X100F 2.12 SD Card Builder
+title ZiQuiKaAt X100F Custom - X100F 2.12 SD Card Builder
 pushd "%~dp0"
 set "PSModulePath="
 set "PS=powershell -NoProfile -ExecutionPolicy Bypass"
@@ -15,8 +15,8 @@ set "OUTDIR=%~dp0out"
 set "CHECK=import sys; sys.exit(0 if sys.version_info[:2] >= (3, 8) else 1)"
 
 echo ====================================================================
-echo  Tạo thẻ SD ZiQuiKaAt FujiOS cho Fujifilm X100F (firmware 2.12)
-echo  ZiQuiKaAt FujiOS SD Card Builder for Fujifilm X100F (firmware 2.12)
+echo  Tạo thẻ SD ZiQuiKaAt X100F Custom cho Fujifilm X100F (firmware 2.12)
+echo  ZiQuiKaAt X100F Custom SD Card Builder for Fujifilm X100F (firmware 2.12)
 echo ====================================================================
 echo.
 echo  Công cụ sẽ / This tool will:

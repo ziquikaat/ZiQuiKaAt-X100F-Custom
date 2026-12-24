@@ -12,10 +12,10 @@
        "ACROS" are trademarks of FUJIFILM Corporation.
 
 2. Tự chịu rủi ro / At your own risk
-   VI: ZiQuiKaAt FujiOS là bản thử nghiệm cộng đồng (Beta / Community Preview),
+   VI: ZiQuiKaAt X100F Custom là bản thử nghiệm cộng đồng (Beta / Community Preview),
        chạy mã sửa đổi trong RAM của máy ảnh. Dùng sai có thể gây treo máy hoặc
        mất dữ liệu thẻ nhớ. KHÔNG có bất kỳ bảo đảm nào (NO WARRANTY).
-   EN: ZiQuiKaAt FujiOS is an experimental community preview that runs modified
+   EN: ZiQuiKaAt X100F Custom is an experimental community preview that runs modified
        code in the camera's volatile RAM. Misuse can cause hangs or SD data loss.
        Provided AS-IS with NO WARRANTY of any kind.
 
@@ -31,13 +31,23 @@
        ffsys.bin and ffboot.bin; do NOT redistribute FPUPDATE.DAT, ffboot.bin, or
        ffsys.bin.
 
-4. Bản quyền mã nguồn mở / Open-source licensing
-   VI: Mã nguồn ZiQuiKaAt FujiOS và tầng khởi động thẻ SD (dựa trên openfugaku /
-       FujiMod recovery assets) được phát hành theo giấy phép GNU GPL v2 (LICENSE).
-       Xem chi tiết ghi công tại CREDITS.md.
-   EN: ZiQuiKaAt FujiOS source code and the SD-boot layer (incorporating GPL-2.0
-       recovery assets from openfugaku / FujiMod) are distributed under the GNU
-       General Public License v2 (see LICENSE and CREDITS.md).
+4. Bản quyền mã nguồn mở & yêu cầu ghi công / Open-source license & mandatory attribution
+   VI: Mã nguồn ZiQuiKaAt X100F Custom và tầng khởi động thẻ SD (dựa trên
+       openfugaku / FujiMod recovery assets) được phát hành theo giấy phép
+       GNU GPL v2 (LICENSE).
+       BẮT BUỘC GHI CÔNG: Bất kỳ cá nhân/nhóm nào sử dụng mã nguồn, tài liệu
+       nghiên cứu, kiến trúc hook hoặc fork kho mã nguồn này để nghiên cứu tiếp
+       hay phát triển bản phái sinh ĐỀU PHẢI giữ nguyên thông báo bản quyền và
+       ghi công rõ ràng tác giả gốc: **tkimjunsu288 — ZiQuiKaAt X100F Custom**
+       (kèm đường dẫn về kho mã nguồn gốc, xem CREDITS.md).
+   EN: ZiQuiKaAt X100F Custom source code and the SD-boot layer (incorporating
+       GPL-2.0 recovery assets from openfugaku / FujiMod) are distributed under
+       the GNU General Public License v2 (see LICENSE and CREDITS.md).
+       MANDATORY ATTRIBUTION: Anyone using this repository's source code,
+       reverse-engineering notes, hook architecture, or forks for further
+       research or derivative builds MUST preserve copyright notices and clearly
+       credit the original author: **tkimjunsu288 — ZiQuiKaAt X100F Custom**
+       (with a link back to this repository).
 
 5. Quy tắc an toàn bắt buộc / Mandatory safety rules
    VI: - Chỉ dùng cho Fujifilm X100F đang chạy đúng firmware 2.12.

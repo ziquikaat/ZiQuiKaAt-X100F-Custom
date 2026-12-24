@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ZiQuiKaAt FujiOS (X100F Ver. 2.12) — Zero-Firmware SD Card Builder.
+"""ZiQuiKaAt X100F Custom (X100F Ver. 2.12) — Zero-Firmware SD Card Builder.
 
 Tạo hai file khởi động thẻ SD `ffsys.bin` (2.048 byte) và `ffboot.bin`
 (44.969.984 byte) ngay trên máy của bạn từ file firmware chính thức
@@ -32,7 +32,7 @@ DEFAULT_PATCH = Path(__file__).resolve().parent / "ziquikaat-x100f-212-v5.zqpatc
 OFFICIAL_PAGE = "https://www.fujifilm-x.com/global/support/download/firmware/cameras/x100f/"
 
 NOTICE = """======================================================================
-  ZiQuiKaAt FujiOS — X100F Ver. 2.12 SD Card Builder (GPL-2.0)
+  ZiQuiKaAt X100F Custom — X100F Ver. 2.12 SD Card Builder (GPL-2.0)
 ======================================================================
 KHÔNG KÈM FIRMWARE / NO FIRMWARE INCLUDED
   VI: Bộ cài này KHÔNG chứa byte firmware nào của Fujifilm. File
@@ -201,7 +201,7 @@ def apply_word_edits(buf: bytearray, edits: list[list], label: str) -> None:
 
 
 def apply_mod_layer(baseline_ram: bytes, header: dict, blobs: dict[str, bytes]) -> bytes:
-    """Apply the open-source ZiQuiKaAt FujiOS v5 layer onto the verified baseline RAM image."""
+    """Apply the open-source ZiQuiKaAt X100F Custom v5 layer onto the verified baseline RAM image."""
     if len(baseline_ram) != header["ram_size"]:
         raise BuildError(
             f"baseline RAM size mismatch: {len(baseline_ram)} != {header['ram_size']}"
@@ -232,7 +232,7 @@ def apply_mod_layer(baseline_ram: bytes, header: dict, blobs: dict[str, bytes]) 
             raise BuildError(f"copy_run destination 0x{dst_addr:08x} is not zero-cleared")
         ram[dst_addr : dst_addr + length] = baseline_ram[src_addr : src_addr + length]
 
-    # 3. Apply the 20 exact ZiQuiKaAt FujiOS v5 word patches with strict old-word checks.
+    # 3. Apply the 20 exact ZiQuiKaAt X100F Custom v5 word patches with strict old-word checks.
     apply_word_edits(ram, header["mod_word_edits"], "mod_word_edits")
 
     final_bytes = bytes(ram)
@@ -304,7 +304,7 @@ def build_from_dat(
 
     # 3. Apply open-source GPL-2.0 X-Processor Pro SD-Boot layer (openfugaku)
     if verbose:
-        print("[4/5] Ghép tầng khởi động thẻ SD + ZiQuiKaAt FujiOS v5 / Applying SD-boot + ZiQuiKaAt v5 ...")
+        print("[4/5] Ghép tầng khởi động thẻ SD + ZiQuiKaAt X100F Custom v5 / Applying SD-boot + ZiQuiKaAt v5 ...")
     apply_word_edits(ram, header["sd_boot_edits"], "sd_boot_edits")
 
     # Install 80 B xpp-preloaded stub at 0x00CC17A8 (into raw-section-1 loader slot)
@@ -338,7 +338,7 @@ def main(argv: list[str] | None = None) -> int:
             pass
 
     parser = argparse.ArgumentParser(
-        description="Build ZiQuiKaAt FujiOS X100F 2.12 SD card files (ffsys.bin + ffboot.bin) from official FPUPDATE.DAT."
+        description="Build ZiQuiKaAt X100F Custom X100F 2.12 SD card files (ffsys.bin + ffboot.bin) from official FPUPDATE.DAT."
     )
     parser.add_argument("firmware", type=Path, help="Path to official X100F Ver. 2.12 FPUPDATE.DAT")
     parser.add_argument(

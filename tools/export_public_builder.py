@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export zero-firmware public ZiQuiKaAt FujiOS X100F 2.12 SD card builder assets.
+"""Export zero-firmware public ZiQuiKaAt X100F Custom X100F 2.12 SD card builder assets.
 
 Generates deterministically from the compiled open-source v5 binary & openfugaku
 GPL-2.0 recovery stubs (WITHOUT embedding a single Fujifilm firmware byte):
@@ -34,7 +34,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 from builder import build_card  # noqa: E402
 
-RELEASE_NAME = "ZiQuiKaAt FujiOS v5 (X100F 2.12 — 5 Hardware ISP FilmSims + 50 Recipes)"
+RELEASE_NAME = "ZiQuiKaAt X100F Custom v5 (X100F 2.12 — 5 Hardware ISP FilmSims + 50 Recipes)"
 RELEASE_ID = "ziquikaat-x100f-212-v5"
 
 # Official Fujifilm X100F Ver. 2.12 layout metadata from openfugaku/openfugaku-tools (GPL-2.0)

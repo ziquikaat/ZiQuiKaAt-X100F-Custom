@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ZiQuiKaAt FujiOS — X100F 2.12 Offline SD Card Builder</title>
+<title>ZiQuiKaAt X100F Custom — X100F 2.12 Offline SD Card Builder</title>
 <style>
   :root {
     --bg: #0f1114;
@@ -218,7 +218,7 @@
         <span class="pill green" data-i18n="badgeOffline">100% Offline · Không gửi file lên mạng</span>
         <span class="pill">GPL-2.0 · Beta Preview</span>
       </div>
-      <h1>ZiQuiKaAt FujiOS — SD Card Builder</h1>
+      <h1>ZiQuiKaAt X100F Custom — SD Card Builder</h1>
       <p class="subtitle" data-i18n="subtitle">
         Tạo trực tiếp <code>ffsys.bin</code> và <code>ffboot.bin</code> ngay trên trình duyệt từ file <code>FPUPDATE.DAT</code> gốc của bạn. File HTML này chứa 0 byte firmware độc quyền của Fujifilm.
       </p>
@@ -357,7 +357,7 @@
       </div>
       <div class="g-item">
         <div class="g-idx">03</div>
-        <div data-i18n="g3">Khi đèn LED trạng thái phía sau nháy <strong>XANH LÁ</strong> và màn hình bật lên (~1–2 giây), nhả cả hai phím. Bạn đã vào ZiQuiKaAt FujiOS!</div>
+        <div data-i18n="g3">Khi đèn LED trạng thái phía sau nháy <strong>XANH LÁ</strong> và màn hình bật lên (~1–2 giây), nhả cả hai phím. Bạn đã vào ZiQuiKaAt X100F Custom!</div>
       </div>
       <div class="g-item">
         <div class="g-idx">04</div>
@@ -371,7 +371,7 @@
   </section>
 
   <footer>
-    <span id="footerMeta">ZiQuiKaAt FujiOS v5 · X100F 2.12 · GNU GPL v2</span>
+    <span id="footerMeta">ZiQuiKaAt X100F Custom v5 · X100F 2.12 · GNU GPL v2</span>
     <span data-i18n="footerCredit">SD-boot layer dựa trên OpenFugaku / FujiMod (GPL-2.0) · 0 byte firmware gốc</span>
   </footer>
 </div>
@@ -649,7 +649,7 @@
     log(78, "OK stock RAM verified (" + stockSha.slice(0, 16) + "...)");
 
     // Apply open-source GPL-2.0 SD-boot layer
-    log(82, "Applying open-source SD-boot layer + ZiQuiKaAt FujiOS v5...");
+    log(82, "Applying open-source SD-boot layer + ZiQuiKaAt X100F Custom v5...");
     applyWordEdits(ram, PATCH.sd_boot_edits, "sd_boot_edits");
 
     const xppBlob = decodeBase64(PATCH.blobs.xpp_preloaded.b64);
@@ -702,7 +702,7 @@
       g1: "Chuẩn bị thẻ SD định dạng <strong>FAT32</strong> (thẻ &le; 32 GB có thể format ngay trong máy ảnh; thẻ &gt; 32 GB cần format FAT32 trên máy tính vì <code>exFAT</code> không boot được). Chép <strong>đúng 2 file</strong> <code>ffsys.bin</code> và <code>ffboot.bin</code> vào <strong>thư mục gốc</strong> của thẻ SD (cùng cấp với thư mục <code>DCIM</code>). <strong>KHÔNG</strong> chép <code>FPUPDATE.DAT</code> vào thẻ.",
       g2: "Lắp thẻ vào X100F (đang tắt nguồn). Giữ đồng thời <span class=\"chord\">Nút bánh xe sau (Rear Command Dial)</span> + <span class=\"chord\">Nút Fn</span> rồi gạt công tắc nguồn <strong>ON</strong>.",
       g2Cap: "(1) Giữ nút Fn trên đỉnh máy + (2) Nhấn thẳng bánh xe sau, đồng thời gạt nguồn ON",
-      g3: "Khi đèn LED trạng thái phía sau nháy <strong>XANH LÁ</strong> và màn hình bật lên (~1–2 giây), nhả cả hai phím. Bạn đã vào ZiQuiKaAt FujiOS!",
+      g3: "Khi đèn LED trạng thái phía sau nháy <strong>XANH LÁ</strong> và màn hình bật lên (~1–2 giây), nhả cả hai phím. Bạn đã vào ZiQuiKaAt X100F Custom!",
       g4: "<strong>Sử dụng:</strong> bấm <code>Fn3</code> (hoặc <code>I.Q. → FILM SIMULATION</code>) để chọn 5 FilmSim phần cứng mới bên dưới <code>SEPIA</code>; bấm <code>MENU/OK → I.Q. → Trang 3 → [17] RECIPE LIBRARY</code> để chọn trong 50 công thức màu.",
       g5: "<strong>Về 100% firmware gốc bất cứ lúc nào:</strong> chỉ cần tắt máy và gạt nguồn <strong>ON bình thường</strong> (không giữ tổ hợp phím), hoặc xóa <code>ffsys.bin</code> và <code>ffboot.bin</code> khỏi thẻ SD. (Lưu ý: nếu format thẻ trong máy ảnh thì 2 file này sẽ bị xóa theo — chỉ cần chép lại.)",
       footerCredit: "SD-boot layer dựa trên OpenFugaku / FujiMod (GPL-2.0) · 0 byte firmware gốc"
@@ -735,7 +735,7 @@
       g1: "Prepare a <strong>FAT32</strong> SD card (cards &le; 32 GB can be formatted in-camera; cards &gt; 32 GB must be formatted FAT32 on a computer because <code>exFAT</code> cannot SD-boot). Copy <strong>only</strong> <code>ffsys.bin</code> and <code>ffboot.bin</code> to the <strong>root directory</strong> of the SD card (next to <code>DCIM</code>). Do <strong>NOT</strong> copy <code>FPUPDATE.DAT</code> to the card.",
       g2: "Insert the card into the powered-off X100F. Hold <span class=\"chord\">Rear Command Dial (press inward)</span> + <span class=\"chord\">Top Fn button</span> while switching power <strong>ON</strong>.",
       g2Cap: "(1) Hold top Fn button + (2) Press Rear Command Dial inward while switching power ON",
-      g3: "Once the rear status LED flashes <strong>GREEN</strong> and the screen wakes (~1–2 s), release both buttons. Welcome to ZiQuiKaAt FujiOS!",
+      g3: "Once the rear status LED flashes <strong>GREEN</strong> and the screen wakes (~1–2 s), release both buttons. Welcome to ZiQuiKaAt X100F Custom!",
       g4: "<strong>Usage:</strong> press <code>Fn3</code> (or <code>I.Q. → FILM SIMULATION</code>) to pick the 5 new hardware FilmSims below <code>SEPIA</code>; press <code>MENU/OK → I.Q. → Page 3 → [17] RECIPE LIBRARY</code> for all 50 recipes.",
       g5: "<strong>Return to 100% stock anytime:</strong> simply power on normally (without holding the button combo), or delete <code>ffsys.bin</code> and <code>ffboot.bin</code> from the SD card. (Note: formatting the card in-camera erases these 2 files — just copy them back.)",
       footerCredit: "SD-boot layer based on OpenFugaku / FujiMod (GPL-2.0) · ZERO proprietary firmware bytes"

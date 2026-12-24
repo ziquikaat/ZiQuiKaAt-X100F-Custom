@@ -1,8 +1,11 @@
 # Ghi công / Credits
 
-## ZiQuiKaAt FujiOS (X100F Edition)
+## ZiQuiKaAt X100F Custom
 
-- **Tác giả / Author**: **tkimjunsu288** (ZiQuiKaAt FujiOS — X100F v2.12 Resident Recipe Library & Native Hardware ISP Film Simulations).
+- **Tác giả / Author**: **tkimjunsu288** (ZiQuiKaAt X100F Custom — X100F v2.12 Resident Recipe Library & Native Hardware ISP Film Simulations).
+- **Yêu cầu ghi công khi nghiên cứu tiếp / Attribution requirement for further research & forks**:
+  - VI: Dự án phát hành theo **GNU GPL v2**. Nếu bạn sử dụng mã nguồn, báo cáo nghiên cứu, địa chỉ/hook phần cứng hoặc fork kho mã nguồn này để nghiên cứu tiếp hay tạo bản dựng mới, **bắt buộc phải ghi công rõ ràng tác giả `tkimjunsu288` (`ZiQuiKaAt X100F Custom`) kèm liên kết về kho mã nguồn gốc** và giữ nguyên giấy phép GPL-2.0.
+  - EN: Released under **GNU GPL v2**. If you use this repository's source code, research documentation, hardware hook findings, or fork it for further research or derivative releases, you **must clearly credit `tkimjunsu288` (`ZiQuiKaAt X100F Custom`) with a link back to the original repository** and retain the GPL-2.0 license.
 - **Thành phần tự phát triển / Original work**:
   - Nhân lưu trữ & chiếu công thức ARM32/Thumb-2 chạy trong RAM (`standalone/x100f_p1_active50_native.c`, `standalone/x100f_active50_resident_core.c`, `standalone/x100f_p1_trampolines.S`, `standalone/recipe_*.c`) — 50 công thức trong menu `I.Q. → Trang 3 → [17] RECIPE LIBRARY` với Live View + JPEG đồng bộ và hoàn tác khi bấm `BACK`.
   - Mô-đun 5 hồ sơ màu ISP phần cứng X-Processor Pro tích hợp trực tiếp vào menu gốc `Fn3` và `I.Q. → FILM SIMULATION` (`standalone/x100f_p2_filmsim.c`): `CLASSIC Neg.`, `ETERNA/CINEMA`, `ETERNA BLEACH`, `NOSTALGIC Neg.`, `REALA ACE` (3×3 RGB CCM, đường cong gamma 28 điểm độc lập R/G/B, đường cong tone 22 điểm, ma trận sắc độ 2×2 và chroma-by-luma 5 dải trên cả Live View lẫn ảnh JPEG).

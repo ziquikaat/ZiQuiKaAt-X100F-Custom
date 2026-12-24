@@ -1,4 +1,4 @@
-# ZiQuiKaAt FujiOS — X100F 2.12 SD Card Builder
+# ZiQuiKaAt X100F Custom — X100F 2.12 SD Card Builder
 
 [Tiếng Việt](#tiếng-việt) · [English](#english) · [Trình tạo HTML Offline](ZiQuiKaAt-FujiOS-Builder.html) · [Ghi công / Credits](CREDITS.md) · [Điều khoản / Terms](TERMS.txt)
 
@@ -94,11 +94,11 @@ Bộ công cụ nguồn mở tạo thẻ SD khởi động vào RAM cho **Fujifi
 ### Bản vá chứa gì & bản quyền
 
 - **Gói bản vá (`builder/ziquikaat-x100f-212-v5.zqpatch` — 18 KB & nhúng trong `ZiQuiKaAt-FujiOS-Builder.html` — 87 KB) chỉ chứa mã nguồn mở:**
-  - Mã ARM32/Thumb-2 đã biên dịch của ZiQuiKaAt FujiOS v5 (`standalone/`, `recipe-library/active-50/`) với toàn bộ 6 tiền tố bảng menu gốc (1.960 byte) đã được xoá trắng (`0x00`);
+  - Mã ARM32/Thumb-2 đã biên dịch của ZiQuiKaAt X100F Custom v5 (`standalone/`, `recipe-library/active-50/`) với toàn bộ 6 tiền tố bảng menu gốc (1.960 byte) đã được xoá trắng (`0x00`);
   - Danh sách 6 đoạn sao chép động (`copy_runs`) và 20 vị trí từ vá để máy bạn tự ghép từ `FPUPDATE.DAT`;
   - 2 đoạn mã khởi động SD nguồn mở GPL-2.0 từ **OpenFugaku / FujiMod** (`xpp-preloaded` 80 B & `early-led-arm` 472 B) cùng siêu dữ liệu bố cục giải nén `x100f-212` (chỉ gồm offset/kích thước/SHA-256).
 - **Máy của bạn tự tính lại cục bộ:** `ffsys.bin` (2.048 B), toàn bộ 10 phân vùng ảnh RAM gốc (44.969.984 B), 6 phần tiền tố bảng menu gốc và kiểm chứng SHA-256 từng chặng trước khi cho lưu file.
-- **Giấy phép:** GNU GPL v2 ([`LICENSE`](LICENSE)). Ghi công chi tiết: [`CREDITS.md`](CREDITS.md).
+- **Giấy phép & yêu cầu ghi công:** Phát hành theo **GNU GPL v2** ([`LICENSE`](LICENSE)). Bất kỳ ai sử dụng mã nguồn, tài liệu nghiên cứu hoặc fork kho mã nguồn này để nghiên cứu tiếp / phát triển bản phái sinh **bắt buộc phải ghi công tác giả `tkimjunsu288` (`ZiQuiKaAt X100F Custom`) kèm link về kho mã nguồn gốc**. Ghi công đầy đủ các dự án thượng nguồn: [`CREDITS.md`](CREDITS.md).
 
 ### Tình trạng kiểm thử (Beta / Community Preview)
 
@@ -193,6 +193,10 @@ An open-source SD-card RAM-boot builder for the **Fujifilm X100F on firmware 2.1
 
 ---
 
+### License & Attribution
+
+- Released under **GNU GPL v2** ([`LICENSE`](LICENSE)). Anyone using this repository's source code, research notes, or forks for further research or derivative projects **must clearly credit `tkimjunsu288` (`ZiQuiKaAt X100F Custom`) with a link back to this repository** and preserve GPL-2.0 notices. Full upstream credits: [`CREDITS.md`](CREDITS.md).
+
 ### Test Status (Beta / Community Preview)
 
 - **Real X100F fw 2.12 hardware (2026-12-24):**
@@ -213,7 +217,7 @@ builder/                       build_card.py, ziquikaat-x100f-212-v5.zqpatch, SO
 assets/                        x100f-boot-combo.png (ảnh hướng dẫn tổ hợp phím bật thẻ / boot combo diagram)
 scripts/                       check_firmware.ps1, copy_to_sd.ps1
 card/SHA256SUMS                Mã băm chuẩn của ffsys.bin & ffboot.bin / Expected output SHA-256 sums
-standalone/                    Mã nguồn C99/ARM32 ZiQuiKaAt FujiOS / Freestanding C99 & ARM32 source
+standalone/                    Mã nguồn C99/ARM32 ZiQuiKaAt X100F Custom / Freestanding C99 & ARM32 source
 recipe-library/                Thư viện công thức màu / Portable recipe datasets
 tools/                         Công cụ biên dịch, kiểm chứng & xuất bản / Build, audit & export tooling
 tests/                         Bộ kiểm thử tự động / Automated unit & integration tests
