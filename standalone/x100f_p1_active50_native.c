@@ -605,7 +605,8 @@ uint32_t zqp1_hook_notify(
         return 1u;
     }
 
-    /* 0b) Exiting Fn3 or I.Q. -> [3] FILM SIMULATION: restore saved custom_sim & Bank0[0x1D6] on cancel. */
+    /* 0b) Exiting Fn3 or I.Q. -> [3] FILM SIMULATION: restore saved custom_sim & Bank0[0x1D6]
+     * in pure RAM on cancel (zero unsolicited IPC; stock menu close drives 0x01462440). */
     if (prop_id == ZQP2_PROP_FILMSIM && g_zqp2_fs_iq_open &&
         ((lr == ZQR_LR_SUBMENU_NOTIFY && cmd == 23u) || lr == ZQR_LR_CLOSE_NOTIFY)) {
         g_zqp2_fs_iq_open = 0u;
@@ -615,11 +616,11 @@ uint32_t zqp1_hook_notify(
                                        ? 0u
                                        : g_zqp2_fs_saved_raw;
                 g_zqp2_custom_sim = g_zqp2_fs_saved_sim;
+                g_zqp2_lv_dirty = 1u;
                 if (hw_invariants_ok()) {
                     g_rt.in_hook = 1u;
                     (void)hw_set212(ZQP2_PROP_FILMSIM, (uint32_t)want_raw, 0u, 7u);
                     hw_push_filmsim_only();
-                    (void)hw_rec_setparam();
                     g_rt.in_hook = 0u;
                 }
             }
@@ -633,7 +634,10 @@ uint32_t zqp1_hook_notify(
     g_rt.in_hook = 1u;
     if (lr == ZQR_LR_NAV_NOTIFY) {
         idx = hw_read_focused_index();
-        g_zqp2_custom_sim = ZQP2_SIM_NONE;
+        if (g_zqp2_custom_sim != ZQP2_SIM_NONE) {
+            g_zqp2_custom_sim = ZQP2_SIM_NONE;
+            g_zqp2_lv_dirty = 1u;
+        }
         rc = zqr_hook_notify_entry_ex(&g_rt.res, lr, idx, reason);
         if (rc == ZQR_HANDLED_SKIP_STOCK) {
             g_rt.nav_count++;
@@ -646,13 +650,18 @@ uint32_t zqp1_hook_notify(
     }
     if ((lr == ZQR_LR_SUBMENU_NOTIFY && cmd == 23u) || lr == ZQR_LR_CLOSE_NOTIFY) {
         uint32_t eff_reason = g_zqp1_back_pressed ? ZQR_CLOSE_BACK_A : reason;
+        uint8_t next_sim;
         g_zqp1_back_pressed = 0u;
         idx = g_rt.res.focused_index;
         if (eff_reason != ZQR_CLOSE_OK_A && eff_reason != ZQR_CLOSE_OK_B) {
             /* Restore pre-open custom hardware FilmSim before baseline ISP refresh. */
-            g_zqp2_custom_sim = g_zqp2_lib_saved_sim;
+            next_sim = g_zqp2_lib_saved_sim;
         } else {
-            g_zqp2_custom_sim = ZQP2_SIM_NONE;
+            next_sim = ZQP2_SIM_NONE;
+        }
+        if (g_zqp2_custom_sim != next_sim) {
+            g_zqp2_custom_sim = next_sim;
+            g_zqp2_lv_dirty = 1u;
         }
         rc = zqr_hook_notify_entry_ex(&g_rt.res, lr, idx, eff_reason);
         g_zqp1_ui_open = 0u;
@@ -693,7 +702,10 @@ void zqp1_hook_prop_apply(uint32_t prop_id, uint32_t token) {
     g_rt.in_hook = 1u;
     if (!g_rt.res.preview_dirty || g_rt.res.focused_index != (uint8_t)idx) {
         int rc;
-        g_zqp2_custom_sim = ZQP2_SIM_NONE;
+        if (g_zqp2_custom_sim != ZQP2_SIM_NONE) {
+            g_zqp2_custom_sim = ZQP2_SIM_NONE;
+            g_zqp2_lv_dirty = 1u;
+        }
         rc = zqr_hook_notify_entry_ex(
             &g_rt.res, ZQR_LR_NAV_NOTIFY, idx, ZQR_CLOSE_OK_B
         );
@@ -709,32 +721,33 @@ void zqp1_hook_prop_apply(uint32_t prop_id, uint32_t token) {
 
 /* Hook 5b (0x014BE8EC): native Film Simulation (prop 0x01D6) handler for both
  * Fn3 (0x00E85E94) and I.Q. -> FILM SIMULATION (0x00E69F1C).
- * Returns 1 to skip stock 0x014BE8EC (custom token 0x20..0x24 handled safely
- * in pure RAM with valid stock PROVIA base 0x00 in Bank0), or 0 to pass
- * stock FilmSim tokens (< 0x20) through to stock 0x014BE8EC. */
+ * Pure RAM only (matches stock 0x014BE8EC; NEVER calls 0x01462440 here so
+ * stock 0x013A12BC / 0x013A4FA8 owns the IPC 0x020D handshake via Hook 10).
+ * Sets g_zqp2_lv_dirty = 1 on any custom_sim transition so Task 3 (Hook 11 at
+ * 0x0165F5C0) forces a Live View 0x014D7860 recompile even when Bank0[0x1D6]
+ * remains PROVIA (0). */
 uint32_t zqp1_hook_filmsim_apply(uint32_t token) {
     if (g_rt.in_hook) return 0u;
     if (token >= ZQP2_FS_TOK_BASE &&
         token < ZQP2_FS_TOK_BASE + ZQP2_CUSTOM_SIM_COUNT) {
+        uint8_t next_sim;
         if (!hw_invariants_ok()) return 1u; /* Fail closed: never pass 0x20+ to stock */
+        next_sim = (uint8_t)(token - ZQP2_FS_TOK_BASE + 1u);
         g_rt.in_hook = 1u;
-        g_zqp2_custom_sim = (uint8_t)(token - ZQP2_FS_TOK_BASE + 1u);
+        if (g_zqp2_custom_sim != next_sim) {
+            g_zqp2_lv_dirty = 1u;
+        }
+        g_zqp2_custom_sim = next_sim;
         (void)hw_set212(ZQP2_PROP_FILMSIM, 0u, 0u, 7u); /* Valid stock PROVIA base */
         hw_push_filmsim_only();
-        (void)hw_rec_setparam();
         g_rt.in_hook = 0u;
         return 1u;
     }
-    /* Stock FilmSim token (< 0x20): clear custom hardware FilmSim immediately. */
+    /* Stock FilmSim token (< 0x20): clear custom hardware FilmSim immediately
+     * and latch LV dirty so PROVIA (0x00) drops the custom ISP overlay cleanly. */
     if (g_zqp2_custom_sim != ZQP2_SIM_NONE) {
         g_zqp2_custom_sim = ZQP2_SIM_NONE;
-        if (token == 0u && hw_invariants_ok()) {
-            /* Bank0 already holds 0x00 (PROVIA), so force Live View refresh to drop overlay. */
-            g_rt.in_hook = 1u;
-            hw_push_filmsim_only();
-            (void)hw_rec_setparam();
-            g_rt.in_hook = 0u;
-        }
+        g_zqp2_lv_dirty = 1u;
     }
     return 0u;
 }
@@ -746,6 +759,7 @@ void zqp1_host_reset(const zqp1_host_ops *ops) {
     g_zqp1_overlay_active = 0u;
     g_zqp1_back_pressed = 0u;
     g_zqp2_custom_sim = ZQP2_SIM_NONE;
+    g_zqp2_lv_dirty = 0u;
     g_zqp2_fs_iq_open = 0u;
     g_zqp2_fs_saved_sim = ZQP2_SIM_NONE;
     g_zqp2_fs_saved_raw = 0u;

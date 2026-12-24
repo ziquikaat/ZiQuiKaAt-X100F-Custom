@@ -73,6 +73,8 @@ HOOK_SITES: list[tuple[str, int, list[int], str]] = [
     ("tramp_guard_bb639c",  0x00BB639C, [0xE92D4810], "b"),
     ("tramp_back_key",      0x013F78F4, [0xE92D4818], "b"),
     ("tramp_isp_post",      0x014D81A0, [0xE8BD89F0], "b"),
+    ("tramp_prop_check",    0x014C448C, [0xE92D4830], "b"),
+    ("tramp_t3_fs_diff",    0x0165F5C0, [0xE1530002], "b"),
 ]
 
 # Stock I.Q. menu descriptor (req=0x32) at 0x00E70C20:

@@ -26,6 +26,8 @@
     .global tramp_guard_bb639c
     .global tramp_back_key
     .global tramp_isp_post
+    .global tramp_prop_check
+    .global tramp_t3_fs_diff
 
     .extern zqp1_hook_availability
     .extern zqp1_hook_current_token
@@ -37,22 +39,25 @@
     .extern g_zqp1_overlay_active
     .extern g_zqp1_back_pressed
     .extern g_zqp2_custom_sim
+    .extern g_zqp2_lv_dirty
     .extern g_zqp1_utf16_ptrs
     .extern g_zqp2_fs_utf16_ptrs
     .extern g_zqp1_iq_label_utf16
 
-/* 44-byte header / entry directory at start of Region B (0x00103200) */
+/* 52-byte header / entry directory at start of Region B (0x00103200) */
 zqp1_header:
     .ascii "ZQP2FS5\0"          /* +0x00 magic */
-    .word tramp_avail           /* +0x08 Hook 1: 0x014CA15C */
-    .word tramp_cur_tok         /* +0x0C Hook 2: 0x014C8348 */
-    .word tramp_notify          /* +0x10 Hook 3: 0x014C9248 */
-    .word tramp_get_string      /* +0x14 Hook 4: 0x025D5F94 */
-    .word tramp_prop_apply      /* +0x18 Hook 5: 0x014BE8EC */
-    .word tramp_guard_bb650c    /* +0x1C Hook 6: 0x00BB650C (leaf) */
-    .word tramp_guard_bb639c    /* +0x20 Hook 7: 0x00BB639C (leaf) */
-    .word tramp_back_key        /* +0x24 Hook 8: 0x013F78F4 (DISP/BACK) */
-    .word tramp_isp_post        /* +0x28 Hook 9: 0x014D81A0 (0x014D7860 exit) */
+    .word tramp_avail           /* +0x08 Hook 1:  0x014CA15C */
+    .word tramp_cur_tok         /* +0x0C Hook 2:  0x014C8348 */
+    .word tramp_notify          /* +0x10 Hook 3:  0x014C9248 */
+    .word tramp_get_string      /* +0x14 Hook 4:  0x025D5F94 */
+    .word tramp_prop_apply      /* +0x18 Hook 5:  0x014BE8EC */
+    .word tramp_guard_bb650c    /* +0x1C Hook 6:  0x00BB650C (leaf) */
+    .word tramp_guard_bb639c    /* +0x20 Hook 7:  0x00BB639C (leaf) */
+    .word tramp_back_key        /* +0x24 Hook 8:  0x013F78F4 (DISP/BACK) */
+    .word tramp_isp_post        /* +0x28 Hook 9:  0x014D81A0 (0x014D7860 exit) */
+    .word tramp_prop_check      /* +0x2C Hook 10: 0x014C448C (prop check) */
+    .word tramp_t3_fs_diff      /* +0x30 Hook 11: 0x0165F5C0 (Task 3 LV diff) */
 
 /* --------------------------------------------------------------------------
  * Hook 1: 0x014CA15C (Row availability; displaced: 0xE92D4FF0 push {r4-sl,fp,lr})
@@ -248,8 +253,15 @@ tramp_prop_apply:
     bhs     .Lprop_apply_chk_lib
     ldr     ip, .Lconst_custom_sim
     push    {r0}
+    ldrb    r0, [ip]
+    cmp     r0, #0
+    beq     .Lprop_apply_mono_done
     mov     r0, #0
     strb    r0, [ip]
+    mov     r0, #1
+    ldr     ip, .Lconst_lv_dirty
+    strb    r0, [ip]
+.Lprop_apply_mono_done:
     pop     {r0}
     b       .Lprop_apply_stock
 .Lprop_apply_chk_lib:
@@ -339,6 +351,54 @@ tramp_isp_post:
 .Lisp_post_ret:
     pop     {r4, r5, r6, r7, r8, fp, pc}
 
+/* --------------------------------------------------------------------------
+ * Hook 10: 0x014C448C (Property preview/commit validator; displaced: push {r4,r5,fp,lr})
+ * Stock table 0x00F4C0C8[0x1D6] returns 1 for valid stock FilmSim tokens under
+ * mode r0 in {1,2,3}, and 0 for unknown tokens (0x20..0x24), which skipped
+ * 0x013A12BC's 0x01462440 IPC call and caused 0x013A4FA8 (commit) to return -1.
+ * Fast-path: return 1 when r1==0x01D6 && 0x20<=r2<0x25 && 1<=r0<=3.
+ * -------------------------------------------------------------------------- */
+tramp_prop_check:
+    movw    ip, #0x01D6
+    cmp     r1, ip
+    bne     .Lprop_chk_stock
+    sub     ip, r2, #0x20
+    cmp     ip, #5
+    bhs     .Lprop_chk_stock
+    sub     ip, r0, #1
+    cmp     ip, #3
+    bhs     .Lprop_chk_stock
+    mov     r0, #1
+    bx      lr
+.Lprop_chk_stock:
+    push    {r4, r5, fp, lr}
+    ldr     pc, .Lret_14c4490
+
+/* --------------------------------------------------------------------------
+ * Hook 11: 0x0165F5C0 (Task 3 Live View FilmSim diff check; displaced: cmp r3, r2)
+ * Compares incoming IPC 0x020D FilmSim byte (r2) vs cached [0x01C9C29C+0x40] (r3).
+ * When equal (e.g. PROVIA(0) <-> custom_sim(0)), stock branches past [0x01B81C12] |= 0x10.
+ * When g_zqp2_lv_dirty != 0 && r1 != 0 (actual LV update pass): clears dirty on
+ * Task 3's own thread and resumes at 0x0165F5C8 (bypassing beq 0x0165F624) so
+ * Task 3 immediately runs 0x01658110 -> 0x014D7860 and uploads new LV ISP regs.
+ * -------------------------------------------------------------------------- */
+tramp_t3_fs_diff:
+    ldr     ip, .Lconst_lv_dirty
+    ldrb    ip, [ip]
+    cmp     ip, #0
+    beq     .Lt3_fs_diff_stock
+    cmp     r1, #0
+    beq     .Lt3_fs_diff_stock
+    push    {r0}
+    mov     r0, #0
+    ldr     ip, .Lconst_lv_dirty
+    strb    r0, [ip]
+    pop     {r0}
+    ldr     pc, .Lret_165f5c8
+.Lt3_fs_diff_stock:
+    cmp     r3, r2
+    ldr     pc, .Lret_165f5c4
+
 /* Literal pool (strictly read-only constants & verified stock return targets) */
     .align 2
 .Lconst_lr_cur_tok:     .word 0x01366BA8
@@ -348,6 +408,7 @@ tramp_isp_post:
 .Lconst_overlay_active: .word g_zqp1_overlay_active
 .Lconst_back_pressed:   .word g_zqp1_back_pressed
 .Lconst_custom_sim:     .word g_zqp2_custom_sim
+.Lconst_lv_dirty:       .word g_zqp2_lv_dirty
 .Lconst_utf16_ptrs:     .word g_zqp1_utf16_ptrs
 .Lconst_fs_utf16_ptrs:  .word g_zqp2_fs_utf16_ptrs
 .Lconst_iq_label:       .word g_zqp1_iq_label_utf16
@@ -364,6 +425,9 @@ tramp_isp_post:
 .Lret_bb6510:           .word 0x00BB6510
 .Lret_bb63a0:           .word 0x00BB63A0
 .Lret_13f78f8:          .word 0x013F78F8
+.Lret_14c4490:          .word 0x014C4490
+.Lret_165f5c4:          .word 0x0165F5C4
+.Lret_165f5c8:          .word 0x0165F5C8
 
 /* Freestanding ARM EABI struct-copy / zero helpers (48 bytes total, zero libc) */
     .section .text.zqp1_aeabi, "ax", %progbits

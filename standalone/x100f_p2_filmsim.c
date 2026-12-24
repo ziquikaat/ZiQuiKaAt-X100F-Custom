@@ -1,6 +1,7 @@
 #include "x100f_p2_filmsim.h"
 
 volatile uint8_t g_zqp2_custom_sim = ZQP2_SIM_NONE;
+volatile uint8_t g_zqp2_lv_dirty = 0u;
 
 /* Verified stock Color (-4..+4 -> idx 0..8) gain curve from ZQP2IQ.BIN
  * (0x01896FD4 -> 0x9FC6..0x9FCE), Q7 where 128 = 1.000x. */
@@ -239,6 +240,13 @@ static const zqp2_isp_profile g_zqp2_profiles[ZQP2_CUSTOM_SIM_COUNT] = {
     }
 };
 
+static uint32_t rd_u32(const uint8_t *buf, uint32_t off) {
+    return (uint32_t)buf[off] |
+           ((uint32_t)buf[off + 1u] << 8) |
+           ((uint32_t)buf[off + 2u] << 16) |
+           ((uint32_t)buf[off + 3u] << 24);
+}
+
 static uint16_t rd_u16(const uint8_t *buf, uint32_t off) {
     return (uint16_t)((uint32_t)buf[off] | ((uint32_t)buf[off + 1u] << 8));
 }
@@ -261,6 +269,89 @@ static int16_t scale_q7_s13(int32_t v, int32_t gain_q7) {
     return (int16_t)s;
 }
 
+static void apply_ccm(uint8_t *out, uint32_t off, const zqp2_isp_profile *p) {
+    uint32_t i;
+    for (i = 0u; i < 9u; i++) {
+        wr_u16(out, off + i * 2u, (uint16_t)p->ccm[i]);
+    }
+}
+
+static void apply_gamma(
+    uint8_t *out,
+    uint32_t off_r,
+    uint32_t off_g,
+    uint32_t off_b,
+    const zqp2_isp_profile *p
+) {
+    uint32_t i;
+    uint16_t prev_r = 0u;
+    uint16_t prev_g = 0u;
+    uint16_t prev_b = 0u;
+    if (rd_u16(out, off_g + 27u * 2u) == 0u) return;
+    for (i = 0u; i < 28u; i++) {
+        int32_t base = (int32_t)rd_u16(out, off_g + i * 2u);
+        uint16_t ur, ug, ub;
+        if (i == 0u || i == 27u) {
+            /* Preserve exact black floor (0) and white ceiling (0x3FFF). */
+            ur = ug = ub = (uint16_t)base;
+        } else {
+            int32_t g = base + (int32_t)p->gamma_luma_delta[i] * 32;
+            int32_t r = g + (int32_t)p->gamma_r_split[i] * 16;
+            int32_t b = g + (int32_t)p->gamma_b_split[i] * 16;
+            ur = clamp_u16(r, (int32_t)prev_r, 16382);
+            ug = clamp_u16(g, (int32_t)prev_g, 16382);
+            ub = clamp_u16(b, (int32_t)prev_b, 16382);
+        }
+        wr_u16(out, off_r + i * 2u, ur);
+        wr_u16(out, off_g + i * 2u, ug);
+        wr_u16(out, off_b + i * 2u, ub);
+        prev_r = ur;
+        prev_g = ug;
+        prev_b = ub;
+    }
+}
+
+static void apply_tone22(uint8_t *out, uint32_t off, const zqp2_isp_profile *p) {
+    uint32_t i;
+    for (i = 0u; i < 22u; i++) {
+        int32_t v = (int32_t)rd_u16(out, off + i * 2u);
+        v += (int32_t)p->tone22_delta[i] * 8;
+        wr_u16(out, off + i * 2u, clamp_u16(v, 64, 4095));
+    }
+}
+
+static void apply_cbcr(
+    uint8_t *out,
+    uint32_t off_m00,
+    uint32_t off_m01,
+    uint32_t off_m11,
+    uint32_t off_m10,
+    const zqp2_isp_profile *p,
+    int32_t gain_q7
+) {
+    wr_u16(out, off_m00, (uint16_t)scale_q7_s13(p->cbcr_m00, gain_q7));
+    wr_u16(out, off_m01, (uint16_t)scale_q7_s13(p->cbcr_m01, gain_q7));
+    wr_u16(out, off_m11, (uint16_t)scale_q7_s13(p->cbcr_m11, gain_q7));
+    wr_u16(out, off_m10, (uint16_t)scale_q7_s13(p->cbcr_m10, gain_q7));
+}
+
+static void apply_cl(
+    uint8_t *out,
+    uint32_t off_knees,
+    uint32_t off_pairs,
+    const zqp2_isp_profile *p
+) {
+    uint32_t i;
+    for (i = 0u; i < 4u; i++) {
+        out[off_knees + i] = p->cl_knees[i];
+    }
+    for (i = 0u; i < 5u; i++) {
+        uint32_t off = off_pairs + i * 4u;
+        wr_u16(out, off, (uint16_t)p->cl_off[i]);
+        wr_u16(out, off + 2u, p->cl_gain[i]);
+    }
+}
+
 const zqp2_isp_profile *zqp2_get_profile(uint8_t custom_sim_id) {
     if (custom_sim_id == 0u || custom_sim_id > ZQP2_CUSTOM_SIM_COUNT) {
         return (const zqp2_isp_profile *)0;
@@ -271,9 +362,9 @@ const zqp2_isp_profile *zqp2_get_profile(uint8_t custom_sim_id) {
 void zqp2_apply_isp_profile(uint8_t *out_isp_regs, const uint8_t *in_params) {
     uint8_t sid = g_zqp2_custom_sim;
     const zqp2_isp_profile *p;
-    uint32_t i;
     uint8_t color_idx;
     int32_t gain_q7;
+    uint32_t lv_mask;
 
     if (!out_isp_regs || !in_params) return;
     if (sid == ZQP2_SIM_NONE || sid > ZQP2_CUSTOM_SIM_COUNT) return;
@@ -282,73 +373,70 @@ void zqp2_apply_isp_profile(uint8_t *out_isp_regs, const uint8_t *in_params) {
     if (in_params[ZQP2_IN_OFF_FILMSIM] != 0u) return;
 
     p = &g_zqp2_profiles[sid - 1u];
+    color_idx = in_params[ZQP2_IN_OFF_COLOR];
+    gain_q7 = (color_idx < 9u) ? (int32_t)zqp2_color_gain_q7[color_idx] : 128;
 
-    /* 1. 3x3 Linear RGB Color Correction Matrix (Q10, signed 16-bit in out_isp_regs) */
+    /* === A. Still JPEG / Burst / RAW Convert block (out_isp_regs + 0x008A..0x032C) === */
     if (out_isp_regs[ZQP2_ISP_OFF_CCM_EN] != 0u) {
-        for (i = 0u; i < 9u; i++) {
-            wr_u16(out_isp_regs, ZQP2_ISP_OFF_CCM + i * 2u, (uint16_t)p->ccm[i]);
-        }
+        apply_ccm(out_isp_regs, ZQP2_ISP_OFF_CCM, p);
     }
-
-    /* 2. Independent R, G, B 28-pt 14-bit Base Gamma Curves (split-toning in silicon!)
-     * Applied cleanly on top of the stock DR100/200/400/ISO-aware curve in gamma_G,
-     * with strict monotonic clamping so curves never invert under any DR/ISO mode. */
-    if (rd_u16(out_isp_regs, ZQP2_ISP_OFF_GAMMA_G + 27u * 2u) != 0u) {
-        uint16_t prev_r = 0u;
-        uint16_t prev_g = 0u;
-        uint16_t prev_b = 0u;
-        for (i = 0u; i < 28u; i++) {
-            int32_t base = (int32_t)rd_u16(out_isp_regs, ZQP2_ISP_OFF_GAMMA_G + i * 2u);
-            uint16_t ur, ug, ub;
-            if (i == 0u || i == 27u) {
-                /* Preserve exact black floor (0) and white ceiling (0x3FFF). */
-                ur = ug = ub = (uint16_t)base;
-            } else {
-                int32_t g = base + (int32_t)p->gamma_luma_delta[i] * 32;
-                int32_t r = g + (int32_t)p->gamma_r_split[i] * 16;
-                int32_t b = g + (int32_t)p->gamma_b_split[i] * 16;
-                ur = clamp_u16(r, (int32_t)prev_r, 16382);
-                ug = clamp_u16(g, (int32_t)prev_g, 16382);
-                ub = clamp_u16(b, (int32_t)prev_b, 16382);
-            }
-            wr_u16(out_isp_regs, ZQP2_ISP_OFF_GAMMA_R + i * 2u, ur);
-            wr_u16(out_isp_regs, ZQP2_ISP_OFF_GAMMA_G + i * 2u, ug);
-            wr_u16(out_isp_regs, ZQP2_ISP_OFF_GAMMA_B + i * 2u, ub);
-            prev_r = ur;
-            prev_g = ug;
-            prev_b = ub;
-        }
-    }
-
-    /* 3. 22-pt Highlight/Shadow/DR Tone Gain Curve (Q9: 512 = 1.0x)
-     * Delta applied on top of stock curve so Highlight/Shadow/DR knobs stay live. */
+    apply_gamma(
+        out_isp_regs,
+        ZQP2_ISP_OFF_GAMMA_R,
+        ZQP2_ISP_OFF_GAMMA_G,
+        ZQP2_ISP_OFF_GAMMA_B,
+        p
+    );
     if (out_isp_regs[ZQP2_ISP_OFF_TONE22_EN] != 0u) {
-        for (i = 0u; i < 22u; i++) {
-            int32_t v = (int32_t)rd_u16(out_isp_regs, ZQP2_ISP_OFF_TONE22 + i * 2u);
-            v += (int32_t)p->tone22_delta[i] * 8;
-            wr_u16(out_isp_regs, ZQP2_ISP_OFF_TONE22 + i * 2u, clamp_u16(v, 64, 4095));
-        }
+        apply_tone22(out_isp_regs, ZQP2_ISP_OFF_TONE22, p);
     }
-
-    /* 4. 2x2 Global YCbCr Chroma Matrix (scaled natively by user Color -4..+4 knob!) */
     if (out_isp_regs[ZQP2_ISP_OFF_CBCR_EN] != 0u) {
-        color_idx = in_params[ZQP2_IN_OFF_COLOR];
-        gain_q7 = (color_idx < 9u) ? (int32_t)zqp2_color_gain_q7[color_idx] : 128;
-        wr_u16(out_isp_regs, ZQP2_ISP_OFF_CBCR_M00, (uint16_t)scale_q7_s13(p->cbcr_m00, gain_q7));
-        wr_u16(out_isp_regs, ZQP2_ISP_OFF_CBCR_M01, (uint16_t)scale_q7_s13(p->cbcr_m01, gain_q7));
-        wr_u16(out_isp_regs, ZQP2_ISP_OFF_CBCR_M11, (uint16_t)scale_q7_s13(p->cbcr_m11, gain_q7));
-        wr_u16(out_isp_regs, ZQP2_ISP_OFF_CBCR_M10, (uint16_t)scale_q7_s13(p->cbcr_m10, gain_q7));
+        apply_cbcr(
+            out_isp_regs,
+            ZQP2_ISP_OFF_CBCR_M00,
+            ZQP2_ISP_OFF_CBCR_M01,
+            ZQP2_ISP_OFF_CBCR_M11,
+            ZQP2_ISP_OFF_CBCR_M10,
+            p,
+            gain_q7
+        );
+    }
+    if (out_isp_regs[ZQP2_ISP_OFF_CL_EN] != 0u) {
+        apply_cl(out_isp_regs, ZQP2_ISP_OFF_CL_KNEES, ZQP2_ISP_OFF_CL_PAIRS, p);
     }
 
-    /* 5. 5-Band Chroma-by-Luma Roll-off Curve */
-    if (out_isp_regs[ZQP2_ISP_OFF_CL_EN] != 0u) {
-        for (i = 0u; i < 4u; i++) {
-            out_isp_regs[ZQP2_ISP_OFF_CL_KNEES + i] = p->cl_knees[i];
-        }
-        for (i = 0u; i < 5u; i++) {
-            uint32_t off = ZQP2_ISP_OFF_CL_PAIRS + i * 4u;
-            wr_u16(out_isp_regs, off, (uint16_t)p->cl_off[i]);
-            wr_u16(out_isp_regs, off + 2u, p->cl_gain[i]);
-        }
+    /* === B. Live View / Video block (out_isp_regs + 0x1338..0x14A8) ===
+     * Each block is guarded by its compiled bit in in_params[0x6C] set by 0x014D7860:
+     *   bit 2 (0x0004) = Tone22, bit 3 (0x0008) = CCM, bit 4 (0x0010) = Gamma,
+     *   bit 6 (0x0040) = CbCr,   bit 10 (0x0400) = Chroma-by-Luma. */
+    lv_mask = rd_u32(in_params, ZQP2_IN_OFF_LV_MASK);
+    if ((lv_mask & 0x0008u) != 0u && out_isp_regs[ZQP2_LV_OFF_CCM_EN] != 0u) {
+        apply_ccm(out_isp_regs, ZQP2_LV_OFF_CCM, p);
+    }
+    if ((lv_mask & 0x0010u) != 0u) {
+        apply_gamma(
+            out_isp_regs,
+            ZQP2_LV_OFF_GAMMA_R,
+            ZQP2_LV_OFF_GAMMA_G,
+            ZQP2_LV_OFF_GAMMA_B,
+            p
+        );
+    }
+    if ((lv_mask & 0x0004u) != 0u) {
+        apply_tone22(out_isp_regs, ZQP2_LV_OFF_TONE22, p);
+    }
+    if ((lv_mask & 0x0040u) != 0u && out_isp_regs[ZQP2_LV_OFF_CBCR_EN] != 0u) {
+        apply_cbcr(
+            out_isp_regs,
+            ZQP2_LV_OFF_CBCR_M00,
+            ZQP2_LV_OFF_CBCR_M01,
+            ZQP2_LV_OFF_CBCR_M11,
+            ZQP2_LV_OFF_CBCR_M10,
+            p,
+            gain_q7
+        );
+    }
+    if ((lv_mask & 0x0400u) != 0u && out_isp_regs[ZQP2_LV_OFF_CL_EN] != 0u) {
+        apply_cl(out_isp_regs, ZQP2_LV_OFF_CL_KNEES, ZQP2_LV_OFF_CL_PAIRS, p);
     }
 }
