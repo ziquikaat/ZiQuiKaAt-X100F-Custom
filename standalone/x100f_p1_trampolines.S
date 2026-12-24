@@ -1,16 +1,14 @@
-/* Pure ARM32 AAPCS-safe function-entry trampolines for ZiQuiKaAt FujiOS P1
- * Active-50 Recipe Library on Fujifilm X100F firmware 2.12.
+/* Pure ARM32 AAPCS-safe trampolines for ZiQuiKaAt FujiOS P1+P2-B
+ * on Fujifilm X100F firmware 2.12.
  *
- * Entry point: dedicated row [17] "RECIPE LIBRARY" inside stock I.Q. menu
- * (Page 3, directly below EDIT/SAVE CUSTOM SETTING). Fn3 is 100% stock!
+ * Features:
+ *  - Native Film Simulation menu (Fn3 0x00E85E94 & I.Q. 0x00E69F1C):
+ *    9 stock FilmSims + 5 genuine X-Processor Pro hardware ISP FilmSims
+ *    (Classic Negative, ETERNA/Cinema, ETERNA Bleach Bypass, Nostalgic Neg.,
+ *     REALA ACE) via Hook 9 at 0x014D81A0 (single exit of 0x014D7860).
+ *  - Dedicated I.Q. -> Page 3 -> [17] RECIPE LIBRARY: 50 resident recipes.
  *
- * Every hook replaces only a verified function-entry prologue instruction
- * (except GetString 0x025D5F94 which is >32 MiB away and replaces the verified
- * 2-word prologue push {fp,lr}; add fp,sp,#4 with ldr pc,[pc,#-4]; .word).
- *
- * Passthrough path executes the exact displaced instruction(s) and branches
- * directly to orig+4 (or orig+8 for GetString) with all callee-saved registers
- * and input arguments preserved bit-for-bit.
+ * Zero NOR Flash writes. Zero NVRAM writes. Zero ZQP2IQ.BIN mutation.
  */
 
     .syntax unified
@@ -27,20 +25,25 @@
     .global tramp_guard_bb650c
     .global tramp_guard_bb639c
     .global tramp_back_key
+    .global tramp_isp_post
 
     .extern zqp1_hook_availability
     .extern zqp1_hook_current_token
     .extern zqp1_hook_notify
     .extern zqp1_hook_prop_apply
+    .extern zqp1_hook_filmsim_apply
+    .extern zqp2_apply_isp_profile
     .extern g_zqp1_ui_open
     .extern g_zqp1_overlay_active
     .extern g_zqp1_back_pressed
+    .extern g_zqp2_custom_sim
     .extern g_zqp1_utf16_ptrs
+    .extern g_zqp2_fs_utf16_ptrs
     .extern g_zqp1_iq_label_utf16
 
-/* 40-byte header / entry directory at start of Region B (0x00103200) */
+/* 44-byte header / entry directory at start of Region B (0x00103200) */
 zqp1_header:
-    .ascii "ZQP1A50\0"          /* +0x00 magic */
+    .ascii "ZQP2FS5\0"          /* +0x00 magic */
     .word tramp_avail           /* +0x08 Hook 1: 0x014CA15C */
     .word tramp_cur_tok         /* +0x0C Hook 2: 0x014C8348 */
     .word tramp_notify          /* +0x10 Hook 3: 0x014C9248 */
@@ -49,15 +52,24 @@ zqp1_header:
     .word tramp_guard_bb650c    /* +0x1C Hook 6: 0x00BB650C (leaf) */
     .word tramp_guard_bb639c    /* +0x20 Hook 7: 0x00BB639C (leaf) */
     .word tramp_back_key        /* +0x24 Hook 8: 0x013F78F4 (DISP/BACK) */
+    .word tramp_isp_post        /* +0x28 Hook 9: 0x014D81A0 (0x014D7860 exit) */
 
 /* --------------------------------------------------------------------------
  * Hook 1: 0x014CA15C (Row availability; displaced: 0xE92D4FF0 push {r4-sl,fp,lr})
  * Fast-path:
+ *  - (r0==0x01D6 && 0x20 <= r1 < 0x25): 5 P2-B hardware FilmSims in Fn3 / I.Q.
  *  - (r0==0x0006 && r1==0x01F0): I.Q. row [17] RECIPE LIBRARY availability
  *  - (r0==0x07FE && 0x100 <= r1 < 0x132): 50 recipe rows inside submenu
- * All stock I.Q. rows and stock Film Simulation (0x01D6) pass straight through.
  * -------------------------------------------------------------------------- */
 tramp_avail:
+    movw    ip, #0x01D6
+    cmp     r0, ip
+    bne     .Lavail_chk_iq
+    sub     ip, r1, #0x20
+    cmp     ip, #5
+    blo     .Lavail_enter
+    b       .Lavail_stock
+.Lavail_chk_iq:
     cmp     r0, #0x0006
     bne     .Lavail_chk_lib
     cmp     r1, #0x01F0
@@ -88,14 +100,17 @@ tramp_avail:
 
 /* --------------------------------------------------------------------------
  * Hook 2: 0x014C8348 (Current token; displaced: 0xE92D4870 push {r4-r6,fp,lr})
- * Fast-path: only intercept private r3==0x07FE when LR==0x01366BA8 (submenu
- * cursor) or LR==0x01362FC8 (parent I.Q. row badge -> 0x7FFFFFFE clean row).
- * C prototype: zqp1_hook_current_token(lr, arg0, arg1, req_id, prop_id)
+ * Fast-path: intercept r3==0x07FE (Recipe Library) OR r3==0x01D6 (FilmSim)
+ * when LR==0x01366BA8 (submenu cursor) or LR==0x01362FC8 (I.Q. row badge).
  * -------------------------------------------------------------------------- */
 tramp_cur_tok:
     ldr     ip, .Lconst_prop_lib
     cmp     r3, ip
+    beq     .Lcur_tok_chk_lr
+    movw    ip, #0x01D6
+    cmp     r3, ip
     bne     .Lcur_tok_stock
+.Lcur_tok_chk_lr:
     ldr     ip, .Lconst_lr_cur_tok
     cmp     lr, ip
     beq     .Lcur_tok_enter
@@ -125,12 +140,15 @@ tramp_cur_tok:
 /* --------------------------------------------------------------------------
  * Hook 3: 0x014C9248 (Menu notify; displaced: 0xE92D4818 push {r3,r4,fp,lr})
  * Fast-path:
- *  - r3==0x07FE (scroll preview, cmd=23 submenu exit, cmd=2 shutter close)
- *  - r0==22 && r3==0x0006 (entering an I.Q. submenu; C checks [0x01114EC0])
- * C prototype: zqp1_hook_notify(lr, cmd, req_id, reason, prop_id) -> 1=skip
+ *  - r3==0x07FE (Recipe Library preview/exit)
+ *  - r3==0x01D6 (I.Q. FilmSim exit rollback)
+ *  - r0==22 && r3==0x0006 (entering an I.Q. submenu)
  * -------------------------------------------------------------------------- */
 tramp_notify:
     ldr     ip, .Lconst_prop_lib
+    cmp     r3, ip
+    beq     .Lnotify_enter
+    movw    ip, #0x01D6
     cmp     r3, ip
     beq     .Lnotify_enter
     cmp     r0, #22
@@ -154,17 +172,24 @@ tramp_notify:
     ldr     pc, .Lret_14c924c
 
 /* --------------------------------------------------------------------------
- * Hook 4: 0x025D5F94 (GetString wrapper; displaced 2 words: push {fp, lr}; add fp, sp, #4)
- * - ALWAYS maps unused str_id 0x04F9 -> UTF-16LE "RECIPE LIBRARY" (I.Q. row [17]).
- * - ONLY while g_zqp1_ui_open != 0, maps stock-valid str_id 0x0475..0x04D8
- *   (<= 0xAF3 so 0x025D62B4 uses valid font metrics) -> 50 names + 50 style_vi.
- * - All other strings pass straight through to stock 0x025D5F9C.
+ * Hook 4: 0x025D5F94 (GetString wrapper; displaced 2 words: push {fp,lr}; add fp,sp,#4)
+ * - ALWAYS maps 0x04F9 -> UTF-16LE "RECIPE LIBRARY" (I.Q. row [17]).
+ * - ALWAYS maps 0x0504..0x050D -> 5 P2-B FilmSim names + 5 descriptions.
+ * - ONLY while g_zqp1_ui_open != 0, maps 0x0475..0x04D8 -> 50 recipe names/descs.
  * -------------------------------------------------------------------------- */
 tramp_get_string:
     movw    ip, #0x04F9
     cmp     r0, ip
     ldreq   r0, .Lconst_iq_label
     bxeq    lr
+    movw    ip, #0x0504
+    sub     ip, r0, ip
+    cmp     ip, #10
+    bhs     .Lget_str_chk_lib
+    ldr     r0, .Lconst_fs_utf16_ptrs
+    ldr     r0, [r0, ip, lsl #2]
+    bx      lr
+.Lget_str_chk_lib:
     ldr     ip, .Lconst_ui_open
     ldrb    ip, [ip]
     cmp     ip, #0
@@ -183,17 +208,40 @@ tramp_get_string:
 
 /* --------------------------------------------------------------------------
  * Hook 5: 0x014BE8EC (Stock UI property apply/preview; displaced: push {r4-sl,fp,lr})
- * Fast-path: ONLY intercept private r0==0x07FE AND 0x100 <= r1 < 0x132.
- * Stock Film Simulation (0x01D6) and all other properties pass straight through.
+ * Fast-path:
+ *  - r0==0x01D6 (FilmSim): routes to zqp1_hook_filmsim_apply(token).
+ *    Returns 1 (handled custom 0x20..0x24) -> skip stock; 0 -> passthrough stock.
+ *  - r0==0x07FE && 0x100 <= r1 < 0x132: Recipe Library apply.
  * -------------------------------------------------------------------------- */
 tramp_prop_apply:
+    movw    ip, #0x01D6
+    sub     ip, r0, ip
+    cmp     ip, #0
+    bne     .Lprop_apply_chk_mono
+    push    {r0-r3, ip, lr}         /* 6 words = 24 B (8-byte aligned) */
+    mov     r0, r1                  /* arg0: token */
+    bl      zqp1_hook_filmsim_apply /* -> 1=skip stock, 0=passthrough */
+    cmp     r0, #0
+    popne   {r0-r3, ip, pc}
+    pop     {r0-r3, ip, lr}
+    b       .Lprop_apply_stock
+.Lprop_apply_chk_mono:
+    cmp     ip, #3                  /* 0x01D7 (ACROS) or 0x01D8 (MONOCHROME) */
+    bhs     .Lprop_apply_chk_lib
+    ldr     ip, .Lconst_custom_sim
+    push    {r0}
+    mov     r0, #0
+    strb    r0, [ip]
+    pop     {r0}
+    b       .Lprop_apply_stock
+.Lprop_apply_chk_lib:
     ldr     ip, .Lconst_prop_lib
     cmp     r0, ip
     bne     .Lprop_apply_stock
     sub     ip, r1, #0x100
     cmp     ip, #50
     bhs     .Lprop_apply_stock
-    push    {r0-r3, ip, lr}         /* 6 words = 24 B (strict 8-byte AAPCS aligned) */
+    push    {r0-r3, ip, lr}         /* 6 words = 24 B (8-byte aligned) */
     bl      zqp1_hook_prop_apply    /* (r0=prop_id, r1=token) -> void */
     pop     {r0-r3, ip, pc}         /* return directly (void) */
 .Lprop_apply_stock:
@@ -203,14 +251,16 @@ tramp_prop_apply:
 /* --------------------------------------------------------------------------
  * Hook 6: 0x00BB650C (Bank0 EEPROM reload; displaced: 0xE92D4810 push {r4,fp,lr})
  * Hook 7: 0x00BB639C (Bank0 EEPROM flush;  displaced: 0xE92D4810 push {r4,fp,lr})
- * While a recipe is active (g_zqp1_overlay_active != 0), BOTH return 0 (OK)
- * immediately as 7-instruction zero-stack leaves:
- *   - 0x00BB650C never overwrites Bank0 RAM (0x01122E3C) from EEPROM!
- *   - 0x00BB639C never flushes RAM-only recipes to EEPROM (0 NVRAM writes)!
- * At boot & when no recipe is active (g_zqp1_overlay_active == 0): 100% stock.
+ * Active while g_zqp1_overlay_active != 0 OR g_zqp2_custom_sim != 0:
+ *   - 0x00BB650C never overwrites Bank0 RAM from EEPROM!
+ *   - 0x00BB639C never flushes RAM-only recipes/FilmSims to EEPROM (0 NVRAM writes)!
  * -------------------------------------------------------------------------- */
 tramp_guard_bb650c:
     ldr     ip, .Lconst_overlay_active
+    ldrb    ip, [ip]
+    cmp     ip, #0
+    bne     .Lguard_ret0
+    ldr     ip, .Lconst_custom_sim
     ldrb    ip, [ip]
     cmp     ip, #0
     bne     .Lguard_ret0
@@ -219,6 +269,10 @@ tramp_guard_bb650c:
 
 tramp_guard_bb639c:
     ldr     ip, .Lconst_overlay_active
+    ldrb    ip, [ip]
+    cmp     ip, #0
+    bne     .Lguard_ret0
+    ldr     ip, .Lconst_custom_sim
     ldrb    ip, [ip]
     cmp     ip, #0
     bne     .Lguard_ret0
@@ -231,10 +285,6 @@ tramp_guard_bb639c:
 
 /* --------------------------------------------------------------------------
  * Hook 8: 0x013F78F4 (DISP/BACK key handler; displaced: 0xE92D4818 push {r3,r4,fp,lr})
- * While Recipe Library submenu is open (g_zqp1_ui_open != 0), latch
- * g_zqp1_back_pressed=1 so submenu close unconditionally restores the exact
- * pre-open baseline instead of committing a scrolled preview.
- * When g_zqp1_ui_open == 0 (stock menus/Q-menu/I.Q.), 4-insn zero-stack passthrough.
  * -------------------------------------------------------------------------- */
 tramp_back_key:
     ldr     ip, .Lconst_ui_open
@@ -250,6 +300,27 @@ tramp_back_key:
     push    {r3, r4, fp, lr}
     ldr     pc, .Lret_13f78f8
 
+/* --------------------------------------------------------------------------
+ * Hook 9: 0x014D81A0 (Single epilogue exit of master ISP compiler 0x014D7860)
+ * Displaced word: 0xE8BD89F0 (pop {r4, r5, r6, r7, r8, fp, pc})
+ * At entry: sp == orig_sp - 28 (4 mod 8), r5 == out_isp_regs, r4 == in_params.
+ * Pushing 5 words ({r0-r3, lr} = 20 B) restores strict 8-byte AAPCS alignment
+ * (orig_sp - 48) before calling zqp2_apply_isp_profile(r5, r4).
+ * When g_zqp2_custom_sim == 0: 4 instructions, 0 stack, 100% stock output.
+ * -------------------------------------------------------------------------- */
+tramp_isp_post:
+    ldr     ip, .Lconst_custom_sim
+    ldrb    ip, [ip]
+    cmp     ip, #0
+    beq     .Lisp_post_ret
+    push    {r0-r3, lr}             /* 5 words = 20 B -> strict 8-byte aligned */
+    mov     r0, r5                  /* arg0: out_isp_regs (5,748 B) */
+    mov     r1, r4                  /* arg1: in_params */
+    bl      zqp2_apply_isp_profile
+    pop     {r0-r3, lr}
+.Lisp_post_ret:
+    pop     {r4, r5, r6, r7, r8, fp, pc}
+
 /* Literal pool (strictly read-only constants & verified stock return targets) */
     .align 2
 .Lconst_lr_cur_tok:     .word 0x01366BA8
@@ -258,7 +329,9 @@ tramp_back_key:
 .Lconst_ui_open:        .word g_zqp1_ui_open
 .Lconst_overlay_active: .word g_zqp1_overlay_active
 .Lconst_back_pressed:   .word g_zqp1_back_pressed
+.Lconst_custom_sim:     .word g_zqp2_custom_sim
 .Lconst_utf16_ptrs:     .word g_zqp1_utf16_ptrs
+.Lconst_fs_utf16_ptrs:  .word g_zqp2_fs_utf16_ptrs
 .Lconst_iq_label:       .word g_zqp1_iq_label_utf16
 
 .Lret_14ca160:          .word 0x014CA160
