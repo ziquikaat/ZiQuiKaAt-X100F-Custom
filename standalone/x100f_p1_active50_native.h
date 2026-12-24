@@ -28,6 +28,7 @@ extern const uint8_t g_zqp1_pack_bytes[ZQP1_PACK_SIZE];
 extern const uint32_t g_zqp1_menu_desc[10];
 extern const uint16_t *const g_zqp1_utf16_ptrs[ZQP1_RECIPE_COUNT * 2u];
 extern volatile uint8_t g_zqp1_ui_open;
+extern volatile uint8_t g_zqp1_overlay_active;
 
 /* C hook entry points invoked by standalone/x100f_p1_trampolines.S */
 uint32_t zqp1_hook_fn3_slot(void);

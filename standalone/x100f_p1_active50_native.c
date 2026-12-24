@@ -120,6 +120,7 @@ typedef struct {
 
 static zqp1_runtime g_rt;
 volatile uint8_t g_zqp1_ui_open = 0u;
+volatile uint8_t g_zqp1_overlay_active = 0u;
 
 static void dbg_push(uint32_t tag, uint32_t lr, uint32_t a0, uint32_t a1) {
     uint32_t slot = g_rt.dbg.ring_total % ZQP1_DBG_RING_CAP;
@@ -232,8 +233,8 @@ static uint32_t hw_snap_bank0(void) {
     return (raw << 24) | (wb << 16) | fs;
 }
 static void hw_dump_dbg(void) {
-    static const uint8_t k_magic[8] = {'Z','Q','P','1','D','A',0,0};
-    static const uint8_t k_end[8]   = {'E','N','D','_','D','A',0,0};
+    static const uint8_t k_magic[8] = {'Z','Q','P','1','D','B',0,0};
+    static const uint8_t k_end[8]   = {'E','N','D','_','D','B',0,0};
     static const uint8_t k_path[15] = {
         'A',':','\\','Z','Q','P','1','D','B','G','.','B','I','N',0
     };
@@ -697,13 +698,16 @@ uint32_t zqp1_hook_notify(
         if (rc == ZQR_HANDLED_SKIP_STOCK) {
             if (reason == ZQR_CLOSE_OK_A || reason == ZQR_CLOSE_OK_B) {
                 g_rt.ok_count++;
+                g_zqp1_overlay_active = 1u;
                 /* Re-stamp committed recipe in pure RAM after 0x014BBC30 Bank0 reload. */
                 restamp_active_intent_locked();
             } else {
                 g_rt.back_count++;
+                g_zqp1_overlay_active = g_rt.res.has_committed;
             }
         } else {
             g_rt.err_count++;
+            g_zqp1_overlay_active = 0u;
             if (g_rt.res.state == ZQR_OPEN) g_rt.res.state = ZQR_READY;
         }
         if (!g_rt.dbg_dumped) {
@@ -753,6 +757,7 @@ void zqp1_hook_prop_apply(uint32_t prop_id, uint32_t token) {
 void zqp1_host_reset(const zqp1_host_ops *ops) {
     rt_zero(&g_rt, sizeof(g_rt));
     g_zqp1_ui_open = 0u;
+    g_zqp1_overlay_active = 0u;
     g_host_ops = *ops;
 }
 uint8_t zqp1_host_get_state(void) {

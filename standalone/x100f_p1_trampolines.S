@@ -24,6 +24,7 @@
     .global tramp_notify
     .global tramp_get_string
     .global tramp_prop_apply
+    .global tramp_skip_c1b6c0
 
     .extern zqp1_hook_fn3_slot
     .extern zqp1_hook_fn3_launch
@@ -33,9 +34,10 @@
     .extern zqp1_hook_notify
     .extern zqp1_hook_prop_apply
     .extern g_zqp1_ui_open
+    .extern g_zqp1_overlay_active
     .extern g_zqp1_utf16_ptrs
 
-/* 40-byte header / entry directory at start of Region B (0x00103200) */
+/* 44-byte header / entry directory at start of Region B (0x00103200) */
 zqp1_header:
     .ascii "ZQP1A50\0"          /* +0x00 magic */
     .word tramp_fn_slot         /* +0x08 Hook 1: 0x00BEDC2C */
@@ -46,6 +48,7 @@ zqp1_header:
     .word tramp_notify          /* +0x1C Hook 6: 0x014C9248 */
     .word tramp_get_string      /* +0x20 Hook 7: 0x025D5F94 */
     .word tramp_prop_apply      /* +0x24 Hook 8: 0x014BE8EC */
+    .word tramp_skip_c1b6c0     /* +0x28 Hook 9: 0x00C1B6C0 (leaf) */
 
 /* --------------------------------------------------------------------------
  * Hook 1: 0x00BEDC2C (Fn slot map; displaced: 0xE92D4800 push {fp, lr})
@@ -251,6 +254,23 @@ tramp_prop_apply:
     push    {r4-sl, fp, lr}
     ldr     pc, .Lret_14be8f0
 
+/* --------------------------------------------------------------------------
+ * Hook 9: 0x00C1B6C0 (Leaf guard inside 0x00C161D8 -> 0x00C0B718; displaced: push {fp, lr})
+ * When a recipe overlay is active (g_zqp1_overlay_active != 0), skips the
+ * 0x2DE NVRAM save (which calls 0x00BB650C EEPROM reload and wipes all 13
+ * RAM-only recipe bytes on menu exit 0x01478D80 and shutter 0x014625E0).
+ * Pure 6-instruction leaf (0 stack, 0 IPC, 0 boot impact when overlay == 0).
+ * -------------------------------------------------------------------------- */
+tramp_skip_c1b6c0:
+    ldr     ip, .Lconst_overlay_active
+    ldrb    ip, [ip]
+    cmp     ip, #0
+    bne     .Lc1b6c0_skip
+    push    {fp, lr}
+    ldr     pc, .Lret_c1b6c4
+.Lc1b6c0_skip:
+    bx      lr
+
 /* Literal pool (strictly read-only constants & verified stock return targets) */
     .align 2
 .Lconst_lr_fn3_disp:    .word 0x01477D4C
@@ -260,6 +280,7 @@ tramp_prop_apply:
 .Lconst_lr_cur_tok2:    .word 0x01362FC8
 .Lconst_prop_film:      .word 0x000001D6
 .Lconst_ui_open:        .word g_zqp1_ui_open
+.Lconst_overlay_active: .word g_zqp1_overlay_active
 .Lconst_utf16_ptrs:     .word g_zqp1_utf16_ptrs
 
 .Lret_bedc30:           .word 0x00BEDC30
@@ -271,6 +292,7 @@ tramp_prop_apply:
 .Lret_14c924c:          .word 0x014C924C
 .Lret_25d5f9c:          .word 0x025D5F9C
 .Lret_14be8f0:          .word 0x014BE8F0
+.Lret_c1b6c4:           .word 0x00C1B6C4
 
 /* Freestanding ARM EABI struct-copy / zero helpers (48 bytes total, zero libc) */
     .section .text.zqp1_aeabi, "ax", %progbits
