@@ -64,18 +64,53 @@ ORIG_L2_CAP = 0xE3530C02  # cmp r3, #512
 NEW_L2_CAP = 0xE3530F78   # cmp r3, #480 -> ceiling 0x00100000
 
 HOOK_SITES: list[tuple[str, int, list[int], str]] = [
-    ("tramp_fn_slot",     0x00BEDC2C, [0xE92D4800], "b"),
-    ("tramp_fn_launch",   0x014AD610, [0xE92D4800], "b"),
-    ("tramp_lookup_desc", 0x00BEC034, [0xE52DB004], "b"),
-    ("tramp_avail",       0x014CA15C, [0xE92D4FF0], "b"),
-    ("tramp_cur_tok",     0x014C8348, [0xE92D4870], "b"),
-    ("tramp_notify",      0x014C9248, [0xE92D4818], "b"),
+    ("tramp_avail",         0x014CA15C, [0xE92D4FF0], "b"),
+    ("tramp_cur_tok",       0x014C8348, [0xE92D4870], "b"),
+    ("tramp_notify",        0x014C9248, [0xE92D4818], "b"),
     ("tramp_get_string",    0x025D5F94, [0xE92D4800, 0xE28DB004], "ldr_pc"),
     ("tramp_prop_apply",    0x014BE8EC, [0xE92D4FF0], "b"),
     ("tramp_guard_bb650c",  0x00BB650C, [0xE92D4810], "b"),
     ("tramp_guard_bb639c",  0x00BB639C, [0xE92D4810], "b"),
     ("tramp_back_key",      0x013F78F4, [0xE92D4818], "b"),
 ]
+
+# Stock I.Q. menu descriptor (req=0x32) at 0x00E70C20:
+# +0x10 (0x00E70C30) = rows_ptr (stock 0x00E8A164, 17 rows + sentinel)
+# +0x14 (0x00E70C34) = disp_ptr (stock 0x00E67544, 17 x 48 B records)
+ADDR_IQ_DESC = 0x00E70C20
+ADDR_IQ_ROWS_PTR = 0x00E70C30
+ADDR_IQ_DISP_PTR = 0x00E70C34
+ORIG_IQ_ROWS_ADDR = 0x00E8A164
+ORIG_IQ_DISP_ADDR = 0x00E67544
+
+STOCK_IQ_ROWS: list[tuple[int, int]] = [
+    (0x0000003D, 0x00E6EB5C),  # [0]  IMAGE SIZE
+    (0x0000003F, 0x00EA10F8),  # [1]  IMAGE QUALITY
+    (0x000000C7, 0x00E62FAC),  # [2]  RAW RECORDING
+    (0x00000018, 0x00E69F1C),  # [3]  FILM SIMULATION
+    (0x000000C8, 0x00E7E734),  # [4]  GRAIN EFFECT
+    (0x00000019, 0x00E8AA54),  # [5]  DYNAMIC RANGE
+    (0x0000001F, 0x00E90400),  # [6]  WHITE BALANCE
+    (0x0000001D, 0x00E70D24),  # [7]  HIGHLIGHT TONE
+    (0x0000001E, 0x00E9D420),  # [8]  SHADOW TONE
+    (0x00000003, 0x00E9A248),  # [9]  COLOR
+    (0x0000001C, 0x00E8E450),  # [10] SHARPNESS
+    (0x00000020, 0x00E9A8AC),  # [11] NOISE REDUCTION
+    (0x0000005C, 0x00E6527C),  # [12] LONG EXPOSURE NR
+    (0x0000005B, 0x00E94058),  # [13] LENS MODULATION OPTIMIZER
+    (0x000000C9, 0x00E67294),  # [14] COLOR SPACE
+    (0x0000005E, 0x00E70634),  # [15] SELECT CUSTOM SETTING
+    (0x0000005F, 0x00E5C3E8),  # [16] EDIT/SAVE CUSTOM SETTING
+]
+STOCK_IQ_DISP_ICON = 0x000005A2
+STOCK_IQ_DISP_STR_IDS: list[int] = [
+    0x0677, 0x0681, 0x0584, 0x068B, 0x057D, 0x068C, 0x0692, 0x0694,
+    0x0695, 0x0696, 0x0697, 0x0698, 0x0699, 0x069E, 0x05AF, 0x06A3,
+    0x06B2,
+]
+IQ_RECIPE_LIB_TOKEN = 0x000001F0
+IQ_RECIPE_LIB_STR_ID = 0x000004F9
+IQ_RECIPE_LIB_LABEL = "RECIPE LIBRARY"
 
 REGION_A_BASE = 0x00100000
 REGION_A_SIZE = 0x00003000  # 12,288 B
@@ -241,19 +276,20 @@ def generate_ui_data_c(pack: bytes, names: list[str], descs: list[str]) -> str:
     lines.append("};")
     lines.append("")
 
-    # 40-byte Menu Descriptor mirroring stock FILM_SIM 0x00E85E94:
-    #   +0x00: 0x01D6030D (req=0x0D, style=0x03, prop=0x01D6)
-    #   +0x04: 0x0000000B (page_size = 11 -> 5 pages for 50 recipes)
-    #   +0x08: 0, +0x0C: 0
+    # 40-byte Menu Descriptor for I.Q. -> [17] RECIPE LIBRARY (private prop 0x07FE):
+    #   +0x00: 0x07FE0332 (req=0x32, style=0x03 2-line title+desc, prop=0x07FE)
+    #   +0x04: 0x00000008 (page_size = 8 -> 7 pages for 50 recipes, matches stock I.Q.)
+    #   +0x08: 0
+    #   +0x0C: 0x00E70C20 (parent = stock I.Q. menu descriptor)
     #   +0x10: &g_zqp1_row_tbl[0]
     #   +0x14: &g_zqp1_disp_tbl[0]
-    #   +0x18: 0x0000000D, +0x1C: 0, +0x20: 0, +0x24: 0x00000001
+    #   +0x18: 0x00000032 (screen ID), +0x1C..+0x24: zeros
     lines.append('__attribute__((section(".rodata.zqp1_ui"), aligned(4), used))')
     lines.append("const uint32_t g_zqp1_menu_desc[10] = {")
-    lines.append("    0x01d6030du,")
-    lines.append("    0x0000000bu,")
+    lines.append("    0x07fe0332u,")
+    lines.append("    0x00000008u,")
     lines.append("    0x00000000u,")
-    lines.append("    0x00000000u,")
+    lines.append(f"    0x{ADDR_IQ_DESC:08x}u,")
     lines.append("#ifdef ZQP1_HOST_TEST")
     lines.append("    0x00000000u,")
     lines.append("    0x00000000u,")
@@ -261,10 +297,48 @@ def generate_ui_data_c(pack: bytes, names: list[str], descs: list[str]) -> str:
     lines.append("    (uint32_t)(uintptr_t)&g_zqp1_row_tbl[0],")
     lines.append("    (uint32_t)(uintptr_t)&g_zqp1_disp_tbl[0],")
     lines.append("#endif")
-    lines.append("    0x0000000du,")
+    lines.append("    0x00000032u,")
     lines.append("    0x00000000u,")
     lines.append("    0x00000000u,")
-    lines.append("    0x00000001u,")
+    lines.append("    0x00000000u,")
+    lines.append("};")
+    lines.append("")
+
+    # UTF-16LE label for I.Q. row [17] (str_id = 0x04F9 -> "RECIPE LIBRARY")
+    iq_u16 = [ord(ch) for ch in IQ_RECIPE_LIB_LABEL] + [0]
+    iq_arr = ", ".join(f"0x{c:04x}u" for c in iq_u16)
+    lines.append('__attribute__((section(".rodata.zqp1_iq"), aligned(2), used))')
+    lines.append(f"const uint16_t g_zqp1_iq_label_utf16[{len(iq_u16)}] = {{ {iq_arr} }};")
+    lines.append("")
+
+    # Extended I.Q. row table (17 stock rows + row [17] RECIPE LIBRARY + sentinel)
+    lines.append('__attribute__((section(".rodata.zqp1_iq"), aligned(4), used))')
+    lines.append(f"const uint32_t g_zqp1_iq_rows[{(len(STOCK_IQ_ROWS) + 2) * 2}] = {{")
+    for tok, child in STOCK_IQ_ROWS:
+        lines.append(f"    0x{tok:08x}u, 0x{child:08x}u,")
+    lines.append("#ifdef ZQP1_HOST_TEST")
+    lines.append(f"    0x{IQ_RECIPE_LIB_TOKEN:08x}u, 0x00000000u,")
+    lines.append("#else")
+    lines.append(
+        f"    0x{IQ_RECIPE_LIB_TOKEN:08x}u, (uint32_t)(uintptr_t)&g_zqp1_menu_desc[0],"
+    )
+    lines.append("#endif")
+    lines.append("    0x7ffffffeu, 0x00000000u,")
+    lines.append("};")
+    lines.append("")
+
+    # Extended I.Q. display table (17 stock records + row [17] RECIPE LIBRARY)
+    lines.append('__attribute__((section(".rodata.zqp1_iq"), aligned(4), used))')
+    lines.append(
+        f"const uint32_t g_zqp1_iq_disp[{(len(STOCK_IQ_DISP_STR_IDS) + 1) * 12}] = {{"
+    )
+    for sid in STOCK_IQ_DISP_STR_IDS + [IQ_RECIPE_LIB_STR_ID]:
+        lines.append(
+            f"    0x{STOCK_IQ_DISP_ICON:08x}u, 0x{sid:08x}u, "
+            "0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, "
+            "0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, "
+            "0x00000000u, 0x00000000u,"
+        )
     lines.append("};")
     lines.append("")
     return "\n".join(lines)
@@ -293,6 +367,7 @@ SECTIONS
     {{
         __zqp1_code_start = .;
         KEEP(*(.text.zqp1_trampolines))
+        KEEP(*(.rodata.zqp1_iq))
         *(.text .text.*)
         *(.rodata .rodata.*)
         . = ALIGN(4);
@@ -529,7 +604,32 @@ def patch_firmware(
             )
         struct.pack_into("<I", buf, ADDR_L2_CAP, NEW_L2_CAP)
 
-        # 3. Verify and patch all 7 clean function-entry hooks
+        # 3. Verify stock I.Q. tables bit-for-bit and patch 0x00E70C30/0x00E70C34
+        expected_iq_rows = b"".join(
+            struct.pack("<2I", tok, child) for tok, child in STOCK_IQ_ROWS
+        ) + struct.pack("<2I", 0x7FFFFFFE, 0)
+        if raw[ORIG_IQ_ROWS_ADDR : ORIG_IQ_ROWS_ADDR + len(expected_iq_rows)] != expected_iq_rows:
+            raise RuntimeError("Stock I.Q. row table at 0x00E8A164 mismatch!")
+        expected_iq_disp = b"".join(
+            struct.pack("<12I", STOCK_IQ_DISP_ICON, sid, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+            for sid in STOCK_IQ_DISP_STR_IDS
+        )
+        if raw[ORIG_IQ_DISP_ADDR : ORIG_IQ_DISP_ADDR + len(expected_iq_disp)] != expected_iq_disp:
+            raise RuntimeError("Stock I.Q. display table at 0x00E67544 mismatch!")
+
+        orig_iq_rows_ptr = struct.unpack_from("<I", buf, ADDR_IQ_ROWS_PTR)[0]
+        orig_iq_disp_ptr = struct.unpack_from("<I", buf, ADDR_IQ_DISP_PTR)[0]
+        if orig_iq_rows_ptr != ORIG_IQ_ROWS_ADDR or orig_iq_disp_ptr != ORIG_IQ_DISP_ADDR:
+            raise RuntimeError(
+                f"Stock I.Q. descriptor ptr mismatch: "
+                f"rows=0x{orig_iq_rows_ptr:08x}, disp=0x{orig_iq_disp_ptr:08x}"
+            )
+        new_iq_rows_ptr = res["symbols"]["g_zqp1_iq_rows"]
+        new_iq_disp_ptr = res["symbols"]["g_zqp1_iq_disp"]
+        struct.pack_into("<I", buf, ADDR_IQ_ROWS_PTR, new_iq_rows_ptr)
+        struct.pack_into("<I", buf, ADDR_IQ_DISP_PTR, new_iq_disp_ptr)
+
+        # 4. Verify and patch all 8 clean function-entry hooks (Fn3 100% stock!)
         hook_records = []
         for sym_name, addr, expected_words, mode in HOOK_SITES:
             target = res["tramp_addrs"][sym_name]
@@ -561,13 +661,16 @@ def patch_firmware(
                 }
             )
 
-        # 4. Copy linked Region A (.zqp1_data) and Region B (.zqp1_code) into zero caves
+        # 5. Copy linked Region A (.zqp1_data) and Region B (.zqp1_code) into zero caves
         buf[REGION_A_BASE : REGION_A_BASE + len(data_bytes)] = data_bytes
         buf[REGION_B_BASE : REGION_B_BASE + len(code_bytes)] = code_bytes
 
-        # 5. Double-check Owner Full preload gap [0x103000..0x103200) is byte-identical
+        # 6. Double-check Owner Full preload gap [0x103000..0x103200) and Fn3 sites untouched
         if buf[PRELOAD_GAP_LO:PRELOAD_GAP_HI] != raw[PRELOAD_GAP_LO:PRELOAD_GAP_HI]:
             raise RuntimeError("Owner Full preload gap was unexpectedly modified!")
+        for fn3_addr in (0x00BEDC2C, 0x014AD610, 0x00BEC034):
+            if buf[fn3_addr : fn3_addr + 4] != raw[fn3_addr : fn3_addr + 4]:
+                raise RuntimeError(f"Stock Fn3 site 0x{fn3_addr:08x} was modified!")
 
         out_bytes = bytes(buf)
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -575,7 +678,8 @@ def patch_firmware(
         out_sha = sha256_bytes(out_bytes)
 
         manifest = {
-            "build_type": "x100f_212_p1_active50_native",
+            "build_type": "x100f_212_p1_iq_menu_active50",
+            "entry_point": "I.Q. -> Page 3 -> [17] RECIPE LIBRARY (Fn3 100% stock)",
             "input_size": len(raw),
             "input_sha256": in_sha,
             "output_size": len(out_bytes),
@@ -589,6 +693,20 @@ def patch_firmware(
                 "original": f"0x{ORIG_L2_CAP:08x}",
                 "patched": f"0x{NEW_L2_CAP:08x}",
             },
+            "iq_menu_patches": [
+                {
+                    "field": "iq_rows_ptr",
+                    "site": f"0x{ADDR_IQ_ROWS_PTR:08x}",
+                    "original": f"0x{ORIG_IQ_ROWS_ADDR:08x}",
+                    "patched": f"0x{new_iq_rows_ptr:08x}",
+                },
+                {
+                    "field": "iq_disp_ptr",
+                    "site": f"0x{ADDR_IQ_DISP_PTR:08x}",
+                    "original": f"0x{ORIG_IQ_DISP_ADDR:08x}",
+                    "patched": f"0x{new_iq_disp_ptr:08x}",
+                },
+            ],
             "hooks": hook_records,
             "layout": res["layout"],
             "region_a_sha256": sha256_bytes(data_bytes),
@@ -598,6 +716,7 @@ def patch_firmware(
                 "c1_c7_writes": 0,
                 "nor_flash_writes": 0,
                 "custom_wb_writes": 0,
+                "fn3_stock_untouched": True,
                 "preload_gap_preserved": True,
                 "hardware_tested": False,
             },

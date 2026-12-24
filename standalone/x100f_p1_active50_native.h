@@ -19,6 +19,7 @@
 #define ZQP1_PACK_SIZE          UINT32_C(4816)
 #define ZQP1_RECIPE_COUNT       UINT32_C(50)
 #define ZQP1_STR_ID_BASE        UINT32_C(0x0475)
+#define ZQP1_IQ_STR_ID          UINT32_C(0x04F9)
 #define ZQP1_PASSTHROUGH_U32    UINT32_C(0xFFFFFFFF)
 
 #define ZQP1_BOOT_EPOCH         UINT32_C(0x5A515031) /* "ZQP1" */
@@ -27,14 +28,13 @@
 extern const uint8_t g_zqp1_pack_bytes[ZQP1_PACK_SIZE];
 extern const uint32_t g_zqp1_menu_desc[10];
 extern const uint16_t *const g_zqp1_utf16_ptrs[ZQP1_RECIPE_COUNT * 2u];
+extern const uint16_t g_zqp1_iq_label_utf16[];
 extern volatile uint8_t g_zqp1_ui_open;
 extern volatile uint8_t g_zqp1_overlay_active;
 extern volatile uint8_t g_zqp1_back_pressed;
 
-/* C hook entry points invoked by standalone/x100f_p1_trampolines.S */
-uint32_t zqp1_hook_fn3_slot(void);
-uint32_t zqp1_hook_fn3_launch(void);
-uint32_t zqp1_hook_lookup_desc(uint32_t lr, uint32_t req_id);
+/* C hook entry points invoked by standalone/x100f_p1_trampolines.S
+ * (Fn3 is 100% stock untouched; Recipe Library lives at I.Q. row [17]). */
 uint32_t zqp1_hook_availability(uint32_t lr, uint32_t prop_id, uint32_t token);
 uint32_t zqp1_hook_current_token(
     uint32_t lr,
@@ -64,6 +64,7 @@ typedef struct {
     void (*osd_sync)(uint32_t cmd, uint32_t prop);
     void (*rec_setparam)(void);
     uint32_t (*read_focused_index)(void);
+    uint32_t (*read_active_desc)(void);
     int (*hw_invariants_ok)(void);
     uint32_t desc_handle;
 } zqp1_host_ops;
