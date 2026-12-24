@@ -33,6 +33,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +44,12 @@ OWNER_FULL_SHA256 = (
     "bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358"
 )
 PACK_PATH = REPO_ROOT / "recipe-library" / "active-50" / "host-extended-50.zqf"
+JSON_PATH = (
+    REPO_ROOT
+    / "recipe-library"
+    / "active-50"
+    / "x100f_50_pink_portrait_recipes_2026.json"
+)
 CSV_PATH = (
     REPO_ROOT / "recipe-library" / "active-50" / "x100f_50_pink_portrait_recipes_2026.csv"
 )
@@ -108,7 +115,16 @@ def encode_b(pc: int, target: int) -> int:
     return 0xEA000000 | (imm24 & 0xFFFFFF)
 
 
-def load_active50_inputs() -> tuple[bytes, list[str]]:
+def _to_x100f_ascii(text: str, max_len: int = 19) -> str:
+    s = text.replace("đ", "d").replace("Đ", "D")
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode("ascii")
+    s = " ".join(s.split()).strip()
+    if len(s) > max_len:
+        s = s[:max_len].rstrip(" /,-")
+    return s
+
+
+def load_active50_inputs() -> tuple[bytes, list[str], list[str]]:
     pack = PACK_PATH.read_bytes()
     if len(pack) != EXPECTED_PACK_SIZE:
         raise RuntimeError(
@@ -137,10 +153,23 @@ def load_active50_inputs() -> tuple[bytes, list[str]]:
             names.append(label)
     if len(names) != 50:
         raise RuntimeError(f"Expected 50 recipes in CSV, found {len(names)}")
-    return pack, names
+
+    jdata = json.loads(JSON_PATH.read_text(encoding="utf-8"))
+    jrec = jdata["recipes"] if isinstance(jdata, dict) else jdata
+    if len(jrec) != 50:
+        raise RuntimeError(f"Expected 50 recipes in JSON, found {len(jrec)}")
+    descs: list[str] = []
+    for idx, rec in enumerate(jrec, start=1):
+        if int(rec["id"]) != idx:
+            raise RuntimeError(f"JSON ID mismatch at row {idx}: {rec['id']}")
+        desc = _to_x100f_ascii(str(rec.get("style_vi", "")), max_len=19)
+        if not desc:
+            desc = "X100F Recipe"
+        descs.append(desc)
+    return pack, names, descs
 
 
-def generate_ui_data_c(pack: bytes, names: list[str]) -> str:
+def generate_ui_data_c(pack: bytes, names: list[str], descs: list[str]) -> str:
     lines: list[str] = [
         "#include <stdint.h>",
         '#include "x100f_p1_active50_native.h"',
@@ -156,7 +185,7 @@ def generate_ui_data_c(pack: bytes, names: list[str]) -> str:
     lines.append("};")
     lines.append("")
 
-    # UTF-16LE string literals for GetString(0x7000..0x7031)
+    # UTF-16LE string literals for GetString(0x0475..0x04A6 names, 0x04A7..0x04D8 descs)
     for idx, label in enumerate(names):
         u16s = [ord(ch) for ch in label] + [0]
         arr = ", ".join(f"0x{c:04x}u" for c in u16s)
@@ -164,12 +193,21 @@ def generate_ui_data_c(pack: bytes, names: list[str]) -> str:
             f'__attribute__((section(".rodata.zqp1_ui"), aligned(2), used)) '
             f"static const uint16_t zqp1_name_{idx:02d}[{len(u16s)}] = {{ {arr} }};"
         )
+    for idx, desc in enumerate(descs):
+        u16s = [ord(ch) for ch in desc] + [0]
+        arr = ", ".join(f"0x{c:04x}u" for c in u16s)
+        lines.append(
+            f'__attribute__((section(".rodata.zqp1_ui"), aligned(2), used)) '
+            f"static const uint16_t zqp1_desc_{idx:02d}[{len(u16s)}] = {{ {arr} }};"
+        )
     lines.append("")
 
     lines.append('__attribute__((section(".rodata.zqp1_ui"), aligned(4), used))')
-    lines.append(f"const uint16_t *const g_zqp1_utf16_ptrs[{len(names)}] = {{")
+    lines.append(f"const uint16_t *const g_zqp1_utf16_ptrs[{len(names) * 2}] = {{")
     for idx in range(len(names)):
         lines.append(f"    zqp1_name_{idx:02d},")
+    for idx in range(len(descs)):
+        lines.append(f"    zqp1_desc_{idx:02d},")
     lines.append("};")
     lines.append("")
 
@@ -185,14 +223,15 @@ def generate_ui_data_c(pack: bytes, names: list[str]) -> str:
 
     # Display table: 50 x 48 B (12 uint32_t per row), matching stock 0x00E67B44 layout:
     #   +0x00 icon (0x044A), +0x04 0, +0x08 str_id (0x0475+i, <= 0xAF3),
-    #   +0x0C sub_str_id (0x0162), +0x10 bar bitmap (0xFF000475), +0x14..+0x2C zeros
+    #   +0x0C sub_str_id (0x04A7+i, <= 0xAF3), +0x10 bar bitmap (0xFF000475), +0x14..+0x2C zeros
     lines.append('__attribute__((section(".rodata.zqp1_ui"), aligned(4), used))')
     lines.append(f"static const uint32_t g_zqp1_disp_tbl[{len(names) * 12}] = {{")
     for idx in range(len(names)):
         sid = STR_ID_BASE + idx
+        sub_sid = STR_ID_BASE + len(names) + idx
         lines.append(
             f"    0x{FILM_SIM_ICON_ID:08x}u, 0x00000000u, "
-            f"0x{sid:08x}u, 0x{FILM_SIM_DESC_SUB_STR_ID:08x}u, "
+            f"0x{sid:08x}u, 0x{sub_sid:08x}u, "
             f"0x{FILM_SIM_BAR_ICON_ID:08x}u, 0x00000000u, "
             f"0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u,"
         )
@@ -276,9 +315,9 @@ SECTIONS
 
 
 def compile_and_link(work_dir: Path) -> dict[str, Any]:
-    pack, names = load_active50_inputs()
+    pack, names, descs = load_active50_inputs()
     gen_c = work_dir / "zqp1_ui_data.c"
-    gen_c.write_text(generate_ui_data_c(pack, names), encoding="utf-8")
+    gen_c.write_text(generate_ui_data_c(pack, names, descs), encoding="utf-8")
 
     ld_script = work_dir / "zqp1.ld"
     ld_script.write_text(generate_linker_script(), encoding="utf-8")

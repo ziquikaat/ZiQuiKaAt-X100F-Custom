@@ -136,11 +136,12 @@ Toàn bộ mã nguồn sạch (C99 freestanding + ARM32 thuần, `0` libc, `0` h
     - `bank0_snap[0]` (ngay trước `0x014B8AC0`): `0x01010001` (`raw[0x01122F4E]=1 (Astia)`, `GET212(0x1AE)=1 (Daylight)`, `GET212(0x1D6)=1`) — `zqp1_color_write` ghi đúng 100% vào Bank0!
     - `bank0_snap[1]` (ngay sau `0x014B8AC0`): **`0x00000000`** (`raw=0, wb=0, fs=0`) — bị xóa sạch ngay bên trong `0x014B8AC0`!
     - Quét BFS toàn đồ thị gọi của `0x014B8AC0` (546 hàm): 11 hàm đẩy thông số màu đầu tiên (`0x00C15538..0x00C1599C`) hoàn toàn sạch (`0` nhánh tới NVRAM/reload), nhưng hàm cuối **`0x00C161D8`** có nhánh ẩn `0x00C0B718 -> 0x00C1B6C0 -> 0x00B51098 -> 0x00BE2490 -> 0x00BB650C` **tải lại toàn bộ Bank0 từ NVRAM**, lập tức ghi đè mất toàn bộ 13 thông số RAM của recipe (tương tự `0x014B8B3C` cũng có 11 nhánh gọi `0x00B51098`).
-- **Bản ứng viên P1-v7 (`ffboot_p1_active50_v7.bin`, SHA-256 `9f1b98b32c75094eb49b8039a393855b37f06efc47d6a66c476682dc9e189cec`)**:
+- **Bản ứng viên P1-v7 (`ffboot_p1_active50_v7.bin`, SHA-256 `d47de811e395bf7bf3c304301d9b028f0c9db91b9ff4a3daab805c04f2b120f9`)**:
   1. **Loại bỏ hoàn toàn `0x014B8AC0`, `0x00C161D8` và `0x014B8B3C`**.
   2. Gọi trực tiếp **11 hàm đẩy Bank0 → ISP shadow `0x0112F560` thuần RAM** (`0x00C15538` DR, `0x00C15458` FilmSim, `0x00C150E0` WB, `0x00C0BBBC` Kelvin, `0x00C151C0` WB Fine, `0x00C15608` Color, `0x00C0C2C8` Grain, `0x00C153C0` Sharpness, `0x00C15A34` Highlight, `0x00C15ACC` Shadow, `0x00C1599C` NR) + `0x00BF2E44(sr)` + `0x00BF2ED8(sb)` + `0x01462440()` (`rec_setparam` IPC `0x020D` tới Task 3 Live View). Cả 14 hàm đều đạt `forbidden_hits = 0` qua BFS toàn bộ firmware (`0` đường tới NVRAM/Bank0 reload/C1–C7).
-  3. **Kiểm chứng build & host**:
-     - `check-link`: `LINK_OK`, dùng `29.336 / 32.256 B` (Region A dư `2.224 B`, Region B dư `696 B`).
+  3. **Dòng mô tả riêng (`style_vi`) dưới tên mỗi preset**: thay `disp_tbl[+0x0C]` (trước là chuỗi stock `0x0162` `"Ideal for a wide range of subjects"`) sang dải `0x04A7..0x04D8` (`<= 0xAF3`, khóa bởi `g_zqp1_ui_open`), hiển thị mô tả ASCII không dấu (do font X100F 2.12 không có glyph tiếng Việt có dấu, ví dụ `"Sakura / Trong treo"`, `"Sakura / Nhat Ban"`, `"Pastel / Mong mo"`).
+  4. **Kiểm chứng build & host**:
+     - `check-link`: `LINK_OK`, dùng `31.468 / 32.256 B` (Region A dư `92 B`, Region B dư `696 B`).
      - `test_x100f_active50_resident_core` + `test_x100f_p1_active50_native` (ASan/UBSan, `-Werror`, cấm tuyệt đối gọi `isp_commit`/`osd_sync`): **PASS**.
      - ELF audit: `0` VFP/NEON, `0` literal NVRAM/reload (`0x00BB639C`/`0x00CD431C`/`0x00BE2490`/`0x00B51098`/`0x00BB65C0`/`0x00BB650C`/`0x00C161D8`/`0x014B8B3C`/`0x014B8AC0`), preload gap `0x103000..0x103200` nguyên vẹn.
 
