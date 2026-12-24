@@ -97,13 +97,12 @@ tramp_fn_launch:
 
 /* --------------------------------------------------------------------------
  * Hook 3: 0x00BEC034 (Menu descriptor lookup; displaced: 0xE52DB004 push {fp})
- * Fast-path: only intercept r0==0x0D when LR==0x01366430.
+ * Fast-path: only intercept r0==0x0D; C handler gates on ZQR_OPEN and verified
+ * menu-UI reader LRs (0x01362F00..0x01366500 excl. 0x01363CD0, and 0x00B51xxx)
+ * so 0x013636BC (disp_tbl) and all row renderers see g_zqp1_menu_desc.
  * -------------------------------------------------------------------------- */
 tramp_lookup_desc:
     cmp     r0, #0x0D
-    bne     .Llookup_stock
-    ldr     ip, .Lconst_lr_lookup
-    cmp     lr, ip
     bne     .Llookup_stock
     push    {r0-r3, ip, lr}     /* 6 words = 24 B (strict 8-byte AAPCS aligned) */
     mov     r1, r0              /* arg1: req_id */
@@ -121,15 +120,17 @@ tramp_lookup_desc:
 
 /* --------------------------------------------------------------------------
  * Hook 4: 0x014CA15C (Row availability; displaced: 0xE92D4FF0 push {r4-sl,fp,lr})
- * Fast-path: only intercept r0==0x1D6 when LR==0x01366A9C.
+ * Fast-path: only intercept r0==0x1D6 AND private token 0x100 <= r1 < 0x132
+ * (covers 0x01366A9C plus UI renderer callers 0x01362FA0/33FC/34CC/3570).
+ * Stock Film Sim tokens (0..15) pass straight through with zero overhead.
  * -------------------------------------------------------------------------- */
 tramp_avail:
     ldr     ip, .Lconst_prop_film
     cmp     r0, ip
     bne     .Lavail_stock
-    ldr     ip, .Lconst_lr_avail
-    cmp     lr, ip
-    bne     .Lavail_stock
+    sub     ip, r1, #0x100
+    cmp     ip, #50
+    bhs     .Lavail_stock
     push    {r0-r3, ip, lr}
     mov     r2, r1              /* arg2: token */
     mov     r1, r0              /* arg1: prop_id */
@@ -147,7 +148,7 @@ tramp_avail:
 
 /* --------------------------------------------------------------------------
  * Hook 5: 0x014C8348 (Current token; displaced: 0xE92D4870 push {r4-r6,fp,lr})
- * Fast-path: only intercept r3==0x1D6 when LR==0x01366BA8.
+ * Fast-path: only intercept r3==0x1D6 when LR==0x01366BA8 or LR==0x01362FC8.
  * C prototype: zqp1_hook_current_token(lr, arg0, arg1, req_id, prop_id)
  * -------------------------------------------------------------------------- */
 tramp_cur_tok:
@@ -156,7 +157,11 @@ tramp_cur_tok:
     bne     .Lcur_tok_stock
     ldr     ip, .Lconst_lr_cur_tok
     cmp     lr, ip
+    beq     .Lcur_tok_enter
+    ldr     ip, .Lconst_lr_cur_tok2
+    cmp     lr, ip
     bne     .Lcur_tok_stock
+.Lcur_tok_enter:
     push    {r0-r3, ip, lr}     /* 6 words -> 8-byte aligned stack */
     sub     sp, sp, #8          /* 8-byte aligned scratch for 5th arg */
     str     r3, [sp]            /* arg4 (stack): prop_id */
@@ -250,9 +255,8 @@ tramp_prop_apply:
 .Lconst_lr_fn3_disp:    .word 0x01477D4C
 .Lconst_lr_fn3_launch:  .word 0x01478B1C
 .Lconst_slot_byte:      .word 0x011A8E84
-.Lconst_lr_lookup:      .word 0x01366430
-.Lconst_lr_avail:       .word 0x01366A9C
 .Lconst_lr_cur_tok:     .word 0x01366BA8
+.Lconst_lr_cur_tok2:    .word 0x01362FC8
 .Lconst_prop_film:      .word 0x000001D6
 .Lconst_utf16_ptrs:     .word g_zqp1_utf16_ptrs
 

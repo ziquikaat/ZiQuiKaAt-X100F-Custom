@@ -167,6 +167,19 @@ int zqr_arm_ok(zqr_resident *r) {
     return ZQR_OK;
 }
 
+static int is_menu_desc_reader_lr(uint32_t lr) {
+    if (lr == UINT32_C(0x01363CD0)) return 0; /* dynamic menu writer: never touch */
+    if (lr >= UINT32_C(0x01362F00) && lr <= UINT32_C(0x01366500)) return 1;
+    if (lr >= UINT32_C(0x00B51200) && lr <= UINT32_C(0x00B52000)) return 1;
+    return 0;
+}
+
+static int is_menu_avail_lr(uint32_t lr) {
+    if (lr == ZQR_LR_AVAILABILITY) return 1;
+    if (lr >= UINT32_C(0x01362F00) && lr <= UINT32_C(0x01366B00)) return 1;
+    return 0;
+}
+
 int zqr_hook_lookup_desc(
     zqr_resident *r,
     uint32_t lr,
@@ -174,7 +187,7 @@ int zqr_hook_lookup_desc(
     uint32_t *out_desc
 ) {
     if (!r || !out_desc) return ZQR_ERR_INVALID;
-    if (r->state != ZQR_OPEN || lr != ZQR_LR_LOOKUP_DESC || req_id != ZQR_REQ_FILM_MENU) {
+    if (r->state != ZQR_OPEN || !is_menu_desc_reader_lr(lr) || req_id != ZQR_REQ_FILM_MENU) {
         return ZQR_PASSTHROUGH_STOCK;
     }
     if (!lease_live(r)) return ZQR_ERR_RETIRED;
@@ -194,7 +207,7 @@ int zqr_hook_availability(
     zqx100f_intent intent;
 
     if (!r || !out_avail) return ZQR_ERR_INVALID;
-    if (r->state != ZQR_OPEN || lr != ZQR_LR_AVAILABILITY || prop_id != ZQR_PROP_FILM_SIM) {
+    if (r->state != ZQR_OPEN || !is_menu_avail_lr(lr) || prop_id != ZQR_PROP_FILM_SIM) {
         return ZQR_PASSTHROUGH_STOCK;
     }
     if (!lease_live(r)) return ZQR_ERR_RETIRED;
@@ -226,7 +239,8 @@ int zqr_hook_current_token(
     uint32_t *out_token
 ) {
     if (!r || !out_token) return ZQR_ERR_INVALID;
-    if (r->state != ZQR_OPEN || lr != ZQR_LR_CURRENT_TOKEN ||
+    if (r->state != ZQR_OPEN ||
+        (lr != ZQR_LR_CURRENT_TOKEN && lr != UINT32_C(0x01362FC8)) ||
         arg0 != 1u || arg1 != 1u || req_id != ZQR_REQ_FILM_MENU ||
         prop_id != ZQR_PROP_FILM_SIM) {
         return ZQR_PASSTHROUGH_STOCK;

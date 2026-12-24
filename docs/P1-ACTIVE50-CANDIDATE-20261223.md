@@ -66,7 +66,8 @@ Toàn bộ mã nguồn sạch (C99 freestanding + ARM32 thuần, `0` libc, `0` h
 | --- | --- | --- |
 | P1-v1 | `45bc11de…51de2c` | Fn3 mở danh sách 50 ✅; tên trống ❌; Live View không đổi ❌ |
 | P1-v2 (`dd5326c`) | `33dca558…4900` | Tên hiển thị ✅; **thông số ảnh sau chụp đổi đúng** ✅; Live View không đổi ❌ |
-| P1-v3 | `b7e719e2…108be6` | **CHƯA CHẠY PHẦN CỨNG** |
+| P1-v3 (`6bdd621`) | `b7e719e2…108be6` | Đã xác minh SHA-256 trên thẻ SD; Fn3 mở 50 dòng ✅; **tên vẫn trống ❌**; **Live View vẫn không đổi ❌**; JPEG sau chụp có đổi ✅ |
+| P1-v4 | `995dc61a…e697a8` | **CHƯA CHẠY PHẦN CỨNG** |
 
 ### Nguyên nhân P1-v2 Live View không đổi (dịch ngược Owner Full `bfbdda4c…4358`)
 
@@ -81,6 +82,28 @@ Toàn bộ mã nguồn sạch (C99 freestanding + ARM32 thuần, `0` libc, `0` h
 - `zqp1_refresh_live_view()` = `0x014B8AC0()` → `0x00C161D8(0x42)` → **`0x01462440()`** (áp dụng cho NAV, OK-không-cuộn và BACK khôi phục).
 - Disassembly ELF xác nhận đúng 3 `blx` theo thứ tự trên; `0` VFP/NEON; preload `0x103000..0x103200` giữ nguyên; `0` literal NVRAM.
 - Layout: `26.880 B / 32.256 B` (dư `5.376 B`).
-- Host: `test_x100f_active50_resident_core` PASS, `test_x100f_p1_active50_native` PASS (kiểm tra thứ tự refresh→commit(0x42)→rec_setparam và số lần gọi khớp 51/51). Python: 350/361 PASS, 11 lỗi có sẵn từ trước ở `test_boot_gate`/`test_xpp_snapshot` (thiếu input ngoài, không liên quan P1).
 
-> Host test không phải nghiệm thu phần cứng. Checklist phần cứng hiện tại: SD Boot ✅, Fn3 ✅, 50 tên ✅, điều hướng ✅, JPEG đổi theo recipe ✅ (chưa đối chiếu màu chi tiết), Live View ❌→chờ P1-v3, BACK/C1–C7/stock regression chưa xác nhận đầy đủ.
+---
+
+## 5. Phân tích lỗi P1-v3 & bản sửa P1-v4 (Sửa hiển thị tên + chẩn đoán Live View)
+
+### Nguyên nhân gốc khiến danh sách 50 dòng vẫn trống tên (100% xác minh bằng disassembly)
+
+- **Hook 3 (`0x00BEC034`)** trước đây chỉ chặn duy nhất `LR == 0x01366430` (bước mở menu, đọc `row_tbl` nên dựng đủ 50 dòng).
+- Khi trình vẽ UI đọc tên & icon của từng dòng, nó gọi `0x00BEC034(0x0D)` từ các địa chỉ khác — đặc biệt là **`0x013636BC`** (`LR == 0x013636C0`, copy 48 byte `disp_tbl[row_idx]` chứa `str_id = 0x7000..0x7031`), cùng `0x01363378`, `0x01363714`, `0x013637B8`, `0x01363DEC`, `0x01364104`. Do bị lọc LR, toàn bộ các lệnh gọi vẽ hàng rơi về descriptor stock `0x00E85E94` (chỉ có 9 dòng, không có token `0x100..0x131`) nên Hook 7 (`0x025D5F94`) chưa từng nhận được `str_id = 0x7000..0x7031`!
+- Tương tự, **Hook 4 (`0x014CA15C`)** bị lọc `LR == 0x01366A9C` nên bỏ sót các caller vẽ menu (`0x01362F9C`, `0x013633F8`, `0x013634C8`, `0x0136356C`), và **Hook 5 (`0x014C8348`)** bỏ sót `0x01362FC4`.
+
+### Thay đổi P1-v4 (`995dc61a…e697a8`)
+
+1. **Mở rộng bộ lọc LR cho UI renderer** khi `state == ZQR_OPEN`:
+   - Hook 3 (`0x00BEC034`): trả `g_zqp1_menu_desc` cho mọi caller đọc menu (`0x01362F00..0x01366500` trừ bộ ghi động `0x01363CD0`, và `0x00B51200..0x00B52000`).
+   - Hook 4 (`0x014CA15C`): lọc theo dải token riêng `0x100 <= r1 < 0x132` (token stock `0..15` đi thẳng stock).
+   - Hook 5 (`0x014C8348`): hỗ trợ cả `0x01366BA8` và `0x01362FC8`.
+2. **Đồng bộ OSD RAM read-only**: gọi thêm `0x014B8B3C(1, 0)` (chỉ đọc `GET212` và cập nhật RAM `0x019D26xx`, 0 ghi NVRAM/Flash) trước `0x01462440()`.
+3. **Nhật ký chẩn đoán một lần `A:\ZQP1DBG.BIN` (512 B)**: ghi đúng 1 lần khi đóng menu lần đầu qua hàm SD đã PASS ở P0-C (`0x014D5D18`), lưu đầy đủ bộ đếm hook, mã trả về của `0x01462440`, `[0x0119D998+0xF488]`, `task_id` (`0x00CCA5A8`) ở Hook 6 vs Hook 8, byte màu `0x0112F560` trước/sau refresh, và ring 22 sự kiện gần nhất. Nếu Live View vẫn chưa đổi, chỉ cần đọc `ZQP1DBG.BIN` là thấy ngay nguyên nhân thật trên máy.
+4. **Kiểm chứng build & host**:
+   - `check-link`: `LINK_OK`, dùng `28.548 / 32.256 B` (dư `3.708 B`).
+   - `test_x100f_active50_resident_core` + `test_x100f_p1_active50_native` (ASan/UBSan, `-Werror`): **PASS**.
+   - ELF audit: `0` lệnh VFP/NEON, `0` literal NVRAM (`0x00BB639C`/`0x00CD431C`/`0x00BE2490`/`0x00B51098`/`0x00BB65C0`), preload gap `0x103000..0x103200` giữ nguyên.
+
+> Host test không phải nghiệm thu phần cứng. Checklist phần cứng hiện tại: SD Boot ✅, Fn3 mở 50 dòng ✅, điều hướng ✅, JPEG đổi theo recipe ✅, tên 50 recipe ❌→sửa ở P1-v4, Live View ❌→kiểm chứng + log `ZQP1DBG.BIN` ở P1-v4, BACK/C1–C7/stock regression chờ xác nhận đầy đủ.
