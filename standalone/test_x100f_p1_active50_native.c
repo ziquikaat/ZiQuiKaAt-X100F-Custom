@@ -109,13 +109,21 @@ static void sim_isp_commit(uint32_t mode) {
     g_cam.lv_stage = 2u;
     g_cam.isp_commits++;
 }
-static void sim_osd_sync(uint32_t cmd, uint32_t prop) {
-    if (g_cam.lv_stage != 2u || cmd != 1u || prop != 0u) abort();
+static void sim_wb_shift_r(int32_t sr) {
+    if (g_cam.lv_stage != 2u || sr < -9 || sr > 9) abort();
     g_cam.lv_stage = 3u;
+}
+static void sim_wb_shift_b(int32_t sb) {
+    if (g_cam.lv_stage != 3u || sb < -9 || sb > 9) abort();
+    g_cam.lv_stage = 4u;
+}
+static void sim_osd_sync(uint32_t cmd, uint32_t prop) {
+    if (g_cam.lv_stage != 4u || cmd != 1u || prop != 0u) abort();
+    g_cam.lv_stage = 5u;
     g_cam.osd_syncs++;
 }
 static void sim_rec_setparam(void) {
-    if (g_cam.lv_stage != 3u) abort();
+    if (g_cam.lv_stage != 5u) abort();
     g_cam.lv_stage = 0u;
     g_cam.rec_setparams++;
 }
@@ -157,6 +165,8 @@ int main(void) {
     ops.set212 = sim_set212;
     ops.isp_refresh = sim_isp_refresh;
     ops.isp_commit = sim_isp_commit;
+    ops.wb_shift_r = sim_wb_shift_r;
+    ops.wb_shift_b = sim_wb_shift_b;
     ops.osd_sync = sim_osd_sync;
     ops.rec_setparam = sim_rec_setparam;
     ops.read_focused_index = sim_read_focused;
