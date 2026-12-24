@@ -106,4 +106,25 @@ Toàn bộ mã nguồn sạch (C99 freestanding + ARM32 thuần, `0` libc, `0` h
    - `test_x100f_active50_resident_core` + `test_x100f_p1_active50_native` (ASan/UBSan, `-Werror`): **PASS**.
    - ELF audit: `0` lệnh VFP/NEON, `0` literal NVRAM (`0x00BB639C`/`0x00CD431C`/`0x00BE2490`/`0x00B51098`/`0x00BB65C0`), preload gap `0x103000..0x103200` giữ nguyên.
 
-> Host test không phải nghiệm thu phần cứng. Checklist phần cứng hiện tại: SD Boot ✅, Fn3 mở 50 dòng ✅, điều hướng ✅, JPEG đổi theo recipe ✅, tên 50 recipe ❌→sửa ở P1-v4, Live View ❌→kiểm chứng + log `ZQP1DBG.BIN` ở P1-v4, BACK/C1–C7/stock regression chờ xác nhận đầy đủ.
+> Host test không phải nghiệm thu phần cứng.
+
+## Kết quả test phần cứng P1-v4 & P1-v5 và bản ứng viên P1-v6
+
+- **P1-v4 (`823bb66`, `ffboot_p1_active50_v4.bin`, SHA-256 `995dc61a...e697a8`)**:
+  - Kết quả phần cứng: khung tooltip + mô tả + vùng tiêu đề đã hiện trên LCD, nhưng tiêu đề bị lỗi font (`æ â0 ã`); Live View chưa đổi.
+  - Log `ZQP1DBG.BIN` (`ZQP1D4`, SHA-256 `c37b20e6...3766e`): `open=1, nav=3, ok=1, err=0, lookup_hit=671, avail_hit=650, hook8_hit=3, last_rec_ret=0, last_f488=0`, `wbR=0, wbB=0` trong `0x0112F560+0x74/0x75`.
+- **P1-v5 (`56b6e29`, `ffboot_p1_active50_v5.bin`, SHA-256 `201c8c87...31ad1`)**:
+  - Bổ sung đẩy `0x00BF2E44(sr)` + `0x00BF2ED8(sb)` vào `0x0112F560+0x74/0x75` và nâng log `ZQP1D5` chụp `bank0_snap[4]` + `stock_str[24]` + `our_str[24]`.
+  - Kết quả phần cứng (video + `ZQP1DBG-new.BIN`, SHA-256 `ff73ffa4...4b28`):
+    - **Chốt 100% nguyên nhân lỗi font**: cả `stock_str` (`0x0064C7F0`, UTF-16LE `[PROVIA]/STANDARD`) và `our_str` (`0x001012D0`, UTF-16LE `"01 Sakura Pi"`) đều nguyên vẹn trong RAM. Nguyên nhân là renderer `0x025D62B4` kiểm tra `cmp str_id, #0xAF7` tại `0x025D64B0` nên `STR_ID_BASE = 0x7000 > 0xAF7` bị rẽ nhánh sang đường fallback/icon thay vì text, và `0xFF00xxxx` (`0x025DAD9C`, bảng `0x00341648`) là bảng bitmap icon chứ không phải chuỗi ký tự.
+    - **Phát hiện điểm nghẽn Live View**: `wbR/wbB` trong `0x0112F560` đã cập nhật đúng (`+4, +2`), nhưng `s[0x57]` (FilmSim) vẫn `0`, `osd_fs` vẫn `0`, và `bank0_snap` lúc đóng menu cho `0x1D6=0, 0x1AE=0, 0x1F8=9, 0x205=9`.
+- **Bản ứng viên P1-v6 (`ffboot_p1_active50_v6.bin`, SHA-256 `0d427321d1a7d4d046cfb91af21565a156a74c49370ce4783cf692d3eae72abf`)**:
+  1. **Sửa triệt để lỗi font**: chuyển `STR_ID_BASE` từ `0x7000` sang dải stock hợp lệ `0x0475..0x04A6` (`<= 0xAF3`), đặt icon thanh bar `disp_tbl[+0x10] = 0xFF000475` (bitmap stock hợp lệ), và khóa `tramp_get_string` bằng cờ `g_zqp1_ui_open != 0` (chỉ bật khi mở thư viện 50 recipe, tắt ngay khi đóng menu để không ảnh hưởng bất kỳ chuỗi stock nào; cache chuỗi `0x025D5A20` so khớp cả `str_id` lẫn `str_ptr` nên không xung đột).
+  2. **Chẩn đoán 4 mốc Bank0 trong `ZQP1DBG.BIN` (`ZQP1D6`)**: ghi `(raw[0x01122F4E] << 24) | (GET212(0x1AE) << 16) | GET212(0x1D6)` tại 4 mốc (`[0]` ngay trước `hw_isp_refresh`, `[1]` sau `hw_isp_refresh`, `[2]` sau `hw_rec_setparam`, `[3]` lúc đóng menu `CLOSE_NOTIFY`) để khoanh chính xác điểm ghi đè Bank0/Live View.
+  3. **Kiểm chứng build & host**:
+     - `check-link`: `LINK_OK`, dùng `29.200 / 32.256 B` (Region A dư `2.224 B`, Region B dư `832 B`).
+     - `test_x100f_active50_resident_core` + `test_x100f_p1_active50_native` (ASan/UBSan, `-Werror`): **PASS**.
+     - ELF audit: `0` lệnh VFP/NEON, `0` literal NVRAM (`0x00BB639C`/`0x00CD431C`/`0x00BE2490`/`0x00B51098`/`0x00BB65C0`), preload gap `0x103000..0x103200` giữ nguyên.
+
+> Checklist phần cứng hiện tại: SD Boot ✅, Fn3 mở 50 dòng ✅, điều hướng ✅, tên 50 recipe ❌→sửa triệt để ở P1-v6, Live View ❌→chẩn đoán 4 mốc Bank0 ở P1-v6, JPEG/OK/BACK/C1–C7/stock regression chờ xác nhận đầy đủ sau khi chốt Live View.
+

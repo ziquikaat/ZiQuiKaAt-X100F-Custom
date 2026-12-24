@@ -32,6 +32,7 @@
     .extern zqp1_hook_current_token
     .extern zqp1_hook_notify
     .extern zqp1_hook_prop_apply
+    .extern g_zqp1_ui_open
     .extern g_zqp1_utf16_ptrs
 
 /* 40-byte header / entry directory at start of Region B (0x00103200) */
@@ -208,20 +209,20 @@ tramp_notify:
 
 /* --------------------------------------------------------------------------
  * Hook 7: 0x025D5F94 (GetString wrapper; displaced 2 words: push {fp, lr}; add fp, sp, #4)
- * Serves private UTF-16LE recipe names for BOTH 0x00007000..0x00007031 (row
- * title) and 0xFF007000..0xFF007031 (short/highlighted label) BEFORE stock
- * 0x025D5F9C checks cmp r0, #0xAF7.
- * All stock str_id fall straight through to 0x025D5F9C untouched.
+ * ONLY while g_zqp1_ui_open != 0 (our 50-Recipe menu is open), intercepts
+ * stock-valid str_id 0x0475..0x04A6 (<= 0xAF3 so 0x025D62B4 takes the real
+ * UTF-16LE text path with valid font metrics) and returns our UTF-16LE name.
+ * When menu is closed (g_zqp1_ui_open == 0), 100% of stock strings pass through.
  * -------------------------------------------------------------------------- */
 tramp_get_string:
-    sub     ip, r0, #0x7000
-    cmp     ip, #50
-    blo     .Lget_string_hit
-    add     ip, r0, #0x01000000     /* 0xFF007000 + 0x01000000 == 0x00007000 */
-    sub     ip, ip, #0x7000
+    ldr     ip, .Lconst_ui_open
+    ldrb    ip, [ip]
+    cmp     ip, #0
+    beq     .Lget_string_stock
+    movw    ip, #0x0475
+    sub     ip, r0, ip
     cmp     ip, #50
     bhs     .Lget_string_stock
-.Lget_string_hit:
     ldr     r0, .Lconst_utf16_ptrs
     ldr     r0, [r0, ip, lsl #2]
     bx      lr
@@ -258,6 +259,7 @@ tramp_prop_apply:
 .Lconst_lr_cur_tok:     .word 0x01366BA8
 .Lconst_lr_cur_tok2:    .word 0x01362FC8
 .Lconst_prop_film:      .word 0x000001D6
+.Lconst_ui_open:        .word g_zqp1_ui_open
 .Lconst_utf16_ptrs:     .word g_zqp1_utf16_ptrs
 
 .Lret_bedc30:           .word 0x00BEDC30

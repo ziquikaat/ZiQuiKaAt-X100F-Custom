@@ -108,6 +108,7 @@ typedef struct {
 } zqp1_runtime;
 
 static zqp1_runtime g_rt;
+volatile uint8_t g_zqp1_ui_open = 0u;
 
 static void dbg_push(uint32_t tag, uint32_t lr, uint32_t a0, uint32_t a1) {
     uint32_t slot = g_rt.dbg.ring_total % ZQP1_DBG_RING_CAP;
@@ -151,6 +152,7 @@ static uint32_t hw_read_rec_err(void) { return 0u; }
 static void hw_snap_lv(uint32_t out[4]) {
     out[0] = 0u; out[1] = 0u; out[2] = 0u; out[3] = 0u;
 }
+static uint32_t hw_snap_bank0(void) { return 0u; }
 static void hw_dump_dbg(void) {}
 static uint32_t hw_read_focused_index(void) {
     return g_host_ops.read_focused_index();
@@ -212,9 +214,15 @@ static void hw_snap_lv(uint32_t out[4]) {
     out[2] = *(const volatile uint32_t *)(uintptr_t)ZQP1_ADDR_OSD_FILMSIM;
     out[3] = *(const volatile uint32_t *)(uintptr_t)ZQP1_ADDR_FOCUSED_INDEX;
 }
+static uint32_t hw_snap_bank0(void) {
+    uint32_t fs = hw_get212(0x1D6u, 0u, 0u, 7u) & 0xFFFFu;
+    uint32_t wb = hw_get212(0x1AEu, 0u, 0u, 7u) & 0xFFu;
+    uint32_t raw = *(const volatile uint8_t *)(uintptr_t)UINT32_C(0x01122F4E);
+    return (raw << 24) | (wb << 16) | fs;
+}
 static void hw_dump_dbg(void) {
-    static const uint8_t k_magic[8] = {'Z','Q','P','1','D','5',0,0};
-    static const uint8_t k_end[8]   = {'E','N','D','_','D','5',0,0};
+    static const uint8_t k_magic[8] = {'Z','Q','P','1','D','6',0,0};
+    static const uint8_t k_end[8]   = {'E','N','D','_','D','6',0,0};
     static const uint8_t k_path[15] = {
         'A',':','\\','Z','Q','P','1','D','B','G','.','B','I','N',0
     };
@@ -232,10 +240,7 @@ static void hw_dump_dbg(void) {
     g_rt.dbg.ok_cnt = g_rt.ok_count;
     g_rt.dbg.back_cnt = g_rt.back_count;
     g_rt.dbg.err_cnt = g_rt.err_count;
-    g_rt.dbg.bank0_snap[0] = hw_get212(0x1D6u, 0u, 0u, 7u);
-    g_rt.dbg.bank0_snap[1] = hw_get212(0x1AEu, 0u, 0u, 7u);
-    g_rt.dbg.bank0_snap[2] = hw_get212(0x1F8u, 0u, 0u, 7u);
-    g_rt.dbg.bank0_snap[3] = hw_get212(0x205u, 0u, 0u, 7u);
+    g_rt.dbg.bank0_snap[3] = hw_snap_bank0();
     sp = ((fn_get_string_raw)(uintptr_t)ZQP1_ADDR_GET_STRING_RAW)(0x0475u, 0u);
     g_rt.dbg.stock_str_ptr = (uint32_t)(uintptr_t)sp;
     for (i = 0u; i < 24u; i++) {
@@ -475,13 +480,16 @@ static int zqp1_refresh_live_view(void *ctx, const zqx100f_intent *intent) {
         if (intent->value[i].property == prop_r) sr = intent->value[i].internal;
         else if (intent->value[i].property == prop_b) sb = intent->value[i].internal;
     }
+    g_rt.dbg.bank0_snap[0] = hw_snap_bank0();
     hw_snap_lv(g_rt.dbg.lv_before);
     hw_isp_refresh();
+    g_rt.dbg.bank0_snap[1] = hw_snap_bank0();
     hw_isp_commit(UINT32_C(0x42));
     hw_wb_shift_r(sr);
     hw_wb_shift_b(sb);
     hw_osd_sync(1u, 0u);
     rec_ret = hw_rec_setparam();
+    g_rt.dbg.bank0_snap[2] = hw_snap_bank0();
     g_rt.dbg.refresh_cnt++;
     g_rt.dbg.last_rec_ret = rec_ret;
     g_rt.dbg.last_f488 = hw_read_rec_err();
@@ -551,14 +559,17 @@ uint32_t zqp1_hook_fn3_launch(void) {
         g_rt.res.state = ZQR_READY;
         g_rt.res.preview_dirty = 0u;
         g_rt.res.pending_ok = 0u;
+        g_zqp1_ui_open = 0u;
     }
     rc = zqr_fn3_open(&g_rt.res);
     if (rc != ZQR_OK) {
+        g_zqp1_ui_open = 0u;
         g_rt.err_count++;
         dbg_push(2u, 0u, (uint32_t)rc, g_rt.res.state);
         g_rt.in_hook = 0u;
         return 0u;
     }
+    g_zqp1_ui_open = 1u;
     g_rt.open_count++;
     dbg_push(2u, 1u, g_rt.open_count, hw_get_task_id());
     g_rt.in_hook = 0u;
@@ -651,6 +662,7 @@ uint32_t zqp1_hook_notify(
     if (lr == ZQR_LR_CLOSE_NOTIFY) {
         idx = g_rt.res.focused_index;
         rc = zqr_hook_notify_entry_ex(&g_rt.res, lr, idx, reason);
+        g_zqp1_ui_open = 0u;
         dbg_push(62u, lr, (idx << 16) | (reason & 0xFFFFu), (uint32_t)rc);
         if (rc == ZQR_HANDLED_SKIP_STOCK) {
             if (reason == ZQR_CLOSE_OK_A || reason == ZQR_CLOSE_OK_B) {
@@ -708,6 +720,7 @@ void zqp1_hook_prop_apply(uint32_t prop_id, uint32_t token) {
 #ifdef ZQP1_HOST_TEST
 void zqp1_host_reset(const zqp1_host_ops *ops) {
     rt_zero(&g_rt, sizeof(g_rt));
+    g_zqp1_ui_open = 0u;
     g_host_ops = *ops;
 }
 uint8_t zqp1_host_get_state(void) {
