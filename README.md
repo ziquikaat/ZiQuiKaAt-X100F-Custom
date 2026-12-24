@@ -98,7 +98,7 @@ Bộ công cụ nguồn mở tạo thẻ SD khởi động vào RAM cho **Fujifi
   - Danh sách 6 đoạn sao chép động (`copy_runs`) và 20 vị trí từ vá để máy bạn tự ghép từ `FPUPDATE.DAT`;
   - 2 đoạn mã khởi động SD nguồn mở GPL-2.0 từ **OpenFugaku / FujiMod** (`xpp-preloaded` 80 B & `early-led-arm` 472 B) cùng siêu dữ liệu bố cục giải nén `x100f-212` (chỉ gồm offset/kích thước/SHA-256).
 - **Máy của bạn tự tính lại cục bộ:** `ffsys.bin` (2.048 B), toàn bộ 10 phân vùng ảnh RAM gốc (44.969.984 B), 6 phần tiền tố bảng menu gốc và kiểm chứng SHA-256 từng chặng trước khi cho lưu file.
-- **Giấy phép & yêu cầu ghi công:** Phát hành theo **GNU GPL v2** ([`LICENSE`](LICENSE)). Bất kỳ ai sử dụng mã nguồn, tài liệu nghiên cứu hoặc fork kho mã nguồn này để nghiên cứu tiếp / phát triển bản phái sinh **bắt buộc phải ghi công tác giả `tkimjunsu288` (`ZiQuiKaAt X100F Custom`) kèm link về kho mã nguồn gốc**. Ghi công đầy đủ các dự án thượng nguồn: [`CREDITS.md`](CREDITS.md).
+- **Giấy phép & yêu cầu ghi công:** Phát hành theo **GNU GPL v2** ([`LICENSE`](LICENSE)). Bất kỳ ai sử dụng mã nguồn, tài liệu nghiên cứu hoặc fork kho mã nguồn này để nghiên cứu tiếp / phát triển bản phái sinh **bắt buộc phải ghi công tác giả `ziquikaat` (`ZiQuiKaAt X100F Custom`) kèm link về kho mã nguồn gốc**. Ghi công đầy đủ các dự án thượng nguồn: [`CREDITS.md`](CREDITS.md).
 
 ### Tình trạng kiểm thử (Beta / Community Preview)
 
@@ -195,7 +195,7 @@ An open-source SD-card RAM-boot builder for the **Fujifilm X100F on firmware 2.1
 
 ### License & Attribution
 
-- Released under **GNU GPL v2** ([`LICENSE`](LICENSE)). Anyone using this repository's source code, research notes, or forks for further research or derivative projects **must clearly credit `tkimjunsu288` (`ZiQuiKaAt X100F Custom`) with a link back to this repository** and preserve GPL-2.0 notices. Full upstream credits: [`CREDITS.md`](CREDITS.md).
+- Released under **GNU GPL v2** ([`LICENSE`](LICENSE)). Anyone using this repository's source code, research notes, or forks for further research or derivative projects **must clearly credit `ziquikaat` (`ZiQuiKaAt X100F Custom`) with a link back to this repository** and preserve GPL-2.0 notices. Full upstream credits: [`CREDITS.md`](CREDITS.md).
 
 ### Test Status (Beta / Community Preview)
 

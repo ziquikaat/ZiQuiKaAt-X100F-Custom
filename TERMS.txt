@@ -38,7 +38,7 @@
        BẮT BUỘC GHI CÔNG: Bất kỳ cá nhân/nhóm nào sử dụng mã nguồn, tài liệu
        nghiên cứu, kiến trúc hook hoặc fork kho mã nguồn này để nghiên cứu tiếp
        hay phát triển bản phái sinh ĐỀU PHẢI giữ nguyên thông báo bản quyền và
-       ghi công rõ ràng tác giả gốc: **tkimjunsu288 — ZiQuiKaAt X100F Custom**
+       ghi công rõ ràng tác giả gốc: **ziquikaat — ZiQuiKaAt X100F Custom**
        (kèm đường dẫn về kho mã nguồn gốc, xem CREDITS.md).
    EN: ZiQuiKaAt X100F Custom source code and the SD-boot layer (incorporating
        GPL-2.0 recovery assets from openfugaku / FujiMod) are distributed under
@@ -46,7 +46,7 @@
        MANDATORY ATTRIBUTION: Anyone using this repository's source code,
        reverse-engineering notes, hook architecture, or forks for further
        research or derivative builds MUST preserve copyright notices and clearly
-       credit the original author: **tkimjunsu288 — ZiQuiKaAt X100F Custom**
+       credit the original author: **ziquikaat — ZiQuiKaAt X100F Custom**
        (with a link back to this repository).
 
 5. Quy tắc an toàn bắt buộc / Mandatory safety rules
