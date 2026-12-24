@@ -160,6 +160,12 @@ Toàn bộ mã nguồn sạch (C99 freestanding + ARM32 thuần, `0` libc, `0` h
      - `check-link`: `LINK_OK`, dùng `31.740 / 32.256 B` (Region A dư `92 B`, Region B dư `424 B`).
      - Cả 2 suite ASan/UBSan `-Werror` (gồm cả test mô phỏng NVRAM reload `0x3C5` + tự nhả khi chỉnh Q-menu `0x1D6`): **PASS**.
      - ELF audit: `0` VFP/NEON, `0` literal NVRAM/reload, preload gap `0x103000..0x103200` nguyên vẹn.
+  - **Kết quả phần cứng P1-v8**: **FAIL** — boot lên nhưng treo toàn bộ nút bấm (kể cả công tắc nguồn, phải tháo pin; không sinh `ZQP1DBG.BIN`). Nguyên nhân: móc toàn cục vào `0x00B51098` (được gọi trong chuỗi khởi động hệ thống).
+- **Bản ứng viên P1-v9 (`ffboot_p1_active50_v9.bin`, SHA-256 `0ea89544c3aeeaa1e3b59ce29b4e2fc5374b52acf9797e4ef96b9f811d3dff1a`)**:
+  1. **Trả `0x00B51098` về 100% stock nguyên bản** (0 đụng chuỗi khởi động giống hệt V7).
+  2. **Chuyển Hook 9 sang đúng điểm đóng menu `0x013657EC`** (chỉ chạy ngay sau `CLOSE_NOTIFY` tại `0x0136656C`, **không bao giờ chạy lúc boot**), khóa chặt theo `r0 == 0x0D` (`ZQR_REQ_FILM_MENU`) **và** `g_zqp1_overlay_active != 0`. Cho `0x013657EC` lưu con trỏ xong rồi đóng dấu lại đúng 13 byte màu vào Bank0 slot 7 + 11 hàm đẩy ISP thuần RAM.
+  3. **Kiểm chứng build & host**: `LINK_OK` (`31.740 / 32.256 B`, Region A dư `92 B`, Region B dư `424 B`), 2 suite ASan/UBSan `-Werror` PASS, ELF audit `0` VFP/NEON, `0` literal NVRAM/reload, `0x00B51098` nguyên bản 100%, preload gap nguyên vẹn.
+
 
 
 

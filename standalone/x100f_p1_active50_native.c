@@ -233,8 +233,8 @@ static uint32_t hw_snap_bank0(void) {
     return (raw << 24) | (wb << 16) | fs;
 }
 static void hw_dump_dbg(void) {
-    static const uint8_t k_magic[8] = {'Z','Q','P','1','D','8',0,0};
-    static const uint8_t k_end[8]   = {'E','N','D','_','D','8',0,0};
+    static const uint8_t k_magic[8] = {'Z','Q','P','1','D','9',0,0};
+    static const uint8_t k_end[8]   = {'E','N','D','_','D','9',0,0};
     static const uint8_t k_path[15] = {
         'A',':','\\','Z','Q','P','1','D','B','G','.','B','I','N',0
     };
