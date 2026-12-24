@@ -126,5 +126,22 @@ Toàn bộ mã nguồn sạch (C99 freestanding + ARM32 thuần, `0` libc, `0` h
      - `test_x100f_active50_resident_core` + `test_x100f_p1_active50_native` (ASan/UBSan, `-Werror`): **PASS**.
      - ELF audit: `0` lệnh VFP/NEON, `0` literal NVRAM (`0x00BB639C`/`0x00CD431C`/`0x00BE2490`/`0x00B51098`/`0x00BB65C0`), preload gap `0x103000..0x103200` giữ nguyên.
 
-> Checklist phần cứng hiện tại: SD Boot ✅, Fn3 mở 50 dòng ✅, điều hướng ✅, tên 50 recipe ❌→sửa triệt để ở P1-v6, Live View ❌→chẩn đoán 4 mốc Bank0 ở P1-v6, JPEG/OK/BACK/C1–C7/stock regression chờ xác nhận đầy đủ sau khi chốt Live View.
+> Checklist phần cứng sau P1-v6: SD Boot ✅, Fn3 mở 50 dòng ✅, **tên 50 recipe hiển thị sắc nét ✅**, điều hướng ✅, Live View & thông số ảnh chụp ❌→đã tìm ra 100% nguyên nhân gốc và sửa ở P1-v7.
+
+## Kết quả test phần cứng P1-v6 và bản ứng viên P1-v7
+
+- **P1-v6 (`610c25c`, `ffboot_p1_active50_v6.bin`, SHA-256 `0d427321...72abf`)**:
+  - **Tên 50 recipe**: hiển thị sắc nét, hết sạch lỗi font trên LCD thật (**PASS**).
+  - **Chốt 100% nguyên nhân gốc Live View + thông số ảnh không đổi** từ `ZQP1DBG_v6.BIN` (`ZQP1D6`, SHA-256 `c84e2f00...75b0d`):
+    - `bank0_snap[0]` (ngay trước `0x014B8AC0`): `0x01010001` (`raw[0x01122F4E]=1 (Astia)`, `GET212(0x1AE)=1 (Daylight)`, `GET212(0x1D6)=1`) — `zqp1_color_write` ghi đúng 100% vào Bank0!
+    - `bank0_snap[1]` (ngay sau `0x014B8AC0`): **`0x00000000`** (`raw=0, wb=0, fs=0`) — bị xóa sạch ngay bên trong `0x014B8AC0`!
+    - Quét BFS toàn đồ thị gọi của `0x014B8AC0` (546 hàm): 11 hàm đẩy thông số màu đầu tiên (`0x00C15538..0x00C1599C`) hoàn toàn sạch (`0` nhánh tới NVRAM/reload), nhưng hàm cuối **`0x00C161D8`** có nhánh ẩn `0x00C0B718 -> 0x00C1B6C0 -> 0x00B51098 -> 0x00BE2490 -> 0x00BB650C` **tải lại toàn bộ Bank0 từ NVRAM**, lập tức ghi đè mất toàn bộ 13 thông số RAM của recipe (tương tự `0x014B8B3C` cũng có 11 nhánh gọi `0x00B51098`).
+- **Bản ứng viên P1-v7 (`ffboot_p1_active50_v7.bin`, SHA-256 `9f1b98b32c75094eb49b8039a393855b37f06efc47d6a66c476682dc9e189cec`)**:
+  1. **Loại bỏ hoàn toàn `0x014B8AC0`, `0x00C161D8` và `0x014B8B3C`**.
+  2. Gọi trực tiếp **11 hàm đẩy Bank0 → ISP shadow `0x0112F560` thuần RAM** (`0x00C15538` DR, `0x00C15458` FilmSim, `0x00C150E0` WB, `0x00C0BBBC` Kelvin, `0x00C151C0` WB Fine, `0x00C15608` Color, `0x00C0C2C8` Grain, `0x00C153C0` Sharpness, `0x00C15A34` Highlight, `0x00C15ACC` Shadow, `0x00C1599C` NR) + `0x00BF2E44(sr)` + `0x00BF2ED8(sb)` + `0x01462440()` (`rec_setparam` IPC `0x020D` tới Task 3 Live View). Cả 14 hàm đều đạt `forbidden_hits = 0` qua BFS toàn bộ firmware (`0` đường tới NVRAM/Bank0 reload/C1–C7).
+  3. **Kiểm chứng build & host**:
+     - `check-link`: `LINK_OK`, dùng `29.336 / 32.256 B` (Region A dư `2.224 B`, Region B dư `696 B`).
+     - `test_x100f_active50_resident_core` + `test_x100f_p1_active50_native` (ASan/UBSan, `-Werror`, cấm tuyệt đối gọi `isp_commit`/`osd_sync`): **PASS**.
+     - ELF audit: `0` VFP/NEON, `0` literal NVRAM/reload (`0x00BB639C`/`0x00CD431C`/`0x00BE2490`/`0x00B51098`/`0x00BB65C0`/`0x00BB650C`/`0x00C161D8`/`0x014B8B3C`/`0x014B8AC0`), preload gap `0x103000..0x103200` nguyên vẹn.
+
 
