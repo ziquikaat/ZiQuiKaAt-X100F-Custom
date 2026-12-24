@@ -170,6 +170,11 @@ Toàn bộ mã nguồn sạch (C99 freestanding + ARM32 thuần, `0` libc, `0` h
   1. **Gỡ bỏ hoàn toàn Hook 9** — quay về đúng **8 hook ổn định tuyệt đối của V7** (cả `0x00B51098` lẫn `0x013657EC` nguyên bản stock 100%).
   2. **Giữ duy nhất bước đóng dấu lại thuần RAM** (`restamp_active_intent_locked`: `hw_set212` + 11 hàm đẩy ISP + WB shift, **0 gọi IPC `hw_rec_setparam()` lúc đóng menu**) ngay trong `CLOSE_NOTIFY` (OK) — bước đã được `ZQP1DBG_v9.BIN` chứng minh giữ nguyên `bank0_snap[3] = 0x01010001`.
   3. **Kiểm chứng build & host**: `LINK_OK` (`31.316 / 32.256 B`, Region A dư `92 B`, Region B dư `848 B`), 2 suite ASan/UBSan `-Werror` PASS, ELF audit `0` VFP/NEON, `0` literal NVRAM/reload, preload gap + `0x00B51098` + `0x013657EC` nguyên bản 100%.
+  - **Kết quả phần cứng P1-v10**: boot mượt, Fn3 mở 50 preset + mô tả + Live View đúng màu, bấm OK đóng menu mượt không treo, `ZQP1DBG_v10.BIN` (`ZQP1DA`, SHA-256 `192b8794...50ee62`) xác nhận **`bank0_snap[0..3] = 0x01010001`** nguyên vẹn tới hết `CLOSE_NOTIFY` — nhưng ngay khoảnh khắc thoát menu về màn Live View, hàm thoát menu `0x01478D80` gọi `0x00C161D8(0) → 0x00C0B718 → 0x00C1B6C0 → 0x00B51098 → 0x00BB650C` (đọc lại 3.700 B EEPROM đè sạch Bank0), rồi `0x01478D84` gọi `0x01462440` đẩy lại mặc định EEPROM ra cả Live View lẫn JPEG!
+- **Bản ứng viên P1-v11 (`ffboot_p1_active50_v11.bin`, SHA-256 `2fbba36ec735f066cd8b8525b342a359190cbb8dd517f5f5209a816d20450fbc`)**:
+  1. **Chốt chặn lá 6 lệnh (`tramp_skip_c1b6c0` tại `0x00C1B6C0`, 0 stack, 0 IPC)**: khi đang có recipe đã bấm OK (`g_zqp1_overlay_active != 0`), trả về `bx lr` bỏ qua duy nhất lệnh lưu `0x2DE` gây reload EEPROM bên trong `0x00C161D8`. Nhờ vậy cả `0x01478D80` (thoát menu về Live View) lẫn `0x014625E0..0x01463144` (chụp JPEG) đều chạy đủ `0x00C161D8` trên Bank0 **giữ nguyên 13 thông số recipe** mà không bao giờ tải lại EEPROM! Khi chưa chọn recipe (`g_zqp1_overlay_active == 0`, gồm cả lúc boot) đi thẳng `0x00C1B6C4` stock 100%.
+  2. **Kiểm chứng build & host**: `LINK_OK` (`31.400 / 32.256 B`, Region A dư `92 B`, Region B dư `764 B`), 2 suite ASan/UBSan `-Werror` PASS, ELF audit `0` VFP/NEON, `0` literal NVRAM/reload, preload gap + `0x00B51098` + `0x013657EC` nguyên bản 100%.
+
 
 
 
