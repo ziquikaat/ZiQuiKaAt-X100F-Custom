@@ -49,8 +49,8 @@ MIỄN TRỪ TRÁCH NHIỆM / DISCLAIMER (BETA / COMMUNITY PREVIEW)
       with Fujifilm. Use at your own risk (see TERMS.txt, CREDITS.md).
 
 CHỈ KHỞI ĐỘNG TỪ THẺ SD VÀO RAM — KHÔNG GHI FLASH / SD RAM BOOT ONLY
-  * Giữ NHẤN BÁNH XE LỆNH SAU + NÚT ĐO SÁNG (AE) rồi gạt nguồn ON.
-    Hold REAR COMMAND DIAL (press inward) + METERING (AE) button, then ON.
+  * Giữ đồng thời NÚT BÁNH XE SAU (Rear Command Dial) + NÚT Fn rồi gạt nguồn ON.
+    Hold REAR COMMAND DIAL (press inward) + TOP Fn BUTTON, then switch ON.
   * Bật máy bình thường hoặc rút thẻ SD = 100% firmware gốc Fujifilm.
     Normal power-on or removing the SD card = 100% stock Fujifilm firmware.
   * KHÔNG cập nhật firmware và KHÔNG vào service mode khi thẻ còn trong máy.
@@ -64,9 +64,9 @@ CÁCH DÙNG TRÊN MÁY X100F (FIRMWARE 2.12) / HOW TO USE ON X100F (FW 2.12):
      Chép ĐÚNG 2 file `ffsys.bin` và `ffboot.bin` vào thư mục gốc của thẻ SD.
      Use a FAT32 SD card (<= 32 GB can be formatted in-camera).
      Copy ONLY `ffsys.bin` and `ffboot.bin` to the root directory of the SD card.
-  2. Tắt máy -> giữ NHẤN BÁNH XE LỆNH SAU + NÚT ĐO SÁNG (AE) -> gạt nguồn ON.
+  2. Tắt máy -> giữ đồng thời NÚT BÁNH XE SAU (Rear Command Dial) + NÚT Fn -> gạt nguồn ON.
      Đèn LED phía sau nháy XANH LÁ (~1 giây) rồi màn hình bật lên -> nhả phím.
-     Camera OFF -> hold REAR COMMAND DIAL (pressed) + METERING (AE) -> switch ON.
+     Camera OFF -> hold REAR COMMAND DIAL (press inward) + TOP Fn BUTTON -> switch ON.
      Rear LED flashes GREEN (~1 s) and screen powers on -> release buttons.
   3. Tính năng mới / What's new:
      - Nhấn Fn3 hoặc I.Q. -> FILM SIMULATION: thêm 5 hồ sơ màu ISP phần cứng

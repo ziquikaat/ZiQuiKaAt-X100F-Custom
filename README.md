@@ -75,7 +75,10 @@ Bộ công cụ nguồn mở tạo thẻ SD khởi động vào RAM cho **Fujifi
 
 1. Chép **đúng 2 file** `ffsys.bin` và `ffboot.bin` vào **thư mục gốc** của thẻ SD **FAT32** (cùng cấp thư mục `DCIM`). **KHÔNG** chép `FPUPDATE.DAT` lên thẻ SD.
 2. Lắp thẻ vào máy X100F đang tắt nguồn.
-3. Giữ đồng thời **Nhấn bánh xe lệnh sau (Rear Command Dial)** + **Nút đo sáng (AE / Metering)** rồi gạt nguồn **ON**.
+3. Giữ đồng thời **Nút bánh xe sau (Rear Command Dial — nhấn thẳng vào)** + **Nút `Fn` (cạnh nút chụp trên đỉnh máy)** rồi gạt nguồn **ON**.
+
+![Hướng dẫn tổ hợp phím bật thẻ SD trên Fujifilm X100F: (1) Nút Fn + (2) Nhấn bánh xe sau](assets/x100f-boot-combo.png)
+
 4. Thấy đèn LED phía sau nháy **XANH LÁ** và màn hình bật lên (~1–2 giây) thì nhả cả hai phím.
 5. **Mở tính năng mới:**
    - Bấm `Fn3` (hoặc `MENU/OK → I.Q. → FILM SIMULATION`) → cuộn xuống dưới `SEPIA` để chọn 5 FilmSim phần cứng mới.
@@ -175,7 +178,10 @@ An open-source SD-card RAM-boot builder for the **Fujifilm X100F on firmware 2.1
 ### On the camera
 
 1. Copy **only** `ffsys.bin` and `ffboot.bin` to the **root directory** of a **FAT32** SD card (alongside `DCIM`). Do **NOT** copy `FPUPDATE.DAT` to the card.
-2. Camera OFF → hold **Rear Command Dial (press inward)** + **Metering (`AE`) button** → switch **ON**.
+2. Camera OFF → hold **Rear Command Dial (press inward)** + **Top `Fn` button** → switch **ON**.
+
+![Fujifilm X100F SD Boot Button Combo: (1) Top Fn Button + (2) Rear Command Dial Press](assets/x100f-boot-combo.png)
+
 3. Release once the rear LED flashes **GREEN** and the screen turns on (~1–2 s).
 4. **Menu access:**
    - `Fn3` or `I.Q. → FILM SIMULATION` → 5 new hardware ISP FilmSims below `SEPIA`.
@@ -204,6 +210,7 @@ TaoThe-CreateCard.bat          Trình tạo thẻ Windows / Windows interactive 
 TERMS.txt, CREDITS.md, LICENSE Điều khoản, ghi công, giấy phép GPL-2.0 / Terms, credits, GPL-2.0 license
 firmware.tsv                   Danh mục firmware gốc X100F 2.12 / Official firmware manifest
 builder/                       build_card.py, ziquikaat-x100f-212-v5.zqpatch, SOURCE.txt
+assets/                        x100f-boot-combo.png (ảnh hướng dẫn tổ hợp phím bật thẻ / boot combo diagram)
 scripts/                       check_firmware.ps1, copy_to_sd.ps1
 card/SHA256SUMS                Mã băm chuẩn của ffsys.bin & ffboot.bin / Expected output SHA-256 sums
 standalone/                    Mã nguồn C99/ARM32 ZiQuiKaAt FujiOS / Freestanding C99 & ARM32 source

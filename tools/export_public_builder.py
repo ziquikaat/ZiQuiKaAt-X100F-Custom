@@ -241,8 +241,15 @@ def export_all(baseline_path: Path, v5_path: Path) -> None:
     placeholder = "/*__ZIQUIKAAT_PATCH_PAYLOAD__*/null"
     if placeholder not in tpl:
         raise RuntimeError("Placeholder missing in tools/html_builder_template.html")
+    img_placeholder = "__ZIQUIKAAT_BOOT_IMG_URI__"
+    if img_placeholder not in tpl:
+        raise RuntimeError("Boot image placeholder missing in tools/html_builder_template.html")
+    boot_img_path = REPO_ROOT / "assets" / "x100f-boot-combo.png"
+    boot_img_uri = "data:image/png;base64," + base64.b64encode(boot_img_path.read_bytes()).decode("ascii")
     html_payload = {**common_header, "blobs": blobs_meta_html}
     html_text = tpl.replace(
+        img_placeholder, boot_img_uri, 1
+    ).replace(
         placeholder, json.dumps(html_payload, separators=(",", ":"), sort_keys=True), 1
     )
     html_out = REPO_ROOT / "ZiQuiKaAt-FujiOS-Builder.html"
