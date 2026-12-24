@@ -181,10 +181,11 @@ Toàn bộ mã nguồn sạch (C99 freestanding + ARM32 thuần, `0` libc, `0` h
      - Khi đang áp recipe (`g_zqp1_overlay_active == 1`): cả 2 trả ngay `r0 = 0` (`bx lr`), khóa cứng **0 tải lại EEPROM đè Bank0** (từ mọi caller `0x00B51098`/`0x00B51060` trong toàn bộ firmware) **và 0 ghi recipe xuống EEPROM**.
      - Mọi tùy chỉnh Q-menu/I.Q. stock (ISO/WB/FilmSim/AF...) vẫn ghi vào Bank0 RAM (`0x00BB6FFC`) hoạt động bình thường; tháo pin/SD vẫn về stock nguyên vẹn 100%.
   2. **Kiểm chứng build & host**: `LINK_OK` (`31.456 / 32.256 B`, Region A dư `92 B`, Region B dư `708 B`), 2 suite ASan/UBSan `-Werror` PASS, ELF audit `0` VFP/NEON, `0` literal NVRAM/reload, preload gap + `0x00B51098` + `0x013657EC` + `0x00C1B6C0` nguyên bản 100%.
-
-
-
-
-
-
-
+  - **Kết quả phần cứng P1-v12 (ĐỘT PHÁ LỚN)**: **SD Boot PASS, Fn3 50 recipe + tên + mô tả `style_vi` PASS, Live View xem trước PASS, bấm OK giữ nguyên màu Live View PASS, chụp JPEG ra đúng chuẩn màu & thông số preset PASS!** (`ZQP1DBG_v12.BIN`, SHA-256 `c2f25cc2...a50a4d`, `bank0_snap[0..3] = 0x01010001`, `err = 0`).
+  - **Lỗi duy nhất còn lại trên P1-v12**: mở Fn3 → cuộn sang preset khác → bấm **DISP/BACK** không khôi phục màu trước đó mà giữ luôn preset vừa cuộn sang. Nguyên nhân gốc (xác minh từ disassembly `0x013F78F4..0x013F7A48`): hàm xử lý phím **DISP/BACK** `0x013F78F4` có nhánh ngoại lệ riêng tại `0x013F79F8` cho `prop_id == 0x1D6` (Film Simulation) nhảy tới `0x013F7A2C`, cố tình gửi `close_reason = 0x25` thay vì `0x22` (khác với mọi thuộc tính khác rơi xuống `0x013F7A40` gửi `0x22`).
+- **Bản ứng viên P1-v13 (`ffboot_p1_active50_v13.bin`, SHA-256 `821ad913b73e1e49d5ce35b6aa7a17e116ad9d762e8db450bd7e75e60fb2fc0b`)**:
+  1. **Hook 11 (`tramp_back_key` tại `0x013F78F4`, hàm xử lý phím DISP/BACK; displaced `0xE92D4818 push {r3,r4,fp,lr}`)**:
+     - Khi menu Recipe Library đang đóng (`g_zqp1_ui_open == 0`, gồm boot, Q-menu, I.Q. stock): passthrough 4 lệnh không dùng stack, 100% stock.
+     - Khi menu Recipe Library đang mở (`g_zqp1_ui_open != 0`): chốt cờ `g_zqp1_back_pressed = 1` rồi trả về `0x013F78F8` stock.
+  2. **Tại `CLOSE_NOTIFY` (`zqp1_hook_notify`)**: nếu `g_zqp1_back_pressed != 0`, ép `eff_reason = ZQR_CLOSE_BACK_A (0x22)` và xóa cờ, buộc `restore_baseline()` khôi phục bit-exact trạng thái màu trước khi mở Fn3 (cả 11 thông số + Kelvin + đủ 9 cặp WB shift) + đẩy lại Live View, đồng thời giữ `g_zqp1_overlay_active = g_rt.res.has_committed` (`1` nếu khôi phục về recipe đã bấm OK trước đó để `0x01478D80` không xóa bằng EEPROM, hoặc `0` nếu khôi phục về stock gốc).
+  3. **Kiểm chứng build & host**: `LINK_OK` (`31.580 / 32.256 B`, Region A dư `92 B`, Region B dư `584 B`), 2 suite ASan/UBSan `-Werror` PASS (bổ sung test `g_zqp1_back_pressed=1` + `reason=0x25` cho cả BACK lần đầu về stock lẫn BACK sau OK về recipe cũ), ELF audit `0` VFP/NEON, `0` literal NVRAM/reload, preload gap `0x00103000..0x00103200` nguyên vẹn. **Hardware test: NOT RUN.**

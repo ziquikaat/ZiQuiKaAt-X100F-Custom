@@ -74,6 +74,7 @@ HOOK_SITES: list[tuple[str, int, list[int], str]] = [
     ("tramp_prop_apply",    0x014BE8EC, [0xE92D4FF0], "b"),
     ("tramp_guard_bb650c",  0x00BB650C, [0xE92D4810], "b"),
     ("tramp_guard_bb639c",  0x00BB639C, [0xE92D4810], "b"),
+    ("tramp_back_key",      0x013F78F4, [0xE92D4818], "b"),
 ]
 
 REGION_A_BASE = 0x00100000
