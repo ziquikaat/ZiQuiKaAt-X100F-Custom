@@ -122,21 +122,33 @@ static void test_stock_noop_and_non_provia_guard(void) {
 
     /* g_zqp2_custom_sim == 0: 100% bit-identical */
     g_zqp2_custom_sim = ZQP2_SIM_NONE;
-    zqp2_apply_isp_profile(out, in);
+    zqp2_apply_still_isp(out, in);
+    zqp2_apply_lv_isp(out, in, 0x045Cu);
     assert(memcmp(out, snap, sizeof(out)) == 0);
 
     /* Non-PROVIA FilmSim (e.g. ACROS=10 or Velvia=5): untouched even if custom_sim set */
     g_zqp2_custom_sim = ZQP2_SIM_CLASSIC_NEG;
     in[ZQP2_IN_OFF_FILMSIM] = 10u;
-    zqp2_apply_isp_profile(out, in);
+    zqp2_apply_still_isp(out, in);
+    zqp2_apply_lv_isp(out, in, 0x045Cu);
     assert(memcmp(out, snap, sizeof(out)) == 0);
 
-    /* Still-only compile (lv_mask == 0): Still JPEG updated, Live View region untouched */
+    /* Isolation: zqp2_apply_still_isp updates Still ONLY (LV untouched) */
     in[ZQP2_IN_OFF_FILMSIM] = 0u;
-    wr_u32(in, ZQP2_IN_OFF_LV_MASK, 0u);
-    zqp2_apply_isp_profile(out, in);
+    zqp2_apply_still_isp(out, in);
     assert(memcmp(out + ZQP2_ISP_OFF_CCM, snap + ZQP2_ISP_OFF_CCM, 18u) != 0);
     assert(memcmp(out + 0x1338u, snap + 0x1338u, 0x180u) == 0);
+
+    /* WB-only LV update (lv_mask == 1): leaves LV color blocks untouched */
+    zqp2_apply_lv_isp(out, in, 0x0001u);
+    assert(memcmp(out + 0x1338u, snap + 0x1338u, 0x180u) == 0);
+
+    /* Isolation: zqp2_apply_lv_isp updates LV ONLY (Still untouched) */
+    init_mock_isp(out, in);
+    memcpy(snap, out, sizeof(out));
+    zqp2_apply_lv_isp(out, in, 0x045Cu);
+    assert(memcmp(out, snap, 0x0400u) == 0);
+    assert(memcmp(out + ZQP2_LV_OFF_CCM, snap + ZQP2_LV_OFF_CCM, 18u) != 0);
 
     g_zqp2_custom_sim = ZQP2_SIM_NONE;
 }
@@ -150,7 +162,8 @@ static void test_all_five_hardware_profiles(void) {
         init_mock_isp(out, in);
 
         g_zqp2_custom_sim = id;
-        zqp2_apply_isp_profile(out, in);
+        zqp2_apply_still_isp(out, in);
+        zqp2_apply_lv_isp(out, in, 0x045Cu);
 
         /* Verify Still JPEG and Live View blocks match bit-for-bit across all 5 stages! */
         assert(memcmp(out + ZQP2_ISP_OFF_CCM, out + ZQP2_LV_OFF_CCM, 18u) == 0);
@@ -209,9 +222,9 @@ static void test_all_five_hardware_profiles(void) {
     {
         uint8_t out_lo[0x1674], out_mid[0x1674], out_hi[0x1674], in[0x180];
         g_zqp2_custom_sim = ZQP2_SIM_CLASSIC_NEG;
-        init_mock_isp(out_lo, in);  in[ZQP2_IN_OFF_COLOR] = 0u; zqp2_apply_isp_profile(out_lo, in);
-        init_mock_isp(out_mid, in); in[ZQP2_IN_OFF_COLOR] = 4u; zqp2_apply_isp_profile(out_mid, in);
-        init_mock_isp(out_hi, in);  in[ZQP2_IN_OFF_COLOR] = 8u; zqp2_apply_isp_profile(out_hi, in);
+        init_mock_isp(out_lo, in);  in[ZQP2_IN_OFF_COLOR] = 0u; zqp2_apply_still_isp(out_lo, in);  zqp2_apply_lv_isp(out_lo, in, 0x045Cu);
+        init_mock_isp(out_mid, in); in[ZQP2_IN_OFF_COLOR] = 4u; zqp2_apply_still_isp(out_mid, in); zqp2_apply_lv_isp(out_mid, in, 0x045Cu);
+        init_mock_isp(out_hi, in);  in[ZQP2_IN_OFF_COLOR] = 8u; zqp2_apply_still_isp(out_hi, in);  zqp2_apply_lv_isp(out_hi, in, 0x045Cu);
         assert(rd_s16(out_lo, ZQP2_ISP_OFF_CBCR_M00) < rd_s16(out_mid, ZQP2_ISP_OFF_CBCR_M00));
         assert(rd_s16(out_mid, ZQP2_ISP_OFF_CBCR_M00) < rd_s16(out_hi, ZQP2_ISP_OFF_CBCR_M00));
         assert(rd_s16(out_lo, ZQP2_ISP_OFF_CBCR_M11) < rd_s16(out_mid, ZQP2_ISP_OFF_CBCR_M11));

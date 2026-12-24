@@ -240,13 +240,6 @@ static const zqp2_isp_profile g_zqp2_profiles[ZQP2_CUSTOM_SIM_COUNT] = {
     }
 };
 
-static uint32_t rd_u32(const uint8_t *buf, uint32_t off) {
-    return (uint32_t)buf[off] |
-           ((uint32_t)buf[off + 1u] << 8) |
-           ((uint32_t)buf[off + 2u] << 16) |
-           ((uint32_t)buf[off + 3u] << 24);
-}
-
 static uint16_t rd_u16(const uint8_t *buf, uint32_t off) {
     return (uint16_t)((uint32_t)buf[off] | ((uint32_t)buf[off + 1u] << 8));
 }
@@ -359,24 +352,31 @@ const zqp2_isp_profile *zqp2_get_profile(uint8_t custom_sim_id) {
     return &g_zqp2_profiles[custom_sim_id - 1u];
 }
 
-void zqp2_apply_isp_profile(uint8_t *out_isp_regs, const uint8_t *in_params) {
+static const zqp2_isp_profile *resolve_active_profile(
+    const uint8_t *out_isp_regs,
+    const uint8_t *in_params,
+    int32_t *out_gain_q7
+) {
     uint8_t sid = g_zqp2_custom_sim;
-    const zqp2_isp_profile *p;
     uint8_t color_idx;
-    int32_t gain_q7;
-    uint32_t lv_mask;
-
-    if (!out_isp_regs || !in_params) return;
-    if (sid == ZQP2_SIM_NONE || sid > ZQP2_CUSTOM_SIM_COUNT) return;
+    if (!out_isp_regs || !in_params) return (const zqp2_isp_profile *)0;
+    if (sid == ZQP2_SIM_NONE || sid > ZQP2_CUSTOM_SIM_COUNT) {
+        return (const zqp2_isp_profile *)0;
+    }
     /* Only apply when base FilmSim in in_params is PROVIA (0).
      * Leaves ACROS/Monochrome/other stock modes completely untouched. */
-    if (in_params[ZQP2_IN_OFF_FILMSIM] != 0u) return;
-
-    p = &g_zqp2_profiles[sid - 1u];
+    if (in_params[ZQP2_IN_OFF_FILMSIM] != 0u) return (const zqp2_isp_profile *)0;
     color_idx = in_params[ZQP2_IN_OFF_COLOR];
-    gain_q7 = (color_idx < 9u) ? (int32_t)zqp2_color_gain_q7[color_idx] : 128;
+    *out_gain_q7 = (color_idx < 9u) ? (int32_t)zqp2_color_gain_q7[color_idx] : 128;
+    return &g_zqp2_profiles[sid - 1u];
+}
 
-    /* === A. Still JPEG / Burst / RAW Convert block (out_isp_regs + 0x008A..0x032C) === */
+void zqp2_apply_still_isp(uint8_t *out_isp_regs, const uint8_t *in_params) {
+    int32_t gain_q7 = 128;
+    const zqp2_isp_profile *p = resolve_active_profile(out_isp_regs, in_params, &gain_q7);
+    if (!p) return;
+
+    /* Still JPEG / Burst / RAW Convert block (out_isp_regs + 0x008A..0x032C) */
     if (out_isp_regs[ZQP2_ISP_OFF_CCM_EN] != 0u) {
         apply_ccm(out_isp_regs, ZQP2_ISP_OFF_CCM, p);
     }
@@ -404,12 +404,22 @@ void zqp2_apply_isp_profile(uint8_t *out_isp_regs, const uint8_t *in_params) {
     if (out_isp_regs[ZQP2_ISP_OFF_CL_EN] != 0u) {
         apply_cl(out_isp_regs, ZQP2_ISP_OFF_CL_KNEES, ZQP2_ISP_OFF_CL_PAIRS, p);
     }
+}
 
-    /* === B. Live View / Video block (out_isp_regs + 0x1338..0x14A8) ===
-     * Each block is guarded by its compiled bit in in_params[0x6C] set by 0x014D7860:
+void zqp2_apply_lv_isp(
+    uint8_t *out_isp_regs,
+    const uint8_t *in_params,
+    uint32_t lv_mask
+) {
+    int32_t gain_q7 = 128;
+    const zqp2_isp_profile *p = resolve_active_profile(out_isp_regs, in_params, &gain_q7);
+    if (!p) return;
+
+    /* Live View / Video block (out_isp_regs + 0x1338..0x14A8) right before
+     * 0x014D859C -> 0x0152FBA8 uploads it to X-Processor Pro ISP hardware.
+     * Guarded by compiled lv_mask bits set by 0x014D7860 (init) & 0x01658640 (live update):
      *   bit 2 (0x0004) = Tone22, bit 3 (0x0008) = CCM, bit 4 (0x0010) = Gamma,
      *   bit 6 (0x0040) = CbCr,   bit 10 (0x0400) = Chroma-by-Luma. */
-    lv_mask = rd_u32(in_params, ZQP2_IN_OFF_LV_MASK);
     if ((lv_mask & 0x0008u) != 0u && out_isp_regs[ZQP2_LV_OFF_CCM_EN] != 0u) {
         apply_ccm(out_isp_regs, ZQP2_LV_OFF_CCM, p);
     }

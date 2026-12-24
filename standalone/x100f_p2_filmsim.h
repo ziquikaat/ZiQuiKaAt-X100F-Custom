@@ -92,10 +92,20 @@ extern volatile uint8_t g_zqp2_custom_sim;
  * a Live View 0x014D7860 recompile even when base Bank0[0x1D6] stays PROVIA (0). */
 extern volatile uint8_t g_zqp2_lv_dirty;
 
-/* Apply active custom Film Simulation to BOTH Still JPEG (0x008A..0x032C) and
- * Live View (0x133C..0x14A8) blocks inside compiled out_isp_regs (5,748 B).
+/* Apply active custom Film Simulation to Still JPEG / Burst / RAW Convert
+ * block (0x008A..0x032C) at Hook 9 (0x014D81A0, exit of 0x014D7860).
  * Safe no-op if g_zqp2_custom_sim == 0 or > 5, or if in_params FilmSim != 0. */
-void zqp2_apply_isp_profile(uint8_t *out_isp_regs, const uint8_t *in_params);
+void zqp2_apply_still_isp(uint8_t *out_isp_regs, const uint8_t *in_params);
+
+/* Apply active custom Film Simulation to Live View / Video block
+ * (0x133C..0x14A8) at Hook 12 (0x014D859C, sole upload gate called by both
+ * LV init 0x01658110 and LV live-update 0x01658640 right before 0x0152FBA8).
+ * Safe no-op if g_zqp2_custom_sim == 0 or > 5, or if in_params FilmSim != 0. */
+void zqp2_apply_lv_isp(
+    uint8_t *out_isp_regs,
+    const uint8_t *in_params,
+    uint32_t lv_mask
+);
 
 /* Accessor for host verification tests (returns NULL if id not in 1..5). */
 const zqp2_isp_profile *zqp2_get_profile(uint8_t custom_sim_id);

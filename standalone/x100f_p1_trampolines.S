@@ -28,13 +28,15 @@
     .global tramp_isp_post
     .global tramp_prop_check
     .global tramp_t3_fs_diff
+    .global tramp_lv_upload
 
     .extern zqp1_hook_availability
     .extern zqp1_hook_current_token
     .extern zqp1_hook_notify
     .extern zqp1_hook_prop_apply
     .extern zqp1_hook_filmsim_apply
-    .extern zqp2_apply_isp_profile
+    .extern zqp2_apply_still_isp
+    .extern zqp2_apply_lv_isp
     .extern g_zqp1_ui_open
     .extern g_zqp1_overlay_active
     .extern g_zqp1_back_pressed
@@ -44,7 +46,7 @@
     .extern g_zqp2_fs_utf16_ptrs
     .extern g_zqp1_iq_label_utf16
 
-/* 52-byte header / entry directory at start of Region B (0x00103200) */
+/* 56-byte header / entry directory at start of Region B (0x00103200) */
 zqp1_header:
     .ascii "ZQP2FS5\0"          /* +0x00 magic */
     .word tramp_avail           /* +0x08 Hook 1:  0x014CA15C */
@@ -55,9 +57,10 @@ zqp1_header:
     .word tramp_guard_bb650c    /* +0x1C Hook 6:  0x00BB650C (leaf) */
     .word tramp_guard_bb639c    /* +0x20 Hook 7:  0x00BB639C (leaf) */
     .word tramp_back_key        /* +0x24 Hook 8:  0x013F78F4 (DISP/BACK) */
-    .word tramp_isp_post        /* +0x28 Hook 9:  0x014D81A0 (0x014D7860 exit) */
+    .word tramp_isp_post        /* +0x28 Hook 9:  0x014D81A0 (Still 0x014D7860 exit) */
     .word tramp_prop_check      /* +0x2C Hook 10: 0x014C448C (prop check) */
     .word tramp_t3_fs_diff      /* +0x30 Hook 11: 0x0165F5C0 (Task 3 LV diff) */
+    .word tramp_lv_upload       /* +0x34 Hook 12: 0x014D859C (LV ISP upload) */
 
 /* --------------------------------------------------------------------------
  * Hook 1: 0x014CA15C (Row availability; displaced: 0xE92D4FF0 push {r4-sl,fp,lr})
@@ -346,7 +349,7 @@ tramp_isp_post:
     push    {r0-r3, lr}             /* 5 words = 20 B -> strict 8-byte aligned */
     mov     r0, r5                  /* arg0: out_isp_regs (5,748 B) */
     mov     r1, r4                  /* arg1: in_params */
-    bl      zqp2_apply_isp_profile
+    bl      zqp2_apply_still_isp
     pop     {r0-r3, lr}
 .Lisp_post_ret:
     pop     {r4, r5, r6, r7, r8, fp, pc}
@@ -380,7 +383,7 @@ tramp_prop_check:
  * When equal (e.g. PROVIA(0) <-> custom_sim(0)), stock branches past [0x01B81C12] |= 0x10.
  * When g_zqp2_lv_dirty != 0 && r1 != 0 (actual LV update pass): clears dirty on
  * Task 3's own thread and resumes at 0x0165F5C8 (bypassing beq 0x0165F624) so
- * Task 3 immediately runs 0x01658110 -> 0x014D7860 and uploads new LV ISP regs.
+ * Task 3 immediately runs 0x01658640 -> 0x014D859C and uploads new LV ISP regs.
  * -------------------------------------------------------------------------- */
 tramp_t3_fs_diff:
     ldr     ip, .Lconst_lv_dirty
@@ -398,6 +401,28 @@ tramp_t3_fs_diff:
 .Lt3_fs_diff_stock:
     cmp     r3, r2
     ldr     pc, .Lret_165f5c4
+
+/* --------------------------------------------------------------------------
+ * Hook 12: 0x014D859C (Live View ISP upload gate; displaced: 0xE92D4800 push {fp,lr})
+ * Called by BOTH Live View init (0x01658624 in 0x01658110) and Live View
+ * live-update (0x01658BD0 in 0x01658640, which bypasses 0x014D7860!).
+ * Entry: r0 = out_isp_regs (0x01B58668), r1 = lv_mask ([in_params + 0x6C]).
+ * Both callers place in_params at r0 - 0x144 (0x01B58524).
+ * When g_zqp2_custom_sim == 0: 4 instructions, 0 stack, 100% stock output.
+ * -------------------------------------------------------------------------- */
+tramp_lv_upload:
+    ldr     ip, .Lconst_custom_sim
+    ldrb    ip, [ip]
+    cmp     ip, #0
+    beq     .Llv_upload_stock
+    push    {r0-r3, ip, lr}         /* 6 words = 24 B -> strict 8-byte aligned */
+    mov     r2, r1                  /* arg2: lv_mask */
+    sub     r1, r0, #0x144          /* arg1: in_params (r0 - 0x144) */
+    bl      zqp2_apply_lv_isp       /* (out_isp_regs, in_params, lv_mask) */
+    pop     {r0-r3, ip, lr}
+.Llv_upload_stock:
+    push    {fp, lr}
+    ldr     pc, .Lret_14d85a0
 
 /* Literal pool (strictly read-only constants & verified stock return targets) */
     .align 2
@@ -428,6 +453,7 @@ tramp_t3_fs_diff:
 .Lret_14c4490:          .word 0x014C4490
 .Lret_165f5c4:          .word 0x0165F5C4
 .Lret_165f5c8:          .word 0x0165F5C8
+.Lret_14d85a0:          .word 0x014D85A0
 
 /* Freestanding ARM EABI struct-copy / zero helpers (48 bytes total, zero libc) */
     .section .text.zqp1_aeabi, "ax", %progbits
