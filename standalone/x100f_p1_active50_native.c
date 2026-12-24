@@ -121,6 +121,7 @@ typedef struct {
 static zqp1_runtime g_rt;
 volatile uint8_t g_zqp1_ui_open = 0u;
 volatile uint8_t g_zqp1_overlay_active = 0u;
+volatile uint8_t g_zqp1_back_pressed = 0u;
 
 static void dbg_push(uint32_t tag, uint32_t lr, uint32_t a0, uint32_t a1) {
     uint32_t slot = g_rt.dbg.ring_total % ZQP1_DBG_RING_CAP;
@@ -579,6 +580,7 @@ uint32_t zqp1_hook_fn3_launch(void) {
         g_rt.in_hook = 0u;
         return 0u;
     }
+    g_zqp1_back_pressed = 0u;
     g_zqp1_ui_open = 1u;
     g_rt.open_count++;
     dbg_push(2u, 1u, g_rt.open_count, hw_get_task_id());
@@ -695,12 +697,14 @@ uint32_t zqp1_hook_notify(
         return 1u;
     }
     if (lr == ZQR_LR_CLOSE_NOTIFY) {
+        uint32_t eff_reason = g_zqp1_back_pressed ? ZQR_CLOSE_BACK_A : reason;
+        g_zqp1_back_pressed = 0u;
         idx = g_rt.res.focused_index;
-        rc = zqr_hook_notify_entry_ex(&g_rt.res, lr, idx, reason);
+        rc = zqr_hook_notify_entry_ex(&g_rt.res, lr, idx, eff_reason);
         g_zqp1_ui_open = 0u;
-        dbg_push(62u, lr, (idx << 16) | (reason & 0xFFFFu), (uint32_t)rc);
+        dbg_push(62u, lr, (idx << 16) | (eff_reason & 0xFFFFu), (uint32_t)rc);
         if (rc == ZQR_HANDLED_SKIP_STOCK) {
-            if (reason == ZQR_CLOSE_OK_A || reason == ZQR_CLOSE_OK_B) {
+            if (eff_reason == ZQR_CLOSE_OK_A || eff_reason == ZQR_CLOSE_OK_B) {
                 g_rt.ok_count++;
                 g_zqp1_overlay_active = 1u;
                 /* Re-stamp committed recipe in pure RAM after 0x014BBC30 Bank0 reload. */
@@ -751,8 +755,12 @@ void zqp1_hook_prop_apply(uint32_t prop_id, uint32_t token) {
         );
         g_rt.dbg.last_idx = idx;
         g_rt.dbg.last_apply_rc = (uint32_t)rc;
-        if (rc == ZQR_HANDLED_SKIP_STOCK) g_rt.nav_count++;
-        else g_rt.err_count++;
+        if (rc == ZQR_HANDLED_SKIP_STOCK) {
+            g_rt.nav_count++;
+            g_zqp1_overlay_active = 1u;
+        } else {
+            g_rt.err_count++;
+        }
     }
     g_rt.in_hook = 0u;
 }
@@ -762,6 +770,7 @@ void zqp1_host_reset(const zqp1_host_ops *ops) {
     rt_zero(&g_rt, sizeof(g_rt));
     g_zqp1_ui_open = 0u;
     g_zqp1_overlay_active = 0u;
+    g_zqp1_back_pressed = 0u;
     g_host_ops = *ops;
 }
 uint8_t zqp1_host_get_state(void) {

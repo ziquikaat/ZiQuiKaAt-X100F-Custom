@@ -26,6 +26,7 @@
     .global tramp_prop_apply
     .global tramp_guard_bb650c
     .global tramp_guard_bb639c
+    .global tramp_back_key
 
     .extern zqp1_hook_fn3_slot
     .extern zqp1_hook_fn3_launch
@@ -36,9 +37,10 @@
     .extern zqp1_hook_prop_apply
     .extern g_zqp1_ui_open
     .extern g_zqp1_overlay_active
+    .extern g_zqp1_back_pressed
     .extern g_zqp1_utf16_ptrs
 
-/* 48-byte header / entry directory at start of Region B (0x00103200) */
+/* 52-byte header / entry directory at start of Region B (0x00103200) */
 zqp1_header:
     .ascii "ZQP1A50\0"          /* +0x00 magic */
     .word tramp_fn_slot         /* +0x08 Hook 1: 0x00BEDC2C */
@@ -51,6 +53,7 @@ zqp1_header:
     .word tramp_prop_apply      /* +0x24 Hook 8: 0x014BE8EC */
     .word tramp_guard_bb650c    /* +0x28 Hook 9: 0x00BB650C (leaf) */
     .word tramp_guard_bb639c    /* +0x2C Hook 10: 0x00BB639C (leaf) */
+    .word tramp_back_key        /* +0x30 Hook 11: 0x013F78F4 (DISP/BACK) */
 
 /* --------------------------------------------------------------------------
  * Hook 1: 0x00BEDC2C (Fn slot map; displaced: 0xE92D4800 push {fp, lr})
@@ -285,6 +288,28 @@ tramp_guard_bb639c:
     mov     r0, #0
     bx      lr
 
+/* --------------------------------------------------------------------------
+ * Hook 11: 0x013F78F4 (DISP/BACK key handler; displaced: 0xE92D4818 push {r3,r4,fp,lr})
+ * Stock 0x013F79F8 special-cases prop 0x1D6 (Film Sim) and sends close reason 0x25
+ * even on DISP/BACK instead of 0x22. While our Recipe Library is open
+ * (g_zqp1_ui_open != 0), latch g_zqp1_back_pressed=1 so CLOSE_NOTIFY restores
+ * the exact pre-open baseline instead of committing the scrolled preview.
+ * When g_zqp1_ui_open == 0 (stock menus/Q-menu/I.Q.), 4-insn zero-stack passthrough.
+ * -------------------------------------------------------------------------- */
+tramp_back_key:
+    ldr     ip, .Lconst_ui_open
+    ldrb    ip, [ip]
+    cmp     ip, #0
+    beq     .Lback_key_stock
+    push    {r0}
+    mov     r0, #1
+    ldr     ip, .Lconst_back_pressed
+    strb    r0, [ip]
+    pop     {r0}
+.Lback_key_stock:
+    push    {r3, r4, fp, lr}
+    ldr     pc, .Lret_13f78f8
+
 /* Literal pool (strictly read-only constants & verified stock return targets) */
     .align 2
 .Lconst_lr_fn3_disp:    .word 0x01477D4C
@@ -295,6 +320,7 @@ tramp_guard_bb639c:
 .Lconst_prop_film:      .word 0x000001D6
 .Lconst_ui_open:        .word g_zqp1_ui_open
 .Lconst_overlay_active: .word g_zqp1_overlay_active
+.Lconst_back_pressed:   .word g_zqp1_back_pressed
 .Lconst_utf16_ptrs:     .word g_zqp1_utf16_ptrs
 
 .Lret_bedc30:           .word 0x00BEDC30
@@ -308,6 +334,7 @@ tramp_guard_bb639c:
 .Lret_14be8f0:          .word 0x014BE8F0
 .Lret_bb6510:           .word 0x00BB6510
 .Lret_bb63a0:           .word 0x00BB63A0
+.Lret_13f78f8:          .word 0x013F78F8
 
 /* Freestanding ARM EABI struct-copy / zero helpers (48 bytes total, zero libc) */
     .section .text.zqp1_aeabi, "ax", %progbits

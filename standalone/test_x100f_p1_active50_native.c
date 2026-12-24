@@ -207,9 +207,14 @@ int main(void) {
     /* Camera slot 7 MUST have changed from baseline while previewing recipe #50 */
     CHECK(memcmp(g_cam.bank0[7], orig_slot7, sizeof(orig_slot7)) != 0);
 
-    /* Press BACK (hardware-proven reason 0x22): MUST restore ALL slot7 bytes bit-for-bit,
-     * including every WB mode's shift pair and manual Kelvin, and push Live View IPC! */
-    CHECK(zqp1_hook_notify(ZQR_LR_CLOSE_NOTIFY, 2u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_BACK_A, ZQR_PROP_FILM_SIM) == 1u);
+    /* Press BACK via stock 0x013F78F4 path (which sends reason=0x25 for 0x1D6,
+     * disambiguated by Hook 11 latching g_zqp1_back_pressed=1): MUST restore ALL
+     * slot7 bytes bit-for-bit, clear g_zqp1_overlay_active to 0 (no prior commit),
+     * and push Live View IPC! */
+    g_zqp1_back_pressed = 1u;
+    CHECK(zqp1_hook_notify(ZQR_LR_CLOSE_NOTIFY, 2u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
+    CHECK(g_zqp1_back_pressed == 0u);
+    CHECK(g_zqp1_overlay_active == 0u);
     CHECK(zqp1_host_get_state() == ZQR_READY);
     CHECK(memcmp(g_cam.bank0[7], orig_slot7, sizeof(orig_slot7)) == 0);
     CHECK(g_cam.isp_refreshes == 51u);
@@ -218,13 +223,14 @@ int main(void) {
     CHECK(g_cam.rec_setparams == 51u);
     verify_protected_untouched();
 
-    /* 4. Press Fn3 again -> navigate to #50 (Velvet Mauve Portrait, Classic Chrome, 5400K? -> 5300K, R+5, B+3)
-     *    -> Press OK (hardware-proven reason 0x25) -> stays applied for JPEG capture! */
+    /* 4. Press Fn3 again -> navigate to #50 (Velvet Mauve Portrait, Classic Chrome, 5300K, R+5, B+3)
+     *    -> Press OK (reason=0x25, g_zqp1_back_pressed==0) -> stays applied & overlay_active==1! */
     CHECK(zqp1_hook_fn3_slot() == 9u);
     CHECK(zqp1_hook_fn3_launch() == 1u);
     g_cam.focused_index = 49u;
     CHECK(zqp1_hook_notify(ZQR_LR_NAV_NOTIFY, 4u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
     CHECK(zqp1_hook_notify(ZQR_LR_CLOSE_NOTIFY, 2u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
+    CHECK(g_zqp1_overlay_active == 1u);
     CHECK(zqp1_host_get_state() == ZQR_READY);
     CHECK(zqp1_host_has_committed() == 1u && zqp1_host_get_committed_index() == 49u);
     /* Verify Classic Chrome (film_storage[5]=13) + DR200 (2) + WB Kelvin (8) + R+5 (9-5=4) + B+3 (9-3=6) */
@@ -237,12 +243,16 @@ int main(void) {
     verify_protected_untouched();
 
     /* 5. Reopen Fn3 retains index 49, Hook 8 prop_apply previews #01 (Astia Daylight)
-     *    directly, then BACK (0x24) restores #50 exact, and late prop_apply is a no-op! */
+     *    directly, then DISP/BACK (g_zqp1_back_pressed=1 + reason=0x25) restores #50 exact
+     *    AND keeps g_zqp1_overlay_active==1 so 0x01478D80 cannot wipe #50 via EEPROM! */
     CHECK(zqp1_hook_fn3_launch() == 1u);
     CHECK(zqp1_hook_current_token(ZQR_LR_CURRENT_TOKEN, 1u, 1u, ZQR_REQ_FILM_MENU, ZQR_PROP_FILM_SIM) == ZQR_TOKEN_BASE + 49u);
     zqp1_hook_prop_apply(ZQR_PROP_FILM_SIM, ZQR_TOKEN_BASE + 0u);
     CHECK(g_cam.bank0[7][0x1D6] == 1u); /* Astia film_storage[1] == 1 */
-    CHECK(zqp1_hook_notify(ZQR_LR_CLOSE_NOTIFY, 2u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_BACK_B, ZQR_PROP_FILM_SIM) == 1u);
+    g_zqp1_back_pressed = 1u;
+    CHECK(zqp1_hook_notify(ZQR_LR_CLOSE_NOTIFY, 2u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
+    CHECK(g_zqp1_back_pressed == 0u);
+    CHECK(g_zqp1_overlay_active == 1u);
     CHECK(memcmp(g_cam.bank0[7], ok50_slot7, sizeof(ok50_slot7)) == 0);
     /* Late-arriving Hook 8 event after close MUST NOT modify committed #50 state */
     zqp1_hook_prop_apply(ZQR_PROP_FILM_SIM, ZQR_TOKEN_BASE + 0u);
