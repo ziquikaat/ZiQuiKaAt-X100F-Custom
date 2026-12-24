@@ -207,7 +207,8 @@ int zqr_hook_availability(
     zqx100f_intent intent;
 
     if (!r || !out_avail) return ZQR_ERR_INVALID;
-    if (r->state != ZQR_OPEN || !is_menu_avail_lr(lr) || prop_id != ZQR_PROP_FILM_SIM) {
+    if (r->state != ZQR_OPEN || !is_menu_avail_lr(lr) ||
+        (prop_id != ZQR_PROP_FILM_SIM && prop_id != ZQR_PROP_RECIPE_LIB)) {
         return ZQR_PASSTHROUGH_STOCK;
     }
     if (!lease_live(r)) return ZQR_ERR_RETIRED;
@@ -239,8 +240,29 @@ int zqr_hook_current_token(
     uint32_t *out_token
 ) {
     if (!r || !out_token) return ZQR_ERR_INVALID;
+    if (prop_id == ZQR_PROP_RECIPE_LIB) {
+        if (lr == ZQR_LR_BADGE_TOKEN) {
+            if (r->state != ZQR_READY && r->state != ZQR_OPEN) {
+                return ZQR_PASSTHROUGH_STOCK;
+            }
+            if (!lease_live(r)) return ZQR_ERR_RETIRED;
+            *out_token = ZQR_TOKEN_NONE;
+            return ZQR_HANDLED_SKIP_STOCK;
+        }
+        if (r->state != ZQR_OPEN || lr != ZQR_LR_CURRENT_TOKEN ||
+            req_id != ZQR_REQ_IQ_MENU) {
+            return ZQR_PASSTHROUGH_STOCK;
+        }
+        if (!lease_live(r)) return ZQR_ERR_RETIRED;
+        if (r->focused_index >= r->count) {
+            zqr_retire(r);
+            return ZQR_ERR_RETIRED;
+        }
+        *out_token = ZQR_TOKEN_BASE + (uint32_t)r->focused_index;
+        return ZQR_HANDLED_SKIP_STOCK;
+    }
     if (r->state != ZQR_OPEN ||
-        (lr != ZQR_LR_CURRENT_TOKEN && lr != UINT32_C(0x01362FC8)) ||
+        (lr != ZQR_LR_CURRENT_TOKEN && lr != ZQR_LR_BADGE_TOKEN) ||
         arg0 != 1u || arg1 != 1u || req_id != ZQR_REQ_FILM_MENU ||
         prop_id != ZQR_PROP_FILM_SIM) {
         return ZQR_PASSTHROUGH_STOCK;
@@ -310,7 +332,7 @@ int zqr_hook_notify_entry_ex(
         return (rc == ZQR_OK) ? ZQR_HANDLED_SKIP_STOCK : rc;
     }
 
-    if (lr == ZQR_LR_CLOSE_NOTIFY) {
+    if (lr == ZQR_LR_CLOSE_NOTIFY || lr == ZQR_LR_SUBMENU_NOTIFY) {
         int is_ok;
         if (!lease_live(r)) return ZQR_ERR_RETIRED;
         is_ok = r->pending_ok ||
