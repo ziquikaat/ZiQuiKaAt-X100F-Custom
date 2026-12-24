@@ -35,11 +35,12 @@ class TestBuildP1Active50(unittest.TestCase):
             self.assertGreaterEqual(lay["region_b_free_bytes"], 1024)
             self.assertGreaterEqual(lay["total_free_bytes"], 1024)
 
-            # Verify Fn3 dispatch hooks stay gone; 11 hooks total (incl. ISP post, prop check, Task 3 LV diff)
-            self.assertEqual(len(p1.HOOK_SITES), 11)
+            # Verify Fn3 dispatch hooks stay gone; 12 hooks total (incl. Still ISP, prop check, Task 3 diff, LV upload)
+            self.assertEqual(len(p1.HOOK_SITES), 12)
             self.assertIn("tramp_isp_post", r1["tramp_addrs"])
             self.assertIn("tramp_prop_check", r1["tramp_addrs"])
             self.assertIn("tramp_t3_fs_diff", r1["tramp_addrs"])
+            self.assertIn("tramp_lv_upload", r1["tramp_addrs"])
             for fn3_sym in ("tramp_fn_slot", "tramp_fn_launch", "tramp_lookup_desc"):
                 self.assertNotIn(fn3_sym, r1["tramp_addrs"])
 

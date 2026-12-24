@@ -1182,4 +1182,15 @@ FJ-024: compact open no longer retains a second 1300 B catalog on stack (slot-1 
       - `standalone/test_x100f_p1_active50_native.c` (GCC C99 `-Werror` ASan/UBSan, zero `rec_setparam` in native FilmSim + `g_zqp2_lv_dirty` transitions): **PASS**
       - `tests/test_build_p1_active50.py` (3/3, 11 hooks): **PASS**
       - ARM32 ELF & patched binary audit: **PASS** (`0` VFP/NEON, `0` forbidden literals, preload gap `0x103000..0x103200` & Fn3 dispatch bit-identical, exact 19 stock words patched outside `[0x100000, 0x108000)`, `0` NVRAM / C1–C7 / NOR Flash / IQ-DB writes).
-    - **Hardware status (v2)**: **NOT RUN** (`hardware_tested: false`). Uploaded to private Google Drive `FUJIOS` folder for owner real-hardware test on X100F fw 2.12.
+    - **v2 Real-Hardware Test (2026-12-24, real X100F fw 2.12, owner-tested) — PARTIAL PASS**:
+      - **Zero freeze / power switch OK / UI stable**: **PASS** (Hook 10 + pure-RAM `0x014BE8EC` fully resolved the v1 freeze).
+      - **Real Still JPEG Hardware ISP Color & Tone (`PROVIA.JPG` vs `CLASSIC_Neg.JPG` vs `ETERNA_BLEACH.JPG`)**: **PASS** — measured on owner's 6000×4000 JPEGs:
+        - `PROVIA.JPG`: Luma std `59.2`, Sat `13.03`, Shadow `R-B = -2.74`, Highlight `R-B = +8.21`.
+        - `CLASSIC_Neg.JPG`: Luma std `63.2` (higher contrast), Sat `10.86`, Shadow `R-B = -5.89` (cool cyan/emerald shadow split-tone in silicon), Highlight `R-B = +14.01` (warm highlight split-tone in silicon).
+        - `ETERNA_BLEACH.JPG`: Luma std `65.6` (stark S-curve), Sat `3.14` (4× desaturation in silicon).
+      - **Live View preview**: **FAIL** (unchanged) — root-caused to Task 3's Live View live-update routine `0x01658640` (`0x01662F58 -> 0x01658640`), which calls individual LV wrappers `0x014EA5D0..0x014EA714` and uploads via `0x014D859C` directly, bypassing `0x014D7860` (`0x014D81A0`) completely!
+  - **v3 Fix (`ffboot_p2b_native_filmsims_v3.bin`, SHA-256 `3cef1bd3341e0e04e3550ae66ca3e52fec8b5d649e4687708a8a2f19f4a7269c`)**:
+    - Split into isolated Still JPEG entry [`zqp2_apply_still_isp`](../standalone/x100f_p2_filmsim.c) at Hook 9 (`0x014D81A0`) and Live View entry [`zqp2_apply_lv_isp`](../standalone/x100f_p2_filmsim.c) at **Hook 12 (`tramp_lv_upload` at `0x014D859C`, displaced `0xE92D4800`)** — the sole LV ISP upload gate called by BOTH `0x01658110` (`0x01658624`, LV init) and `0x01658640` (`0x01658BD0`, LV live update) with `r0 = out_isp_regs (0x01B58668)`, `in_params = r0 - 0x144 (0x01B58524)`, and `r1 = lv_mask`. Zero double-delta risk on Gamma/Tone22 and zero mutation during WB-only updates (`lv_mask == 1`).
+    - Layout: `29,816 / 32,256 B` (`2,440 B` free: Region A `92 B`, Region B `2,348 B`).
+    - **Host & ELF Verification PASS**: `test_x100f_p2_filmsim` (isolation + Still/LV parity + WB-only guard), `test_x100f_active50_resident_core`, `test_x100f_p1_active50_native` (GCC C99 `-Werror` ASan/UBSan), `tests/test_build_p1_active50.py` (3/3, 12 hooks), ARM32 ELF & binary audit (exact 20 stock words patched outside `[0x100000, 0x108000)`, `0` VFP/NEON, `0` forbidden literals, preload gap bit-identical).
+    - **Hardware status (v3)**: **NOT RUN** (`hardware_tested: false`). Uploaded to private Google Drive `FUJIOS` folder for owner real-hardware test on X100F fw 2.12.
