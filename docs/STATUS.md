@@ -1124,10 +1124,21 @@ FJ-024: compact open no longer retains a second 1300 B catalog on stack (slot-1 
     - Stripped all temporary `ZQP1DBG.BIN` logging & SD write (`0x014D5D18`) code while keeping all 11 hooks and runtime behavior identical to hardware-PASS P1-v13. Saved `1,972 B` (`29,608 / 32,256 B`, Region B `2,556 B` free).
     - Host ASan/UBSan `-Werror` suites PASS; ELF audit `0` VFP/NEON, `0` `ZQP1DBG` / `0x014D5D18` / NVRAM-reload literals, preload gap bit-identical.
   - **Remaining `AGENTS.md` acceptance before production**: run real-hardware verification on clean `ffboot.bin` (stock photo/RAW/JPEG/video/AF, 50× battery swaps, 24h without main battery, exact WB readback, interrupted-save recovery, safe stock boot). See [docs/P1-ACTIVE50-CANDIDATE-20261223.md](P1-ACTIVE50-CANDIDATE-20261223.md).
-- **Next roadmap steps (requested by owner)**:
-  1. Merge PR #62 after owner approval & long-term acceptance receipt.
-  2. Add dedicated `RECIPE LIBRARY` row inside stock `I.Q.` menu (returning Fn3 to 100% stock).
-  3. P2 color-pipeline research: reverse-engineer X100F 2.12 Film Simulation 3D LUT / color matrix tables (Classic Negative / ETERNA / Nostalgic Neg. / REALA ACE — strictly distinguishing approximations from genuine LUTs).
+- **PR #62 merged into `main` (`3072fbc`)** after owner approval.
+
+## 2026-12-24: Dedicated `I.Q.` `RECIPE LIBRARY` row (Fn3 100% stock) & P2 FilmSim LUT research (`lead/p2-lut-and-iq-menu`)
+
+- **Dedicated `I.Q. -> Page 3 -> [17] RECIPE LIBRARY` entry (host-verified, hardware NOT RUN)**:
+  - Removed all 3 Fn3 hooks (`0x00BEDC2C`, `0x014AD610`, `0x00BEC034`) — **Fn3 is 100% stock untouched** (8 hooks total).
+  - Extended stock `I.Q.` descriptor (`0x00E70C20`) by patching only 2 pointer words (`0x00E70C30` → `g_zqp1_iq_rows`, `0x00E70C34` → `g_zqp1_iq_disp` in Region B `.rodata.zqp1_iq`), appending row `[17] RECIPE LIBRARY` (`tok=0x01F0`, `str_id=0x04F9` unused `<= 0x0AF3`, private child descriptor `prop_id=0x07FE`, `style=0x03`, `page_size=8`, `parent=0x00E70C20`). Zero pagination changes (Page 3 holds `[16] EDIT/SAVE CUSTOM SETTING` + `[17] RECIPE LIBRARY`).
+  - Zero collision with stock `I.Q. -> [3] FILM SIMULATION` (`0x01D6`); all 50 recipes preview in real time, OK (`cmd=23, reason=0x25`) commits in pure RAM with `0x00BB650C`/`0x00BB639C` guards, DISP/BACK / LEFT (`cmd=23, reason=0x22` + Hook 8 latch) and half-press shutter (`LR=0x01366568`) restore exact baseline.
+  - Private build artifact: `ffboot_p1_iq_menu_v1.bin` (`44,969,984 B`, SHA-256 `d1be97bd60b751bb3ee228995de6dd3f66298485d73efe9524f414228d78de89`), `30,400 / 32,256 B` (`1,856 B` free: Region A `92 B`, Region B `1,764 B`).
+  - Host QA PASS: `tests/test_build_p1_active50.py` (3/3), `test_x100f_active50_resident_core` (GCC C99 `-Werror` ASan/UBSan), `test_x100f_p1_active50_native` (GCC C99 `-Werror` ASan/UBSan), ARM32 ELF audit (`0` VFP/NEON, `0` `ZQP1DBG`, `0` forbidden literals, Fn3 `0x00BEDC2C`/`0x014AD610`/`0x00BEC034` and preload gap `0x103000..0x103200` bit-identical; only 12 stock words patched outside `[0x100000, 0x108000)`).
+  - **Hardware status (2026-12-24, real X100F fw 2.12, owner-tested)**: **FULL PASS** — SD Boot ✅, Fn3 100% stock ✅, `I.Q. -> Page 3 -> RECIPE LIBRARY` row + crisp 50-recipe UTF-16LE names & `style_vi` ✅, OK commit persists to Live View & JPEG ✅, DISP/BACK + Left arrow + half-press shutter exact baseline restore ✅, stock `I.Q. -> FILM SIMULATION` / Q-menu / C1–C7 / power-off & stock boot unaffected ✅. (Long-term 50× battery swap & 24h acceptance still required before production mark per `AGENTS.md`.)
+- **P2 Film Simulation 3D LUT & Color Pipeline Research (static disassembly PASS; hardware NOT RUN)**:
+  - Documented full silicon-verified trace in [docs/P2-FILMSIM-LUT-RESEARCH-20261224.md](P2-FILMSIM-LUT-RESEARCH-20261224.md): UI → Bank0 → `0x0112F560` → `0x01462440` (IPC `0x020D`) → Task 3 (`0x015AE328`, `0x0165FA70`) → 4 FilmSim selectors (`0x01702604`, `0x01715C00`, `0x01716C68`, `0x01716FE0`) reading writable 2 MiB DRAM IQ DB `[0x00FD50B4] = 0x02C68000` (loaded at boot from NOR Flash via `0x00CC0120` / `0x00CC0D7C` `0x044B80` B base & `0x00CC2F48` 2 MiB extended) → hardware curve/LUT builders (`0x0171D470..0x0171E840`, `0x01753F14`) → X-Processor Pro ISP Hardware MMIO LUT RAM (`0x3FD80000+`).
+  - Honest verdict: genuine RAM-only custom Film Simulations (Classic Negative, ETERNA, etc.) are architecturally feasible with 0 Flash writes, gated on a read-only **P2-A RAM dump probe** saving `0x02C68000` (`0x044B80` B) to private `ZQP2IQ.BIN` on SD (awaiting explicit owner approval).
+
 
 
 
