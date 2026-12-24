@@ -22,6 +22,7 @@ typedef struct {
     uint32_t focused_index;
     uint32_t isp_refreshes;
     uint32_t isp_commits;
+    uint32_t osd_syncs;
     uint32_t rec_setparams;
     uint32_t lv_stage;
     uint32_t set_calls;
@@ -108,8 +109,13 @@ static void sim_isp_commit(uint32_t mode) {
     g_cam.lv_stage = 2u;
     g_cam.isp_commits++;
 }
+static void sim_osd_sync(uint32_t cmd, uint32_t prop) {
+    if (g_cam.lv_stage != 2u || cmd != 1u || prop != 0u) abort();
+    g_cam.lv_stage = 3u;
+    g_cam.osd_syncs++;
+}
 static void sim_rec_setparam(void) {
-    if (g_cam.lv_stage != 2u) abort();
+    if (g_cam.lv_stage != 3u) abort();
     g_cam.lv_stage = 0u;
     g_cam.rec_setparams++;
 }
@@ -151,6 +157,7 @@ int main(void) {
     ops.set212 = sim_set212;
     ops.isp_refresh = sim_isp_refresh;
     ops.isp_commit = sim_isp_commit;
+    ops.osd_sync = sim_osd_sync;
     ops.rec_setparam = sim_rec_setparam;
     ops.read_focused_index = sim_read_focused;
     ops.hw_invariants_ok = sim_hw_ok;
@@ -163,6 +170,7 @@ int main(void) {
 
     /* 2. Before Fn3 press: stock Q-menu Film Sim passes through completely untouched */
     CHECK(zqp1_hook_lookup_desc(ZQR_LR_LOOKUP_DESC, ZQR_REQ_FILM_MENU) == 0u);
+    CHECK(zqp1_hook_lookup_desc(UINT32_C(0x013636C0), ZQR_REQ_FILM_MENU) == 0u);
     CHECK(zqp1_hook_availability(ZQR_LR_AVAILABILITY, ZQR_PROP_FILM_SIM, 0u) == ZQP1_PASSTHROUGH_U32);
     CHECK(zqp1_hook_current_token(ZQR_LR_CURRENT_TOKEN, 1u, 1u, ZQR_REQ_FILM_MENU, ZQR_PROP_FILM_SIM) == ZQP1_PASSTHROUGH_U32);
     CHECK(zqp1_hook_notify(ZQR_LR_NAV_NOTIFY, 4u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 0u);
@@ -172,16 +180,21 @@ int main(void) {
     CHECK(zqp1_hook_fn3_launch() == 1u);
     CHECK(zqp1_host_get_state() == ZQR_OPEN);
     CHECK(zqp1_hook_lookup_desc(ZQR_LR_LOOKUP_DESC, ZQR_REQ_FILM_MENU) == ops.desc_handle);
+    CHECK(zqp1_hook_lookup_desc(UINT32_C(0x013636C0), ZQR_REQ_FILM_MENU) == ops.desc_handle);
+    CHECK(zqp1_hook_lookup_desc(UINT32_C(0x01363CD0), ZQR_REQ_FILM_MENU) == 0u);
     CHECK(zqp1_hook_notify(ZQR_LR_OPEN_NOTIFY, 1u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
     CHECK(zqp1_hook_current_token(ZQR_LR_CURRENT_TOKEN, 1u, 1u, ZQR_REQ_FILM_MENU, ZQR_PROP_FILM_SIM) == ZQR_TOKEN_BASE);
+    CHECK(zqp1_hook_current_token(UINT32_C(0x01362FC8), 1u, 1u, ZQR_REQ_FILM_MENU, ZQR_PROP_FILM_SIM) == ZQR_TOKEN_BASE);
 
     for (i = 0; i < 50u; i++) {
         CHECK(zqp1_hook_availability(ZQR_LR_AVAILABILITY, ZQR_PROP_FILM_SIM, ZQR_TOKEN_BASE + i) == 0u);
+        CHECK(zqp1_hook_availability(UINT32_C(0x01362FA0), ZQR_PROP_FILM_SIM, ZQR_TOKEN_BASE + i) == 0u);
         g_cam.focused_index = i;
         CHECK(zqp1_hook_notify(ZQR_LR_NAV_NOTIFY, 4u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
     }
     CHECK(g_cam.isp_refreshes == 50u);
     CHECK(g_cam.isp_commits == 50u);
+    CHECK(g_cam.osd_syncs == 50u);
     CHECK(g_cam.rec_setparams == 50u);
     /* Camera slot 7 MUST have changed from baseline while previewing recipe #50 */
     CHECK(memcmp(g_cam.bank0[7], orig_slot7, sizeof(orig_slot7)) != 0);
@@ -193,6 +206,7 @@ int main(void) {
     CHECK(memcmp(g_cam.bank0[7], orig_slot7, sizeof(orig_slot7)) == 0);
     CHECK(g_cam.isp_refreshes == 51u);
     CHECK(g_cam.isp_commits == 51u);
+    CHECK(g_cam.osd_syncs == 51u);
     CHECK(g_cam.rec_setparams == 51u);
     verify_protected_untouched();
 

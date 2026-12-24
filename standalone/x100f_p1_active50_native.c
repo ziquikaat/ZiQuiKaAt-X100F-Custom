@@ -21,8 +21,14 @@
 #define ZQP1_ADDR_GET212          UINT32_C(0x00BE2500)
 #define ZQP1_ADDR_SET212          UINT32_C(0x00BB6FFC)
 #define ZQP1_ADDR_ISP_REFRESH     UINT32_C(0x014B8AC0)
+#define ZQP1_ADDR_OSD_SYNC        UINT32_C(0x014B8B3C)
 #define ZQP1_ADDR_ISP_COMMIT      UINT32_C(0x00C161D8)
 #define ZQP1_ADDR_REC_SETPARAM    UINT32_C(0x01462440)
+#define ZQP1_ADDR_GET_TASK_ID     UINT32_C(0x00CCA5A8)
+#define ZQP1_ADDR_SD_RW_FILE      UINT32_C(0x014D5D18)
+#define ZQP1_ADDR_ISP_SHADOW      UINT32_C(0x0112F560)
+#define ZQP1_ADDR_OSD_FILMSIM     UINT32_C(0x019D268C)
+#define ZQP1_ADDR_REC_ERR_VAR     UINT32_C(0x011ACE20) /* 0x0119D998 + 0xF488 */
 #define ZQP1_ADDR_FOCUSED_INDEX   UINT32_C(0x01114EC8)
 #define ZQP1_ADDR_TTBR0_VAR       UINT32_C(0x0005BACC)
 #define ZQP1_ADDR_L2_COUNT        UINT32_C(0x0007F4F4)
@@ -32,6 +38,7 @@
 #define ZQP1_L2_CAP_SLOTS         UINT32_C(480)
 
 #define ZQP1_WRITABLE_WB_MODES    9u
+#define ZQP1_DBG_RING_CAP         22u
 
 static const uint8_t zqp1_wb_source[ZQ_STOCK_WB_MODES] = {
     0u, 5u, 6u, 7u, 8u, 9u, 10u, 11u, 4u, 1u, 2u, 3u
@@ -45,18 +52,65 @@ static const uint16_t zqp1_kelvin_points[31] = {
 };
 
 typedef struct {
+    uint32_t tag;
+    uint32_t lr;
+    uint32_t a0;
+    uint32_t a1;
+} zqp1_dbg_entry;
+
+typedef struct {
+    uint8_t magic[8];
+    uint32_t open_cnt;
+    uint32_t nav_cnt;
+    uint32_t ok_cnt;
+    uint32_t back_cnt;
+    uint32_t err_cnt;
+    uint32_t lookup_hit;
+    uint32_t avail_hit;
+    uint32_t curtok_hit;
+    uint32_t hook8_hit;
+    uint32_t refresh_cnt;
+    uint32_t last_idx;
+    uint32_t last_apply_rc;
+    uint32_t last_rec_ret;
+    uint32_t last_f488;
+    uint32_t hook6_task;
+    uint32_t hook8_task;
+    uint32_t ring_total;
+    uint32_t lv_before[4];
+    uint32_t lv_after[4];
+    uint32_t reserved[5];
+    zqp1_dbg_entry ring[ZQP1_DBG_RING_CAP];
+    uint8_t path[24];
+    uint8_t end_magic[8];
+} zqp1_dbg_log;
+
+typedef char zqp1_dbg_size_check[(sizeof(zqp1_dbg_log) == 512u) ? 1 : -1];
+
+typedef struct {
     zqr_resident res;
     uint8_t initialized;
     uint8_t in_hook;
-    uint8_t reserved[2];
+    uint8_t dbg_dumped;
+    uint8_t reserved;
     uint32_t open_count;
     uint32_t nav_count;
     uint32_t ok_count;
     uint32_t back_count;
     uint32_t err_count;
+    zqp1_dbg_log dbg;
 } zqp1_runtime;
 
 static zqp1_runtime g_rt;
+
+static void dbg_push(uint32_t tag, uint32_t lr, uint32_t a0, uint32_t a1) {
+    uint32_t slot = g_rt.dbg.ring_total % ZQP1_DBG_RING_CAP;
+    g_rt.dbg.ring[slot].tag = tag;
+    g_rt.dbg.ring[slot].lr = lr;
+    g_rt.dbg.ring[slot].a0 = a0;
+    g_rt.dbg.ring[slot].a1 = a1;
+    g_rt.dbg.ring_total++;
+}
 
 #ifdef ZQP1_HOST_TEST
 static zqp1_host_ops g_host_ops;
@@ -73,9 +127,19 @@ static void hw_isp_refresh(void) {
 static void hw_isp_commit(uint32_t mode) {
     if (g_host_ops.isp_commit) g_host_ops.isp_commit(mode);
 }
-static void hw_rec_setparam(void) {
-    if (g_host_ops.rec_setparam) g_host_ops.rec_setparam();
+static void hw_osd_sync(uint32_t cmd, uint32_t prop) {
+    if (g_host_ops.osd_sync) g_host_ops.osd_sync(cmd, prop);
 }
+static uint32_t hw_rec_setparam(void) {
+    if (g_host_ops.rec_setparam) g_host_ops.rec_setparam();
+    return 0u;
+}
+static uint32_t hw_get_task_id(void) { return 0u; }
+static uint32_t hw_read_rec_err(void) { return 0u; }
+static void hw_snap_lv(uint32_t out[4]) {
+    out[0] = 0u; out[1] = 0u; out[2] = 0u; out[3] = 0u;
+}
+static void hw_dump_dbg(void) {}
 static uint32_t hw_read_focused_index(void) {
     return g_host_ops.read_focused_index();
 }
@@ -89,8 +153,11 @@ static uint32_t hw_desc_handle(void) {
 typedef uint32_t (*fn_get212)(uint32_t, uint32_t, uint32_t, uint32_t);
 typedef uint32_t (*fn_set212)(uint32_t, uint32_t, uint32_t, uint32_t);
 typedef void (*fn_isp_refresh)(void);
+typedef void (*fn_osd_sync)(uint32_t, uint32_t);
 typedef void (*fn_isp_commit)(uint32_t);
 typedef uint32_t (*fn_rec_setparam)(void);
+typedef uint32_t (*fn_get_task_id)(void);
+typedef uint32_t (*fn_sd_rw_file)(const void *, uint32_t, void *, uint32_t);
 
 static uint32_t hw_get212(uint32_t prop, uint32_t bank, uint32_t src, uint32_t slot) {
     return ((fn_get212)(uintptr_t)ZQP1_ADDR_GET212)(prop, bank, src, slot);
@@ -104,8 +171,48 @@ static void hw_isp_refresh(void) {
 static void hw_isp_commit(uint32_t mode) {
     ((fn_isp_commit)(uintptr_t)ZQP1_ADDR_ISP_COMMIT)(mode);
 }
-static void hw_rec_setparam(void) {
-    (void)((fn_rec_setparam)(uintptr_t)ZQP1_ADDR_REC_SETPARAM)();
+static void hw_osd_sync(uint32_t cmd, uint32_t prop) {
+    ((fn_osd_sync)(uintptr_t)ZQP1_ADDR_OSD_SYNC)(cmd, prop);
+}
+static uint32_t hw_rec_setparam(void) {
+    return ((fn_rec_setparam)(uintptr_t)ZQP1_ADDR_REC_SETPARAM)();
+}
+static uint32_t hw_get_task_id(void) {
+    return ((fn_get_task_id)(uintptr_t)ZQP1_ADDR_GET_TASK_ID)();
+}
+static uint32_t hw_read_rec_err(void) {
+    return *(const volatile uint32_t *)(uintptr_t)ZQP1_ADDR_REC_ERR_VAR;
+}
+static void hw_snap_lv(uint32_t out[4]) {
+    const volatile uint8_t *s = (const volatile uint8_t *)(uintptr_t)ZQP1_ADDR_ISP_SHADOW;
+    out[0] = (uint32_t)s[0x00] | ((uint32_t)s[0x48] << 8) |
+             ((uint32_t)s[0x57] << 16) | ((uint32_t)s[0x74] << 24);
+    out[1] = (uint32_t)s[0x75] | ((uint32_t)s[0x58] << 8) |
+             ((uint32_t)s[0x59] << 16) | ((uint32_t)s[0x5A] << 24);
+    out[2] = *(const volatile uint32_t *)(uintptr_t)ZQP1_ADDR_OSD_FILMSIM;
+    out[3] = *(const volatile uint32_t *)(uintptr_t)ZQP1_ADDR_FOCUSED_INDEX;
+}
+static void hw_dump_dbg(void) {
+    static const uint8_t k_magic[8] = {'Z','Q','P','1','D','4',0,0};
+    static const uint8_t k_end[8]   = {'E','N','D','_','D','4',0,0};
+    static const uint8_t k_path[15] = {
+        'A',':','\\','Z','Q','P','1','D','B','G','.','B','I','N',0
+    };
+    uint32_t i;
+    for (i = 0u; i < 8u; i++) {
+        g_rt.dbg.magic[i] = k_magic[i];
+        g_rt.dbg.end_magic[i] = k_end[i];
+    }
+    for (i = 0u; i < 15u; i++) g_rt.dbg.path[i] = k_path[i];
+    for (; i < 24u; i++) g_rt.dbg.path[i] = 0u;
+    g_rt.dbg.open_cnt = g_rt.open_count;
+    g_rt.dbg.nav_cnt = g_rt.nav_count;
+    g_rt.dbg.ok_cnt = g_rt.ok_count;
+    g_rt.dbg.back_cnt = g_rt.back_count;
+    g_rt.dbg.err_cnt = g_rt.err_count;
+    (void)((fn_sd_rw_file)(uintptr_t)ZQP1_ADDR_SD_RW_FILE)(
+        g_rt.dbg.path, 1u, &g_rt.dbg, (uint32_t)sizeof(g_rt.dbg)
+    );
 }
 static uint32_t hw_read_focused_index(void) {
     return *(const volatile uint32_t *)(uintptr_t)ZQP1_ADDR_FOCUSED_INDEX;
@@ -322,11 +429,18 @@ static int zqp1_color_write(void *ctx, const zq_color_state *goal) {
 }
 
 static int zqp1_refresh_live_view(void *ctx, const zqx100f_intent *intent) {
+    uint32_t rec_ret;
     (void)ctx;
     if (!intent || intent->count == 0u || !hw_invariants_ok()) return -1;
+    hw_snap_lv(g_rt.dbg.lv_before);
     hw_isp_refresh();
     hw_isp_commit(UINT32_C(0x42));
-    hw_rec_setparam();
+    hw_osd_sync(1u, 0u);
+    rec_ret = hw_rec_setparam();
+    g_rt.dbg.refresh_cnt++;
+    g_rt.dbg.last_rec_ret = rec_ret;
+    g_rt.dbg.last_f488 = hw_read_rec_err();
+    hw_snap_lv(g_rt.dbg.lv_after);
     return hw_invariants_ok() ? 0 : -1;
 }
 
@@ -396,10 +510,12 @@ uint32_t zqp1_hook_fn3_launch(void) {
     rc = zqr_fn3_open(&g_rt.res);
     if (rc != ZQR_OK) {
         g_rt.err_count++;
+        dbg_push(2u, 0u, (uint32_t)rc, g_rt.res.state);
         g_rt.in_hook = 0u;
         return 0u;
     }
     g_rt.open_count++;
+    dbg_push(2u, 1u, g_rt.open_count, hw_get_task_id());
     g_rt.in_hook = 0u;
     return 1u;
 }
@@ -411,6 +527,10 @@ uint32_t zqp1_hook_lookup_desc(uint32_t lr, uint32_t req_id) {
     if (!g_rt.initialized || g_rt.in_hook || g_rt.res.state != ZQR_OPEN) return 0u;
     g_rt.in_hook = 1u;
     rc = zqr_hook_lookup_desc(&g_rt.res, lr, req_id, &out_desc);
+    if (rc == ZQR_HANDLED_SKIP_STOCK) {
+        g_rt.dbg.lookup_hit++;
+        if (g_rt.dbg.lookup_hit <= 4u) dbg_push(3u, lr, req_id, out_desc);
+    }
     g_rt.in_hook = 0u;
     return (rc == ZQR_HANDLED_SKIP_STOCK) ? out_desc : 0u;
 }
@@ -424,6 +544,7 @@ uint32_t zqp1_hook_availability(uint32_t lr, uint32_t prop_id, uint32_t token) {
     }
     g_rt.in_hook = 1u;
     rc = zqr_hook_availability(&g_rt.res, lr, prop_id, token, &out_avail);
+    if (rc == ZQR_HANDLED_SKIP_STOCK) g_rt.dbg.avail_hit++;
     g_rt.in_hook = 0u;
     return (rc == ZQR_HANDLED_SKIP_STOCK) ? out_avail : ZQP1_PASSTHROUGH_U32;
 }
@@ -443,6 +564,7 @@ uint32_t zqp1_hook_current_token(
     }
     g_rt.in_hook = 1u;
     rc = zqr_hook_current_token(&g_rt.res, lr, arg0, arg1, req_id, prop_id, &out_tok);
+    if (rc == ZQR_HANDLED_SKIP_STOCK) g_rt.dbg.curtok_hit++;
     g_rt.in_hook = 0u;
     return (rc == ZQR_HANDLED_SKIP_STOCK) ? out_tok : ZQP1_PASSTHROUGH_U32;
 }
@@ -457,20 +579,24 @@ uint32_t zqp1_hook_notify(
 ) {
     uint32_t idx;
     int rc;
-    (void)cmd;
 
     if (!g_rt.initialized || g_rt.in_hook || g_rt.res.state != ZQR_OPEN) return 0u;
     if (prop_id != ZQR_PROP_FILM_SIM || req_id != ZQR_REQ_FILM_MENU) return 0u;
 
     g_rt.in_hook = 1u;
+    g_rt.dbg.hook6_task = hw_get_task_id();
     if (lr == ZQR_LR_OPEN_NOTIFY) {
         rc = zqr_hook_notify_entry_ex(&g_rt.res, lr, 0u, reason);
+        dbg_push(61u, lr, cmd, (uint32_t)rc);
         g_rt.in_hook = 0u;
         return (rc == ZQR_PASSTHROUGH_STOCK) ? 0u : 1u;
     }
     if (lr == ZQR_LR_NAV_NOTIFY) {
         idx = hw_read_focused_index();
         rc = zqr_hook_notify_entry_ex(&g_rt.res, lr, idx, reason);
+        g_rt.dbg.last_idx = idx;
+        g_rt.dbg.last_apply_rc = (uint32_t)rc;
+        dbg_push(64u, lr, idx, (uint32_t)rc);
         if (rc == ZQR_HANDLED_SKIP_STOCK) g_rt.nav_count++;
         else g_rt.err_count++;
         g_rt.in_hook = 0u;
@@ -480,6 +606,7 @@ uint32_t zqp1_hook_notify(
     if (lr == ZQR_LR_CLOSE_NOTIFY) {
         idx = g_rt.res.focused_index;
         rc = zqr_hook_notify_entry_ex(&g_rt.res, lr, idx, reason);
+        dbg_push(62u, lr, (idx << 16) | (reason & 0xFFFFu), (uint32_t)rc);
         if (rc == ZQR_HANDLED_SKIP_STOCK) {
             if (reason == ZQR_CLOSE_OK_A || reason == ZQR_CLOSE_OK_B) {
                 g_rt.ok_count++;
@@ -490,9 +617,14 @@ uint32_t zqp1_hook_notify(
             g_rt.err_count++;
             if (g_rt.res.state == ZQR_OPEN) g_rt.res.state = ZQR_READY;
         }
+        if (!g_rt.dbg_dumped) {
+            g_rt.dbg_dumped = 1u;
+            hw_dump_dbg();
+        }
         g_rt.in_hook = 0u;
         return 1u;
     }
+    dbg_push(69u, lr, cmd, reason);
     g_rt.in_hook = 0u;
     return 0u;
 }
@@ -513,10 +645,15 @@ void zqp1_hook_prop_apply(uint32_t prop_id, uint32_t token) {
     }
     idx = token - ZQR_TOKEN_BASE;
     g_rt.in_hook = 1u;
+    g_rt.dbg.hook8_hit++;
+    g_rt.dbg.hook8_task = hw_get_task_id();
+    dbg_push(8u, token, idx, g_rt.res.focused_index | ((uint32_t)g_rt.res.preview_dirty << 8));
     if (!g_rt.res.preview_dirty || g_rt.res.focused_index != (uint8_t)idx) {
         int rc = zqr_hook_notify_entry_ex(
             &g_rt.res, ZQR_LR_NAV_NOTIFY, idx, ZQR_CLOSE_OK_B
         );
+        g_rt.dbg.last_idx = idx;
+        g_rt.dbg.last_apply_rc = (uint32_t)rc;
         if (rc == ZQR_HANDLED_SKIP_STOCK) g_rt.nav_count++;
         else g_rt.err_count++;
     }
