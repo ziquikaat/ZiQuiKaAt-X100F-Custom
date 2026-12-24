@@ -18,17 +18,29 @@
 
     .global zqp1_header
     .global tramp_avail
+    .type   tramp_avail, %function
     .global tramp_cur_tok
+    .type   tramp_cur_tok, %function
     .global tramp_notify
+    .type   tramp_notify, %function
     .global tramp_get_string
+    .type   tramp_get_string, %function
     .global tramp_prop_apply
+    .type   tramp_prop_apply, %function
     .global tramp_guard_bb650c
+    .type   tramp_guard_bb650c, %function
     .global tramp_guard_bb639c
+    .type   tramp_guard_bb639c, %function
     .global tramp_back_key
+    .type   tramp_back_key, %function
     .global tramp_isp_post
+    .type   tramp_isp_post, %function
     .global tramp_prop_check
+    .type   tramp_prop_check, %function
     .global tramp_t3_fs_diff
+    .type   tramp_t3_fs_diff, %function
     .global tramp_lv_upload
+    .type   tramp_lv_upload, %function
 
     .extern zqp1_hook_availability
     .extern zqp1_hook_current_token
@@ -428,15 +440,23 @@ tramp_lv_upload:
 .Lret_165f5c8:          .word 0x0165F5C8
 .Lret_14d85a0:          .word 0x014D85A0
 
-/* Freestanding ARM EABI struct-copy / zero helpers (48 bytes total, zero libc) */
+/* Freestanding ARM EABI struct-copy / zero helpers (48 bytes total, zero libc).
+ * CRITICAL: every symbol MUST carry .type %function (STT_FUNC) so GNU ld converts
+ * Thumb-2 C callers' `bl` into interworking `blx` when entering these .arm routines! */
     .section .text.zqp1_aeabi, "ax", %progbits
     .align 2
     .global __aeabi_memcpy
+    .type   __aeabi_memcpy, %function
     .global __aeabi_memcpy4
+    .type   __aeabi_memcpy4, %function
     .global __aeabi_memcpy8
+    .type   __aeabi_memcpy8, %function
     .global __aeabi_memclr
+    .type   __aeabi_memclr, %function
     .global __aeabi_memclr4
+    .type   __aeabi_memclr4, %function
     .global __aeabi_memclr8
+    .type   __aeabi_memclr8, %function
 
 __aeabi_memcpy:
 __aeabi_memcpy4:

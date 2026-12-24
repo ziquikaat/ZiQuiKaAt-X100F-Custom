@@ -1201,6 +1201,16 @@ FJ-024: compact open no longer retains a second 1300 B catalog on stack (slot-1 
     - Relocated the 10 FilmSim string IDs to **`0x0A47..0x0A50`** (all 10 verified `(0, 0, 30, 36, 48)` empty slots in `0x001E0000` with 0 menu/GUI refs) and mapped them **unconditionally** in `tramp_get_string` (`0x025D5F94`) so `MENU/OK` (`0x00E9FFAC`), Q-Menu, and all other screens never hit NULL fallthrough at `0x025D4458`.
     - Simplified Hook 10 (`tramp_prop_check` at `0x014C448C`) to remap `0x20..0x24 -> r2 = 0` and fall through to stock `0x014C448C`.
     - Layout: `29,720 / 32,256 B` (`2,536 B` free: Region A `92 B`, Region B `2,444 B`).
-    - **Host & ELF Verification PASS**: `test_x100f_p2_filmsim`, `test_x100f_active50_resident_core`, `test_x100f_p1_active50_native` (all GCC C99 `-Werror` ASan/UBSan), `tests/test_build_p1_active50.py` (3/3, 12 hooks, `0x0A47..0x0A50`), ARM32 ELF & binary diff audit (exact 20 stock words patched outside `[0x100000, 0x108000)`, `0` VFP/NEON, `0` forbidden literals, preload gap & Fn3 dispatch bit-identical).
-    - **Hardware status (v4)**: **NOT RUN** (`hardware_tested: false`). Uploaded to private Google Drive `FUJIOS` folder for owner real-hardware test on X100F fw 2.12.
+    - **v4 Real-Hardware Test (2026-12-24, real X100F fw 2.12, owner-tested) — FAIL (`MENU/OK` from Live View still froze)**:
+      - **Exact CPU-Level Root Cause (verified in `zqp2b_v4.elf` disassembly)**:
+        - When P2-B switched C compilation from `-marm` to `-mthumb -Oz`, the freestanding `.arm` helpers `__aeabi_memcpy*` and `__aeabi_memclr*` in [`standalone/x100f_p1_trampolines.S`](../standalone/x100f_p1_trampolines.S) lacked `.type <sym>, %function` (`STT_NOTYPE` instead of `STT_FUNC`).
+        - Per ARM ELF ABI, GNU `ld` only converts Thumb→ARM `bl` into interworking `blx` for `STT_FUNC` targets, so all **17 calls** to `__aeabi_memcpy`/`__aeabi_memclr` were linked as raw Thumb `bl` (`f001 fc17` at `0x001052ae` inside `zqr_init`) jumping straight into ARM32 opcodes (`0xE3520000`) while `CPSR.T = 1`!
+        - Fn3 never called `ensure_initialized()`, so Fn3 worked smoothly; the instant `MENU/OK` opened `I.Q.`, row `[17] RECIPE LIBRARY` availability called `ensure_initialized() -> zqr_init() -> 0x001052ae: bl 0x00106ae0 <__aeabi_memcpy>` and crashed the CPU in Thumb mode.
+  - **v5 Fix (`ffboot_p2b_native_filmsims_v5.bin`, SHA-256 `441e663aa48925fd824b61fceb6a5200f6fa177b511ea795e66c272e17f5f671`)**:
+    - Added `.type <sym>, %function` to all 12 `tramp_*` entry points and all 6 `__aeabi_memcpy*`/`__aeabi_memclr*` helpers in [`standalone/x100f_p1_trampolines.S`](../standalone/x100f_p1_trampolines.S) — all **17/17** Thumb→ARM calls now link as interworking `blx` (`f00x exxx`)!
+    - Added a permanent fail-closed ELF audit inside [`tools/build_p1_active50.py`](../tools/build_p1_active50.py) (`compile_and_link`) enforcing **0 VFP/NEON instructions** and **0 ARM↔Thumb `bl`/`blx` mismatches** across every direct call in the linked ELF.
+    - Layout: `29,720 / 32,256 B` (`2,536 B` free: Region A `92 B`, Region B `2,444 B`).
+    - **Host & ELF Verification PASS**: `test_build_p1_active50.py` (3/3, including new fail-closed ELF interworking + 0-VFP gate), `test_x100f_p2_filmsim`, `test_x100f_p1_active50_native`, `test_x100f_active50_resident_core` (all GCC C99 `-Werror` ASan/UBSan), binary diff audit (`20` exact patched words outside `[0x100000, 0x108000)`, `0` forbidden literals, preload gap & Fn3 dispatch bit-identical).
+    - **Hardware status (v5)**: **NOT RUN** (`hardware_tested: false`). Uploaded to private Google Drive `FUJIOS` folder for owner real-hardware test on X100F fw 2.12.
+
 
