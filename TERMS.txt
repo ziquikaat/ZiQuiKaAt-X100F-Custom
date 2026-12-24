@@ -1,0 +1,59 @@
+ĐIỀU KHOẢN SỬ DỤNG / TERMS OF USE
+====================================================================
+
+1. Không chính thức / Unofficial
+   VI: Công cụ này và các file thẻ SD nó tạo ra (ffsys.bin, ffboot.bin) KHÔNG phải
+       sản phẩm của Fujifilm, không được Fujifilm hỗ trợ hay chấp thuận.
+       "Fujifilm", "X100F", "X-Processor Pro", "PROVIA", "Velvia", "ASTIA",
+       "CLASSIC CHROME", "ACROS" là nhãn hiệu của FUJIFILM Corporation.
+   EN: This tool and the SD card files it builds (ffsys.bin, ffboot.bin) are NOT
+       made, supported, or endorsed by Fujifilm. "Fujifilm", "X100F",
+       "X-Processor Pro", "PROVIA", "Velvia", "ASTIA", "CLASSIC CHROME", and
+       "ACROS" are trademarks of FUJIFILM Corporation.
+
+2. Tự chịu rủi ro / At your own risk
+   VI: ZiQuiKaAt FujiOS là bản thử nghiệm cộng đồng (Beta / Community Preview),
+       chạy mã sửa đổi trong RAM của máy ảnh. Dùng sai có thể gây treo máy hoặc
+       mất dữ liệu thẻ nhớ. KHÔNG có bất kỳ bảo đảm nào (NO WARRANTY).
+   EN: ZiQuiKaAt FujiOS is an experimental community preview that runs modified
+       code in the camera's volatile RAM. Misuse can cause hangs or SD data loss.
+       Provided AS-IS with NO WARRANTY of any kind.
+
+3. Firmware của Fujifilm / Fujifilm firmware
+   VI: Kho mã nguồn và bộ cài KHÔNG chứa bất kỳ byte firmware gốc nào của Fujifilm.
+       Bạn tự tải file FPUPDATE.DAT (X100F Ver. 2.12) từ trang chính thức của
+       Fujifilm và tuân theo điều khoản của Fujifilm. File chỉ được đọc cục bộ
+       ngay trên máy tính/trình duyệt của bạn để tạo ffsys.bin và ffboot.bin;
+       KHÔNG chia sẻ lại file firmware gốc hay file ffboot.bin / ffsys.bin đã tạo.
+   EN: This repository and builder contain ZERO Fujifilm proprietary firmware bytes.
+       You download official FPUPDATE.DAT (X100F Ver. 2.12) directly from Fujifilm
+       under Fujifilm's terms. It is read locally on your own device to generate
+       ffsys.bin and ffboot.bin; do NOT redistribute FPUPDATE.DAT, ffboot.bin, or
+       ffsys.bin.
+
+4. Bản quyền mã nguồn mở / Open-source licensing
+   VI: Mã nguồn ZiQuiKaAt FujiOS và tầng khởi động thẻ SD (dựa trên openfugaku /
+       FujiMod recovery assets) được phát hành theo giấy phép GNU GPL v2 (LICENSE).
+       Xem chi tiết ghi công tại CREDITS.md.
+   EN: ZiQuiKaAt FujiOS source code and the SD-boot layer (incorporating GPL-2.0
+       recovery assets from openfugaku / FujiMod) are distributed under the GNU
+       General Public License v2 (see LICENSE and CREDITS.md).
+
+5. Quy tắc an toàn bắt buộc / Mandatory safety rules
+   VI: - Chỉ dùng cho Fujifilm X100F đang chạy đúng firmware 2.12.
+       - Chỉ khởi động từ thẻ SD vào RAM (KHÔNG ghi flash nội bộ, KHÔNG sửa NVRAM).
+       - KHÔNG cập nhật firmware và KHÔNG vào service mode khi thẻ có ffboot.bin.
+       - Luôn sao lưu ảnh/thẻ SD trước khi chép file mới.
+       - Nếu máy treo hoặc muốn về nguyên bản 100%: tắt máy, tháo pin (nếu cần),
+         rút thẻ SD hoặc bật máy bình thường (không giữ tổ hợp phím) — máy sẽ
+         chạy firmware gốc hoàn toàn.
+   EN: - Only for a Fujifilm X100F running firmware 2.12.
+       - SD-card RAM boot only (ZERO internal NOR flash writes, ZERO NVRAM edits).
+       - NEVER run a firmware update or enter service mode with ffboot.bin on card.
+       - Always back up your SD card before copying new files.
+       - If the camera hangs or you want 100% stock: power off, remove battery if
+         needed, remove the SD card or power on normally (without holding the key
+         combo) — stock firmware runs completely untouched.
+
+Gõ yes (hoặc đánh dấu đồng ý trong bản HTML) nghĩa là bạn đã đọc và chấp nhận các điều trên.
+Typing yes (or checking accept in the HTML builder) means you accept the terms above.

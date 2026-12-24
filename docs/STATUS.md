@@ -1211,6 +1211,15 @@ FJ-024: compact open no longer retains a second 1300 B catalog on stack (slot-1 
     - Added a permanent fail-closed ELF audit inside [`tools/build_p1_active50.py`](../tools/build_p1_active50.py) (`compile_and_link`) enforcing **0 VFP/NEON instructions** and **0 ARM↔Thumb `bl`/`blx` mismatches** across every direct call in the linked ELF.
     - Layout: `29,720 / 32,256 B` (`2,536 B` free: Region A `92 B`, Region B `2,444 B`).
     - **Host & ELF Verification PASS**: `test_build_p1_active50.py` (3/3, including new fail-closed ELF interworking + 0-VFP gate), `test_x100f_p2_filmsim`, `test_x100f_p1_active50_native`, `test_x100f_active50_resident_core` (all GCC C99 `-Werror` ASan/UBSan), binary diff audit (`20` exact patched words outside `[0x100000, 0x108000)`, `0` forbidden literals, preload gap & Fn3 dispatch bit-identical).
-    - **Hardware status (v5)**: **NOT RUN** (`hardware_tested: false`). Uploaded to private Google Drive `FUJIOS` folder for owner real-hardware test on X100F fw 2.12.
+    - **Hardware status (v5)**: **HARDWARE PASS (real X100F fw 2.12, owner-tested 2026-12-24)** — Owner confirmed `"anh test ổn rồi"`: SD RAM boot with early green LED, all 5 hardware ISP FilmSims in `Fn3` & `I.Q.` (Live View + Still JPEG), `MENU/OK` from Live View without freeze, and `I.Q. → Page 3 → [17] RECIPE LIBRARY` (50 recipes + `BACK` revert) all work cleanly. Long-term production endurance matrix (50× battery swaps, 24h removal) remains open (labeled **Beta / Community Preview**).
+
+## 2026-12-24: Zero-Firmware Public SD Card Builder (`ZiQuiKaAt-FujiOS-Builder.html` + `TaoThe-CreateCard.bat` + `builder/build_card.py`)
+
+- Built a **zero-firmware** public end-user builder package modeled on `haibangdang/xt20-sd-card-builder` plus a standalone single-file offline HTML builder so users can generate `ffsys.bin` (`2,048 B`, `b1e52216…9351`) and `ffboot.bin` (`44,969,984 B`, `441e663a…f671`) locally from their own official Fujifilm X100F v2.12 `FPUPDATE.DAT` (`53,544,672 B`, `c0d4c319…3f89`) without shipping any proprietary Fujifilm bytes:
+  - [`ZiQuiKaAt-FujiOS-Builder.html`](../ZiQuiKaAt-FujiOS-Builder.html) (~87 KB single offline HTML file, VI/EN toggle, pure-JS SHA-256 + WebCrypto, Fujifilm `method4` decompressor, strict end-to-end SHA-256 verification).
+  - [`TaoThe-CreateCard.bat`](../TaoThe-CreateCard.bat) + [`builder/build_card.py`](../builder/build_card.py) + [`scripts/check_firmware.ps1`](../scripts/check_firmware.ps1) + [`scripts/copy_to_sd.ps1`](../scripts/copy_to_sd.ps1) + [`builder/ziquikaat-x100f-212-v5.zqpatch`](../builder/ziquikaat-x100f-212-v5.zqpatch) (18 KB).
+  - [`tools/export_public_builder.py`](../tools/export_public_builder.py) strips all 6 stock menu table prefixes (`1,960 B`) from Region B into dynamic `copy_runs` copied from the user's own unpacked firmware at build time, verified bit-identical to hardware-passed v5 `ffboot.bin`.
+  - Added [`LICENSE`](../LICENSE) (GPL-2.0), [`TERMS.txt`](../TERMS.txt), [`CREDITS.md`](../CREDITS.md), [`firmware.tsv`](../firmware.tsv), [`card/SHA256SUMS`](../card/SHA256SUMS), and bilingual Vietnamese/English [`README.md`](../README.md).
+
 
 
