@@ -1137,7 +1137,41 @@ FJ-024: compact open no longer retains a second 1300 B catalog on stack (slot-1 
   - **Hardware status (2026-12-24, real X100F fw 2.12, owner-tested)**: **FULL PASS** — SD Boot ✅, Fn3 100% stock ✅, `I.Q. -> Page 3 -> RECIPE LIBRARY` row + crisp 50-recipe UTF-16LE names & `style_vi` ✅, OK commit persists to Live View & JPEG ✅, DISP/BACK + Left arrow + half-press shutter exact baseline restore ✅, stock `I.Q. -> FILM SIMULATION` / Q-menu / C1–C7 / power-off & stock boot unaffected ✅. (Long-term 50× battery swap & 24h acceptance still required before production mark per `AGENTS.md`.)
 - **P2 Film Simulation 3D LUT & Color Pipeline Research (static disassembly PASS; hardware NOT RUN)**:
   - Documented full silicon-verified trace in [docs/P2-FILMSIM-LUT-RESEARCH-20261224.md](P2-FILMSIM-LUT-RESEARCH-20261224.md): UI → Bank0 → `0x0112F560` → `0x01462440` (IPC `0x020D`) → Task 3 (`0x015AE328`, `0x0165FA70`) → 4 FilmSim selectors (`0x01702604`, `0x01715C00`, `0x01716C68`, `0x01716FE0`) reading writable 2 MiB DRAM IQ DB `[0x00FD50B4] = 0x02C68000` (loaded at boot from NOR Flash via `0x00CC0120` / `0x00CC0D7C` `0x044B80` B base & `0x00CC2F48` 2 MiB extended) → hardware curve/LUT builders (`0x0171D470..0x0171E840`, `0x01753F14`) → X-Processor Pro ISP Hardware MMIO LUT RAM (`0x3FD80000+`).
-  - Honest verdict: genuine RAM-only custom Film Simulations (Classic Negative, ETERNA, etc.) are architecturally feasible with 0 Flash writes, gated on a read-only **P2-A RAM dump probe** saving `0x02C68000` (`0x044B80` B) to private `ZQP2IQ.BIN` on SD (awaiting explicit owner approval).
+- **PR #63 merged into `main` (`8166cc7`)** after full real-hardware PASS on X100F fw 2.12.
+
+## 2026-12-24: P2-A IQ Database Hardware Capture PASS & Complete X100F 2.12 ISP FilmSim Pipeline Decode (`lead/p2a-iq-db-probe`, PR #64)
+
+- **P2-A Read-Only IQ DB Probe (`ffboot_p2a_iq_probe.bin`, SHA-256 `93ea57eecd639046dded1d69ce1398947133f3e0429dde4eb1a25a83851f099c`) — HARDWARE PASS on real X100F fw 2.12**:
+  - Captured on first boot with zero Flash/NVRAM writes:
+    - `ZQP2HDR.BIN` (`512 B`, private, SHA-256 `d26c27d9...11b2`): `iq_base = 0x02C68000`, `iq_len = 2,097,152`, `iq_dump_rc = 0`, `ttbr0 = 0x00108000`, `l2_count = 16`, `l1_02c/02d/02e = 0x02{C,D,E}14C16` (hardware-proven writable, cacheable, non-exec ARM DRAM sections).
+    - `ZQP2IQ.BIN` (`2,097,152 B`, private, SHA-256 `f53207e9...f888`, non-zero data through `0x1DC8FF`).
+- **Complete 6-Stage Hardware ISP Film Simulation Pipeline Decoded (`0x014D7860`, verified against real `ZQP2IQ.BIN` + `ffboot.bin`)**:
+  - Confirmed **all 4 rendering paths** call the single master ISP compiler `0x014D7860(out_isp_regs, in_params)` (Live View `0x016585E0`, Still JPEG / Burst / RAW Convert `0x015CCF98`, `0x015CD0E0`, `0x015CD140`), with a single `pop` exit at `0x014D81A0` where `r5 = out_isp_regs` and `r4 = in_params` are intact.
+  - Mapped all 6 hardware ISP stages inside `out_isp_regs` (`r5`):
+    1. **3×3 Linear RGB Color Matrix** (`0x014E07F8` → `r5 + 0x012A..0x013A`, 13-bit signed Q10 `1024 = 1.0`, rows sum to `1024`).
+    2. **Independent Per-Channel R/G/B 28-pt 14-bit Base Gamma Curves** (`0x014E1118` → `0x014E1388` → `r5 + 0x013C/0x0178/0x01B4`, `0..16383`; stock writes identical curve to R=G=B, while silicon supports independent R/G/B luminance split-toning).
+    3. **22-pt Highlight/Shadow/DR Tone Gain Curve** (`0x014DB454` → `0x014DBBB4` → `r5 + 0x008E..0x00B8`, Q9 `512 = 1.0×`).
+    4. **2×2 Global YCbCr Chroma Matrix** (`0x014DC4E8` → `0x014DC758` → `r5 + 0x02E0..0x02E6`, 13-bit signed Q10).
+    5. **5-Band Chroma-by-Luma Roll-off** (`0x014DCF94` → `r5 + 0x0316..0x032C`, 4 Y-knees + 5× `(s11, Q8)`).
+    6. **2 Hardware Selective-Color Zones** (`0x014DCCF0` / `0x014DD20C`, 47 preset blocks in `ZQP2IQ.BIN[0xA020..0xA8F0]`).
+  - See [docs/P2-FILMSIM-LUT-RESEARCH-20261224.md](P2-FILMSIM-LUT-RESEARCH-20261224.md) for the complete map, honest X-Processor Pro vs X-Processor 4/5 silicon verdict, and **P2-B** single-hook (`0x014D81A0`) design.
+
+## 2026-12-24: P2-B Native Hardware ISP Film Simulations in Stock Fn3 & I.Q. Menus (`lead/p2b-native-filmsims`)
+
+- **5 X-Processor Pro Hardware ISP FilmSim Profiles integrated directly into stock Fn3 (`0x00E85E94`) & `I.Q. -> [3] FILM SIMULATION` (`0x00E69F1C`) menus** (coexisting with `I.Q. -> Page 3 -> [17] RECIPE LIBRARY` 50 resident recipes):
+  - `CLASSIC Neg.` (`0x20`), `ETERNA/CINEMA` (`0x21`), `ETERNA BLEACH` (`0x22`), `NOSTALGIC Neg.` (`0x23`), `REALA ACE` (`0x24`) — genuine X-Processor Pro hardware ISP color/tone profiles (3×3 RGB CCM Q10 row-sum 1024, independent R/G/B 28-pt 14-bit split-tone gamma curves, 22-pt tone gain delta preserving Highlight/Shadow/DR, 2×2 Cb/Cr matrix scaled by user Color -4..+4 knob, 5-band Chroma-by-Luma), transparently labeled as X-Processor Pro ISP profiles inspired by X-Trans IV/V Film Simulations (not bit-identical X-Processor 4/5 3D LUTs).
+  - **Hook 9 (`tramp_isp_post` at `0x014D81A0`)**: hooks the sole `pop {r4-r8, fp, pc}` exit of master ISP compiler `0x014D7860` (shared by Live View `0x016585E0` and Still JPEG / Burst / RAW Convert `0x015CCF98`/`0x015CD0E0`/`0x015CD140`). Immediate 4-instruction no-op when `g_zqp2_custom_sim == 0`.
+  - **Hardening fixes applied during takeover audit**:
+    1. `tramp_get_string` (`0x025D5F94`) strictly gates custom FilmSim string IDs `0x0504..0x050D` on active menu descriptor `[0x01114EC0] ∈ {0x00E85E94, 0x00E69F1C, 0x00E70C20}` (zero string collision risk on Setup/Playback/Movie/Error screens).
+    2. `x100f_p1_active50_native.c` saves pre-open raw `Bank0[0x1D6]` alongside `g_zqp2_fs_saved_sim` so cancel/LEFT restores non-PROVIA stock FilmSims even when `g_zqp1_overlay_active == 1` blocks EEPROM reload.
+  - **Private test build artifact**: `ffboot_p2b_native_filmsims_v1.bin` (`44,969,984 B`, input Owner Full SHA-256 `bfbdda4c...4358`, output SHA-256 `7616c438853c37599d47cf4e526d378adc9bf1b253a1abaf82b9fd6136c7ee7b`), `29,272 / 32,256 B` (`2,984 B` free: Region A `92 B`, Region B `2,892 B`).
+  - **Host & ELF Verification PASS**:
+    - `standalone/test_x100f_p2_filmsim.c` (GCC C99 `-Werror` ASan/UBSan): **PASS**
+    - `standalone/test_x100f_active50_resident_core.c` (GCC C99 `-Werror` ASan/UBSan): **PASS**
+    - `standalone/test_x100f_p1_active50_native.c` (GCC C99 `-Werror` ASan/UBSan, incl. non-PROVIA cancel rollback): **PASS**
+    - `tests/test_build_p1_active50.py` (3/3): **PASS**
+    - ARM32 ELF & patched binary audit: **PASS** (`0` VFP/NEON instructions, `0` forbidden literals, preload gap `0x103000..0x103200` & Fn3 dispatch `0x00BEDC2C`/`0x014AD610`/`0x00BEC034` bit-identical, exact 17 stock words patched outside `[0x100000, 0x108000)`, `0` NVRAM / C1–C7 / NOR Flash / IQ-DB writes).
+  - **Hardware status**: **NOT RUN** (`hardware_tested: false`). Uploaded to private Google Drive `FUJIOS` folder for owner real-hardware verification on X100F fw 2.12.
 
 
 

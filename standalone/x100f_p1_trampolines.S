@@ -173,8 +173,11 @@ tramp_notify:
 
 /* --------------------------------------------------------------------------
  * Hook 4: 0x025D5F94 (GetString wrapper; displaced 2 words: push {fp,lr}; add fp,sp,#4)
- * - ALWAYS maps 0x04F9 -> UTF-16LE "RECIPE LIBRARY" (I.Q. row [17]).
- * - ALWAYS maps 0x0504..0x050D -> 5 P2-B FilmSim names + 5 descriptions.
+ * - ALWAYS maps 0x04F9 -> UTF-16LE "RECIPE LIBRARY" (I.Q. row [17]; 0 stock refs).
+ * - Maps 0x0504..0x050D -> 5 P2-B FilmSim names + 5 descriptions ONLY while
+ *   active menu descriptor [0x01114EC0] is Fn3 FilmSim (0x00E85E94),
+ *   I.Q. FilmSim (0x00E69F1C), or I.Q. Root (0x00E70C20) -> 0 collision risk
+ *   on Setup/Playback/Movie/Error screens.
  * - ONLY while g_zqp1_ui_open != 0, maps 0x0475..0x04D8 -> 50 recipe names/descs.
  * -------------------------------------------------------------------------- */
 tramp_get_string:
@@ -186,6 +189,21 @@ tramp_get_string:
     sub     ip, r0, ip
     cmp     ip, #10
     bhs     .Lget_str_chk_lib
+    push    {r1, r2}
+    ldr     r1, .Lconst_active_desc
+    ldr     r1, [r1]
+    ldr     r2, .Lconst_desc_fn3_fs
+    cmp     r1, r2
+    beq     .Lget_str_fs_ok
+    ldr     r2, .Lconst_desc_iq_fs
+    cmp     r1, r2
+    beq     .Lget_str_fs_ok
+    ldr     r2, .Lconst_desc_iq_root
+    cmp     r1, r2
+    popne   {r1, r2}
+    bne     .Lget_string_stock
+.Lget_str_fs_ok:
+    pop     {r1, r2}
     ldr     r0, .Lconst_fs_utf16_ptrs
     ldr     r0, [r0, ip, lsl #2]
     bx      lr
@@ -333,6 +351,10 @@ tramp_isp_post:
 .Lconst_utf16_ptrs:     .word g_zqp1_utf16_ptrs
 .Lconst_fs_utf16_ptrs:  .word g_zqp2_fs_utf16_ptrs
 .Lconst_iq_label:       .word g_zqp1_iq_label_utf16
+.Lconst_active_desc:    .word 0x01114EC0
+.Lconst_desc_fn3_fs:    .word 0x00E85E94
+.Lconst_desc_iq_fs:     .word 0x00E69F1C
+.Lconst_desc_iq_root:   .word 0x00E70C20
 
 .Lret_14ca160:          .word 0x014CA160
 .Lret_14c834c:          .word 0x014C834C
