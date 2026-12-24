@@ -145,4 +145,21 @@ Toàn bộ mã nguồn sạch (C99 freestanding + ARM32 thuần, `0` libc, `0` h
      - `test_x100f_active50_resident_core` + `test_x100f_p1_active50_native` (ASan/UBSan, `-Werror`, cấm tuyệt đối gọi `isp_commit`/`osd_sync`): **PASS**.
      - ELF audit: `0` VFP/NEON, `0` literal NVRAM/reload (`0x00BB639C`/`0x00CD431C`/`0x00BE2490`/`0x00B51098`/`0x00BB65C0`/`0x00BB650C`/`0x00C161D8`/`0x014B8B3C`/`0x014B8AC0`), preload gap `0x103000..0x103200` nguyên vẹn.
 
+## Kết quả test phần cứng P1-v7 và bản ứng viên P1-v8
+
+- **P1-v7 (`165dd29`, `ffboot_p1_active50_v7.bin`, SHA-256 `d47de811...120f9`)**:
+  - **Live View đổi màu trực tiếp đúng theo từng preset**: **PASS trên máy thật!**
+  - **Tên 50 preset + dòng mô tả `style_vi` bên dưới**: **PASS trên máy thật!**
+  - **Nguyên nhân JPEG xuất ra bị mất thông số** — bắt gọn từ `ZQP1DBG_v7.BIN` (`ZQP1D7`, SHA-256 `dc91d9d0...344fbe`):
+    - `bank0_snap[0..2]` đều giữ nguyên `0x0b08000b` (`raw=11 (PRO Neg Hi)`, `wb=8 (Kelvin)`, `fs=11`) xuyên suốt cuộn & refresh Live View.
+    - Chỉ tới `bank0_snap[3]` (lúc bấm OK → `CLOSE_NOTIFY`) mới về `0x00000000`: do chuỗi đóng menu OK (`0x013A4FDC → 0x014BBC30` và `0x013657EC` lưu vị trí con trỏ `prop 0x3C5`) gọi `0x00B51098 → 0x00BE2490 → 0x00BB650C`, **tải lại toàn bộ Bank0 từ NVRAM** mỗi khi bất kỳ thông số hệ thống nào không liên quan lưu xuống NVRAM!
+- **Bản ứng viên P1-v8 (`ffboot_p1_active50_v8.bin`, SHA-256 `a06e65b33cb03b6ee6dacce6711a5f8071e40c321195193975551e9057c34937`)**:
+  1. **Hook 9 (`tramp_nvram_set` tại `0x00B51098`, 1 lệnh `b`)**: khi đang có recipe đang bật (`g_zqp1_overlay_active == 1`) và stock gọi `0x00B51098(prop, val, bank=0)`, cho stock lưu xuống NVRAM **nguyên vẹn 100% (0 ghi recipe vào NVRAM)**, rồi ngay sau khi `0x00B51098` trả về sẽ đóng dấu lại đúng 13 byte màu của recipe vào Bank0 slot 7 (`0x00BB6FFC`) + 11 hàm đẩy ISP thuần RAM. Nếu người dùng tự chỉnh FilmSim/WB/Color bằng Q-menu / I.Q. stock (khi menu 50 recipe đang đóng), tự động nhả `g_zqp1_overlay_active = 0` để menu stock hoạt động bình thường.
+  2. **Đóng dấu lại ngay tại `CLOSE_NOTIFY` (OK)** và khôi phục sạch trên **BACK**.
+  3. **Kiểm chứng build & host**:
+     - `check-link`: `LINK_OK`, dùng `31.740 / 32.256 B` (Region A dư `92 B`, Region B dư `424 B`).
+     - Cả 2 suite ASan/UBSan `-Werror` (gồm cả test mô phỏng NVRAM reload `0x3C5` + tự nhả khi chỉnh Q-menu `0x1D6`): **PASS**.
+     - ELF audit: `0` VFP/NEON, `0` literal NVRAM/reload, preload gap `0x103000..0x103200` nguyên vẹn.
+
+
 

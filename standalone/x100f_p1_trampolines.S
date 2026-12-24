@@ -24,6 +24,7 @@
     .global tramp_notify
     .global tramp_get_string
     .global tramp_prop_apply
+    .global tramp_nvram_set
 
     .extern zqp1_hook_fn3_slot
     .extern zqp1_hook_fn3_launch
@@ -32,10 +33,12 @@
     .extern zqp1_hook_current_token
     .extern zqp1_hook_notify
     .extern zqp1_hook_prop_apply
+    .extern zqp1_hook_after_nvram_set
     .extern g_zqp1_ui_open
+    .extern g_zqp1_overlay_active
     .extern g_zqp1_utf16_ptrs
 
-/* 40-byte header / entry directory at start of Region B (0x00103200) */
+/* 44-byte header / entry directory at start of Region B (0x00103200) */
 zqp1_header:
     .ascii "ZQP1A50\0"          /* +0x00 magic */
     .word tramp_fn_slot         /* +0x08 Hook 1: 0x00BEDC2C */
@@ -46,6 +49,7 @@ zqp1_header:
     .word tramp_notify          /* +0x1C Hook 6: 0x014C9248 */
     .word tramp_get_string      /* +0x20 Hook 7: 0x025D5F94 */
     .word tramp_prop_apply      /* +0x24 Hook 8: 0x014BE8EC */
+    .word tramp_nvram_set       /* +0x28 Hook 9: 0x00B51098 */
 
 /* --------------------------------------------------------------------------
  * Hook 1: 0x00BEDC2C (Fn slot map; displaced: 0xE92D4800 push {fp, lr})
@@ -251,6 +255,36 @@ tramp_prop_apply:
     push    {r4-sl, fp, lr}
     ldr     pc, .Lret_14be8f0
 
+/* --------------------------------------------------------------------------
+ * Hook 9: 0x00B51098 (Stock NVRAM setter wrapper; displaced: push {fp, lr})
+ * Whenever stock calls 0x00B51098(prop, val, bank=0), 0x00BE2490 calls
+ * 0x00BB650C which reloads ALL of Bank0 from NVRAM, wiping RAM-only recipe
+ * settings before JPEG capture. We let stock 0x00B51098 run cleanly to NVRAM
+ * (0 recipe pollution in NVRAM), then re-stamp ONLY our active recipe's 13
+ * color bytes back into Bank0 slot 7 + ISP shadow RAM!
+ * -------------------------------------------------------------------------- */
+tramp_nvram_set:
+    cmp     r2, #0
+    bne     .Lnvram_stock
+    ldr     ip, .Lconst_overlay_active
+    ldrb    ip, [ip]
+    cmp     ip, #0
+    beq     .Lnvram_stock
+    push    {r0-r3, r4, lr}         /* 6 words = 24 B (8-byte aligned); [sp,#0]=prop */
+    adr     lr, .Lnvram_after
+    push    {fp, lr}                /* displaced push {fp, lr}; sp still 8-byte aligned */
+    ldr     pc, .Lret_b5109c        /* run stock 0x00B5109C..0x00B510A4 -> .Lnvram_after */
+.Lnvram_after:
+    mov     r4, r0                  /* preserve stock return value */
+    ldr     r0, [sp, #0]            /* r0 = original prop_id */
+    bl      zqp1_hook_after_nvram_set
+    mov     r0, r4
+    add     sp, sp, #4
+    pop     {r1-r3, r4, pc}
+.Lnvram_stock:
+    push    {fp, lr}
+    ldr     pc, .Lret_b5109c
+
 /* Literal pool (strictly read-only constants & verified stock return targets) */
     .align 2
 .Lconst_lr_fn3_disp:    .word 0x01477D4C
@@ -260,6 +294,7 @@ tramp_prop_apply:
 .Lconst_lr_cur_tok2:    .word 0x01362FC8
 .Lconst_prop_film:      .word 0x000001D6
 .Lconst_ui_open:        .word g_zqp1_ui_open
+.Lconst_overlay_active: .word g_zqp1_overlay_active
 .Lconst_utf16_ptrs:     .word g_zqp1_utf16_ptrs
 
 .Lret_bedc30:           .word 0x00BEDC30
@@ -271,6 +306,7 @@ tramp_prop_apply:
 .Lret_14c924c:          .word 0x014C924C
 .Lret_25d5f9c:          .word 0x025D5F9C
 .Lret_14be8f0:          .word 0x014BE8F0
+.Lret_b5109c:           .word 0x00B5109C
 
 /* Freestanding ARM EABI struct-copy / zero helpers (48 bytes total, zero libc) */
     .section .text.zqp1_aeabi, "ax", %progbits

@@ -120,6 +120,7 @@ typedef struct {
 
 static zqp1_runtime g_rt;
 volatile uint8_t g_zqp1_ui_open = 0u;
+volatile uint8_t g_zqp1_overlay_active = 0u;
 
 static void dbg_push(uint32_t tag, uint32_t lr, uint32_t a0, uint32_t a1) {
     uint32_t slot = g_rt.dbg.ring_total % ZQP1_DBG_RING_CAP;
@@ -152,7 +153,7 @@ static uint32_t hw_rec_setparam(void) {
     if (g_host_ops.rec_setparam) g_host_ops.rec_setparam();
     return 0u;
 }
-static uint32_t hw_get_task_id(void) { return 0u; }
+static uint32_t hw_get_task_id(void) { return 1u; }
 static uint32_t hw_read_rec_err(void) { return 0u; }
 static void hw_snap_lv(uint32_t out[4]) {
     out[0] = 0u; out[1] = 0u; out[2] = 0u; out[3] = 0u;
@@ -185,7 +186,7 @@ static uint32_t hw_get212(uint32_t prop, uint32_t bank, uint32_t src, uint32_t s
 static uint32_t hw_set212(uint32_t prop, uint32_t val, uint32_t bank, uint32_t slot) {
     return ((fn_set212)(uintptr_t)ZQP1_ADDR_SET212)(prop, val, bank, slot);
 }
-static void hw_isp_refresh(void) {
+static __attribute__((noinline)) void hw_isp_refresh(void) {
     const volatile uint8_t *s = (const volatile uint8_t *)(uintptr_t)ZQP1_ADDR_ISP_SHADOW;
     uint32_t mode = (uint32_t)s[0x00];
     uint32_t s3e  = (uint32_t)s[0x3E];
@@ -232,8 +233,8 @@ static uint32_t hw_snap_bank0(void) {
     return (raw << 24) | (wb << 16) | fs;
 }
 static void hw_dump_dbg(void) {
-    static const uint8_t k_magic[8] = {'Z','Q','P','1','D','7',0,0};
-    static const uint8_t k_end[8]   = {'E','N','D','_','D','7',0,0};
+    static const uint8_t k_magic[8] = {'Z','Q','P','1','D','8',0,0};
+    static const uint8_t k_end[8]   = {'E','N','D','_','D','8',0,0};
     static const uint8_t k_path[15] = {
         'A',':','\\','Z','Q','P','1','D','B','G','.','B','I','N',0
     };
@@ -265,7 +266,7 @@ static void hw_dump_dbg(void) {
 static uint32_t hw_read_focused_index(void) {
     return *(const volatile uint32_t *)(uintptr_t)ZQP1_ADDR_FOCUSED_INDEX;
 }
-static int hw_invariants_ok(void) {
+static __attribute__((noinline)) int hw_invariants_ok(void) {
     uint32_t ttbr0 = *(const volatile uint32_t *)(uintptr_t)ZQP1_ADDR_TTBR0_VAR;
     uint32_t l2cnt = *(const volatile uint32_t *)(uintptr_t)ZQP1_ADDR_L2_COUNT;
     uint32_t l1sec = *(const volatile uint32_t *)(uintptr_t)ZQP1_ADDR_L1_SEC1;
@@ -634,6 +635,42 @@ uint32_t zqp1_hook_current_token(
     return (rc == ZQR_HANDLED_SKIP_STOCK) ? out_tok : ZQP1_PASSTHROUGH_U32;
 }
 
+static int is_recipe_color_prop(uint32_t p) {
+    if (p == 0x1D6u || p == 0x1D7u || p == 0x1D8u ||
+        p == 0x1AEu || p == 0x1AFu || p == 0x1E2u ||
+        p == 0x02Au || p == 0x1EFu || p == 0x1F0u ||
+        p == 0x1EDu || p == 0x1EEu || p == 0x1B0u) {
+        return 1;
+    }
+    if ((p >= 0x1F3u && p <= 0x1FBu) || (p >= 0x200u && p <= 0x208u)) {
+        return 1;
+    }
+    return 0;
+}
+
+static __attribute__((noinline)) void restamp_active_intent_locked(void) {
+    const zqx100f_intent *it = &g_rt.res.last_intent;
+    uint32_t i;
+    int32_t sr = 0;
+    int32_t sb = 0;
+    uint16_t prop_r;
+    uint16_t prop_b;
+    if (it->count == 0u || !hw_invariants_ok()) return;
+    prop_r = (uint16_t)(0x1F3u + (uint32_t)it->wb_source);
+    prop_b = (uint16_t)(0x200u + (uint32_t)it->wb_source);
+    for (i = 0u; i < it->count; i++) {
+        (void)hw_set212(it->value[i].property, (uint32_t)it->value[i].storage, 0u, 7u);
+        if (it->value[i].property == prop_r) sr = it->value[i].internal;
+        else if (it->value[i].property == prop_b) sb = it->value[i].internal;
+    }
+    hw_isp_refresh();
+    hw_wb_shift_r(sr);
+    hw_wb_shift_b(sb);
+    if (hw_get_task_id() == 1u) {
+        (void)hw_rec_setparam();
+    }
+}
+
 /* Hook 6 (0x014C9248): returns 1 to skip stock notify, or 0 for stock passthrough. */
 uint32_t zqp1_hook_notify(
     uint32_t lr,
@@ -662,8 +699,12 @@ uint32_t zqp1_hook_notify(
         g_rt.dbg.last_idx = idx;
         g_rt.dbg.last_apply_rc = (uint32_t)rc;
         dbg_push(64u, lr, idx, (uint32_t)rc);
-        if (rc == ZQR_HANDLED_SKIP_STOCK) g_rt.nav_count++;
-        else g_rt.err_count++;
+        if (rc == ZQR_HANDLED_SKIP_STOCK) {
+            g_rt.nav_count++;
+            g_zqp1_overlay_active = 1u;
+        } else {
+            g_rt.err_count++;
+        }
         g_rt.in_hook = 0u;
         /* Never forward private 0x100..0x131 tokens to stock 0x014C9248. */
         return 1u;
@@ -676,11 +717,16 @@ uint32_t zqp1_hook_notify(
         if (rc == ZQR_HANDLED_SKIP_STOCK) {
             if (reason == ZQR_CLOSE_OK_A || reason == ZQR_CLOSE_OK_B) {
                 g_rt.ok_count++;
+                g_zqp1_overlay_active = 1u;
+                /* Re-stamp committed recipe in case stock reloaded Bank0 on OK. */
+                restamp_active_intent_locked();
             } else {
                 g_rt.back_count++;
+                g_zqp1_overlay_active = g_rt.res.has_committed;
             }
         } else {
             g_rt.err_count++;
+            g_zqp1_overlay_active = 0u;
             if (g_rt.res.state == ZQR_OPEN) g_rt.res.state = ZQR_READY;
         }
         if (!g_rt.dbg_dumped) {
@@ -720,9 +766,30 @@ void zqp1_hook_prop_apply(uint32_t prop_id, uint32_t token) {
         );
         g_rt.dbg.last_idx = idx;
         g_rt.dbg.last_apply_rc = (uint32_t)rc;
-        if (rc == ZQR_HANDLED_SKIP_STOCK) g_rt.nav_count++;
-        else g_rt.err_count++;
+        if (rc == ZQR_HANDLED_SKIP_STOCK) {
+            g_rt.nav_count++;
+            g_zqp1_overlay_active = 1u;
+        } else {
+            g_rt.err_count++;
+        }
     }
+    g_rt.in_hook = 0u;
+}
+
+/* Hook 9 (0x00B51098 post-return): stock 0x00BE2490 reloads Bank0 from NVRAM on
+ * every unrelated property save (menu cursor 0x3C5, OK close, shutter, etc.).
+ * After stock finishes saving cleanly to NVRAM (0 recipe pollution in NVRAM),
+ * re-stamp ONLY our active recipe's color bytes into Bank0 slot 7 + ISP shadow. */
+void zqp1_hook_after_nvram_set(uint32_t prop_id) {
+    if (!g_rt.initialized || g_rt.in_hook || !g_zqp1_overlay_active || !hw_invariants_ok()) {
+        return;
+    }
+    if (!g_zqp1_ui_open && is_recipe_color_prop(prop_id)) {
+        g_zqp1_overlay_active = 0u;
+        return;
+    }
+    g_rt.in_hook = 1u;
+    restamp_active_intent_locked();
     g_rt.in_hook = 0u;
 }
 
@@ -730,6 +797,7 @@ void zqp1_hook_prop_apply(uint32_t prop_id, uint32_t token) {
 void zqp1_host_reset(const zqp1_host_ops *ops) {
     rt_zero(&g_rt, sizeof(g_rt));
     g_zqp1_ui_open = 0u;
+    g_zqp1_overlay_active = 0u;
     g_host_ops = *ops;
 }
 uint8_t zqp1_host_get_state(void) {
