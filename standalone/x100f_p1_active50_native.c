@@ -38,6 +38,7 @@
 #define ZQP1_ADDR_SET_WB_SHIFT_B  UINT32_C(0x00BF2ED8)
 #define ZQP1_ADDR_REC_SETPARAM    UINT32_C(0x01462440)
 #define ZQP1_ADDR_ISP_SHADOW      UINT32_C(0x0112F560)
+#define ZQP1_ADDR_ACTIVE_DESC     UINT32_C(0x01114EC0)
 #define ZQP1_ADDR_FOCUSED_INDEX   UINT32_C(0x01114EC8)
 #define ZQP1_ADDR_TTBR0_VAR       UINT32_C(0x0005BACC)
 #define ZQP1_ADDR_L2_COUNT        UINT32_C(0x0007F4F4)
@@ -101,6 +102,9 @@ static uint32_t hw_rec_setparam(void) {
 static uint32_t hw_read_focused_index(void) {
     return g_host_ops.read_focused_index();
 }
+static uint32_t hw_read_active_desc(void) {
+    return g_host_ops.read_active_desc ? g_host_ops.read_active_desc() : 0u;
+}
 static int hw_invariants_ok(void) {
     return g_host_ops.hw_invariants_ok();
 }
@@ -148,6 +152,9 @@ static uint32_t hw_rec_setparam(void) {
 }
 static uint32_t hw_read_focused_index(void) {
     return *(const volatile uint32_t *)(uintptr_t)ZQP1_ADDR_FOCUSED_INDEX;
+}
+static uint32_t hw_read_active_desc(void) {
+    return *(const volatile uint32_t *)(uintptr_t)ZQP1_ADDR_ACTIVE_DESC;
 }
 static __attribute__((noinline)) int hw_invariants_ok(void) {
     uint32_t ttbr0 = *(const volatile uint32_t *)(uintptr_t)ZQP1_ADDR_TTBR0_VAR;
@@ -412,69 +419,26 @@ static int ensure_initialized(void) {
     return 0;
 }
 
-/* Hook 1 (0x00BEDC2C, LR==0x01477D4C, r0==2):
- * Returns 9 (Film Sim shortcut) to enter stock Fn menu guard 0x01478AD8,
- * or ZQP1_PASSTHROUGH_U32 if retired/unavailable. */
-uint32_t zqp1_hook_fn3_slot(void) {
-    if (g_rt.in_hook) return ZQP1_PASSTHROUGH_U32;
-    g_rt.in_hook = 1u;
-    if (ensure_initialized() != 0) {
-        g_rt.in_hook = 0u;
-        return ZQP1_PASSTHROUGH_U32;
-    }
-    g_rt.in_hook = 0u;
-    return 9u;
-}
-
-/* Hook 2 (0x014AD610, LR==0x01478B1C, [0x011A8E84]==2):
- * Runs AFTER stock 0x0147515C mode guard already allowed menu open.
- * Captures verified baseline and opens private 50-Recipe session.
- * Returns 1 to jump to 0x014AD754 (Film Sim req 0x0D), or 0 for stock fallback. */
-uint32_t zqp1_hook_fn3_launch(void) {
-    int rc;
-    if (g_rt.in_hook) return 0u;
-    g_rt.in_hook = 1u;
-    if (ensure_initialized() != 0) {
-        g_rt.in_hook = 0u;
-        return 0u;
-    }
-    /* Defensive recovery if a prior session was interrupted without close notify. */
-    if (g_rt.res.state == ZQR_OPEN) {
-        g_rt.res.state = ZQR_READY;
-        g_rt.res.preview_dirty = 0u;
-        g_rt.res.pending_ok = 0u;
-        g_zqp1_ui_open = 0u;
-    }
-    rc = zqr_fn3_open(&g_rt.res);
-    if (rc != ZQR_OK) {
-        g_zqp1_ui_open = 0u;
-        g_rt.err_count++;
-        g_rt.in_hook = 0u;
-        return 0u;
-    }
-    g_zqp1_back_pressed = 0u;
-    g_zqp1_ui_open = 1u;
-    g_rt.open_count++;
-    g_rt.in_hook = 0u;
-    return 1u;
-}
-
-/* Hook 3 (0x00BEC034): returns private 40 B descriptor pointer, or 0 for stock. */
-uint32_t zqp1_hook_lookup_desc(uint32_t lr, uint32_t req_id) {
-    uint32_t out_desc = 0u;
-    int rc;
-    if (!g_rt.initialized || g_rt.in_hook || g_rt.res.state != ZQR_OPEN) return 0u;
-    g_rt.in_hook = 1u;
-    rc = zqr_hook_lookup_desc(&g_rt.res, lr, req_id, &out_desc);
-    g_rt.in_hook = 0u;
-    return (rc == ZQR_HANDLED_SKIP_STOCK) ? out_desc : 0u;
-}
-
-/* Hook 4 (0x014CA15C): returns availability (0=ok, 2=grayed), or 0xFFFFFFFF for stock. */
+/* Hook 1 (0x014CA15C):
+ * - In parent I.Q. menu (prop=0x0006, token=0x01F0): initializes runtime and
+ *   returns 0 (selectable) when invariants hold, or 2 (grayed) fail-closed.
+ * - Inside Recipe Library submenu (prop=0x07FE, tokens 0x100..0x131): delegates
+ *   to resident core (0=selectable, 2=grayed).
+ * - All other props/tokens pass straight through to stock (0xFFFFFFFF). */
 uint32_t zqp1_hook_availability(uint32_t lr, uint32_t prop_id, uint32_t token) {
     uint32_t out_avail = 2u;
     int rc;
-    if (!g_rt.initialized || g_rt.in_hook || g_rt.res.state != ZQR_OPEN) {
+    if (g_rt.in_hook) return ZQP1_PASSTHROUGH_U32;
+
+    if (prop_id == ZQR_PROP_IQ_MENU && token == ZQR_TOK_IQ_RECIPE_LIB) {
+        g_rt.in_hook = 1u;
+        rc = ensure_initialized();
+        g_rt.in_hook = 0u;
+        return (rc == 0) ? 0u : 2u;
+    }
+
+    if (!g_rt.initialized || g_rt.res.state != ZQR_OPEN ||
+        prop_id != ZQR_PROP_RECIPE_LIB) {
         return ZQP1_PASSTHROUGH_U32;
     }
     g_rt.in_hook = 1u;
@@ -483,7 +447,11 @@ uint32_t zqp1_hook_availability(uint32_t lr, uint32_t prop_id, uint32_t token) {
     return (rc == ZQR_HANDLED_SKIP_STOCK) ? out_avail : ZQP1_PASSTHROUGH_U32;
 }
 
-/* Hook 5 (0x014C8348): returns current token (0x100..0x131), or 0xFFFFFFFF for stock. */
+/* Hook 2 (0x014C8348):
+ * - At LR==0x01362FC8 (parent I.Q. row badge check for child prop 0x07FE):
+ *   returns 0x7FFFFFFE (clean row with no conflicting right-side value badge).
+ * - At LR==0x01366BA8 (entering Recipe Library submenu, prop 0x07FE):
+ *   returns active recipe token 0x100..0x131 so cursor lands on active recipe. */
 uint32_t zqp1_hook_current_token(
     uint32_t lr,
     uint32_t arg0,
@@ -493,7 +461,13 @@ uint32_t zqp1_hook_current_token(
 ) {
     uint32_t out_tok = 0u;
     int rc;
-    if (!g_rt.initialized || g_rt.in_hook || g_rt.res.state != ZQR_OPEN) {
+    if (g_rt.in_hook || prop_id != ZQR_PROP_RECIPE_LIB) {
+        return ZQP1_PASSTHROUGH_U32;
+    }
+    if (lr == ZQR_LR_BADGE_TOKEN) {
+        return ZQR_TOKEN_NONE;
+    }
+    if (!g_rt.initialized || g_rt.res.state != ZQR_OPEN) {
         return ZQP1_PASSTHROUGH_U32;
     }
     g_rt.in_hook = 1u;
@@ -523,7 +497,14 @@ static __attribute__((noinline)) void restamp_active_intent_locked(void) {
     hw_wb_shift_b(sb);
 }
 
-/* Hook 6 (0x014C9248): returns 1 to skip stock notify, or 0 for stock passthrough. */
+/* Hook 3 (0x014C9248): returns 1 to skip stock notify, or 0 for stock passthrough.
+ * Handles:
+ *  1) Enter I.Q. -> [17] RECIPE LIBRARY: cmd==22, LR==0x01366EE8, prop==0x0006,
+ *     and [0x01114EC0] == &g_zqp1_menu_desc[0]. Captures baseline and opens UI.
+ *  2) Scroll preview: LR==0x013661F0, prop==0x07FE.
+ *  3) Exit submenu (OK/BACK/LEFT at cmd==23 LR==0x01366EE8, or shutter-exit at
+ *     LR==0x01366568): commits on 0x23/0x25 (unless back latched), else restores
+ *     exact pre-open baseline. */
 uint32_t zqp1_hook_notify(
     uint32_t lr,
     uint32_t cmd,
@@ -533,17 +514,45 @@ uint32_t zqp1_hook_notify(
 ) {
     uint32_t idx;
     int rc;
-    (void)cmd;
 
-    if (!g_rt.initialized || g_rt.in_hook || g_rt.res.state != ZQR_OPEN) return 0u;
-    if (prop_id != ZQR_PROP_FILM_SIM || req_id != ZQR_REQ_FILM_MENU) return 0u;
+    if (g_rt.in_hook) return 0u;
+
+    /* 1) Entering a submenu from I.Q. (prop_id == 0x0006, cmd == 22). */
+    if (cmd == 22u && prop_id == ZQR_PROP_IQ_MENU && lr == ZQR_LR_SUBMENU_NOTIFY) {
+        if (hw_read_active_desc() != hw_desc_handle()) {
+            return 0u; /* Stock I.Q. submenu: 100% passthrough */
+        }
+        g_rt.in_hook = 1u;
+        if (ensure_initialized() != 0) {
+            g_zqp1_ui_open = 0u;
+            g_rt.err_count++;
+            g_rt.in_hook = 0u;
+            return 1u;
+        }
+        /* Defensive recovery if a prior session exited unexpectedly. */
+        if (g_rt.res.state == ZQR_OPEN) {
+            g_rt.res.state = ZQR_READY;
+            g_rt.res.preview_dirty = 0u;
+            g_rt.res.pending_ok = 0u;
+            g_zqp1_ui_open = 0u;
+        }
+        rc = zqr_fn3_open(&g_rt.res);
+        if (rc != ZQR_OK) {
+            g_zqp1_ui_open = 0u;
+            g_rt.err_count++;
+        } else {
+            g_zqp1_back_pressed = 0u;
+            g_zqp1_ui_open = 1u;
+            g_rt.open_count++;
+        }
+        g_rt.in_hook = 0u;
+        return 1u;
+    }
+
+    if (!g_rt.initialized || g_rt.res.state != ZQR_OPEN) return 0u;
+    if (prop_id != ZQR_PROP_RECIPE_LIB || req_id != ZQR_REQ_IQ_MENU) return 0u;
 
     g_rt.in_hook = 1u;
-    if (lr == ZQR_LR_OPEN_NOTIFY) {
-        rc = zqr_hook_notify_entry_ex(&g_rt.res, lr, 0u, reason);
-        g_rt.in_hook = 0u;
-        return (rc == ZQR_PASSTHROUGH_STOCK) ? 0u : 1u;
-    }
     if (lr == ZQR_LR_NAV_NOTIFY) {
         idx = hw_read_focused_index();
         rc = zqr_hook_notify_entry_ex(&g_rt.res, lr, idx, reason);
@@ -554,10 +563,9 @@ uint32_t zqp1_hook_notify(
             g_rt.err_count++;
         }
         g_rt.in_hook = 0u;
-        /* Never forward private 0x100..0x131 tokens to stock 0x014C9248. */
         return 1u;
     }
-    if (lr == ZQR_LR_CLOSE_NOTIFY) {
+    if ((lr == ZQR_LR_SUBMENU_NOTIFY && cmd == 23u) || lr == ZQR_LR_CLOSE_NOTIFY) {
         uint32_t eff_reason = g_zqp1_back_pressed ? ZQR_CLOSE_BACK_A : reason;
         g_zqp1_back_pressed = 0u;
         idx = g_rt.res.focused_index;
@@ -585,13 +593,12 @@ uint32_t zqp1_hook_notify(
     return 0u;
 }
 
-/* Hook 8 (0x014BE8EC): intercepts private tokens 0x100..0x131 for prop 0x1D6.
- * Prevents stock 0x014BE8EC (called by 0x013A12F0 on scroll and 0x013A4FDC on OK)
- * from mapping 0x100..0x131 -> Provia(0) and overwriting our Live View preview or
- * calling 0x00B51098 NVRAM write. Also applies & refreshes Live View if needed. */
+/* Hook 5 (0x014BE8EC): intercepts private tokens 0x100..0x131 for prop 0x07FE.
+ * Applies & refreshes Live View if not already applied by NAV_NOTIFY, while
+ * preventing stock 0x014BE8EC from touching NVRAM or overwriting Live View. */
 void zqp1_hook_prop_apply(uint32_t prop_id, uint32_t token) {
     uint32_t idx;
-    if (prop_id != ZQR_PROP_FILM_SIM ||
+    if (prop_id != ZQR_PROP_RECIPE_LIB ||
         token < ZQR_TOKEN_BASE ||
         token >= ZQR_TOKEN_BASE + ZQP1_RECIPE_COUNT) {
         return;

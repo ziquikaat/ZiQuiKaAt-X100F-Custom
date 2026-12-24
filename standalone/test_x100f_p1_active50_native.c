@@ -6,19 +6,21 @@
 
 /* Host integration test for standalone/x100f_p1_active50_native.c.
  * Simulates the real X100F 2.12 Bank0 working slot (slot 7), C1-C7 slots (0..6),
- * protected Custom WB (sources 1..3), 0x014B8AC0 ISP refresh, and all 6 C hook
- * entry points against the real 50 Pink & Pastel Portrait pack.
+ * protected Custom WB (sources 1..3), 0x014B8AC0 ISP refresh, and the dedicated
+ * I.Q. -> [17] RECIPE LIBRARY submenu flow (prop 0x07FE, Fn3 100% stock!).
  */
 
 /* Provided by generated data object compiled alongside this test */
 extern const uint8_t g_zqp1_pack_bytes[ZQP1_PACK_SIZE];
 extern const uint32_t g_zqp1_menu_desc[10];
 extern const uint16_t *const g_zqp1_utf16_ptrs[ZQP1_RECIPE_COUNT * 2u];
+extern const uint16_t g_zqp1_iq_label_utf16[];
 
 typedef struct {
     uint8_t bank0[8][0x220]; /* slots 0..6 = C1..C7, slot 7 = working Bank0 */
     uint8_t c1_c7_baseline[7][0x220];
     uint8_t custom_wb_baseline[6]; /* 0x1F4..0x1F6, 0x201..0x203 */
+    uint32_t active_desc;
     uint32_t focused_index;
     uint32_t isp_refreshes;
     uint32_t isp_commits;
@@ -126,6 +128,7 @@ static void sim_rec_setparam(void) {
     g_cam.rec_setparams++;
 }
 static uint32_t sim_read_focused(void) { return g_cam.focused_index; }
+static uint32_t sim_read_active_desc(void) { return g_cam.active_desc; }
 static int sim_hw_ok(void) { return g_cam.hw_ok; }
 
 #define CHECK(c) do { if (!(c)) { fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #c); return 1; } } while (0)
@@ -168,72 +171,75 @@ int main(void) {
     ops.osd_sync = sim_osd_sync;
     ops.rec_setparam = sim_rec_setparam;
     ops.read_focused_index = sim_read_focused;
+    ops.read_active_desc = sim_read_active_desc;
     ops.hw_invariants_ok = sim_hw_ok;
     ops.desc_handle = UINT32_C(0x00102000);
     zqp1_host_reset(&ops);
 
-    /* 1. Verify UTF-16LE names for #01 and #50 */
+    /* 1. Verify UTF-16LE names (#01, #50) and I.Q. row label "RECIPE LIBRARY" */
     CHECK(g_zqp1_utf16_ptrs[0][0] == '0' && g_zqp1_utf16_ptrs[0][1] == '1' && g_zqp1_utf16_ptrs[0][3] == 'S');
     CHECK(g_zqp1_utf16_ptrs[49][0] == '5' && g_zqp1_utf16_ptrs[49][1] == '0' && g_zqp1_utf16_ptrs[49][3] == 'V');
+    CHECK(g_zqp1_iq_label_utf16[0] == 'R' && g_zqp1_iq_label_utf16[7] == 'L' && g_zqp1_iq_label_utf16[14] == 0);
 
-    /* 2. Before Fn3 press: stock Q-menu Film Sim passes through completely untouched */
-    CHECK(zqp1_hook_lookup_desc(ZQR_LR_LOOKUP_DESC, ZQR_REQ_FILM_MENU) == 0u);
-    CHECK(zqp1_hook_lookup_desc(UINT32_C(0x013636C0), ZQR_REQ_FILM_MENU) == 0u);
+    /* 2. Stock Film Sim (0x1D6) and stock I.Q. submenus pass through 100% untouched */
     CHECK(zqp1_hook_availability(ZQR_LR_AVAILABILITY, ZQR_PROP_FILM_SIM, 0u) == ZQP1_PASSTHROUGH_U32);
     CHECK(zqp1_hook_current_token(ZQR_LR_CURRENT_TOKEN, 1u, 1u, ZQR_REQ_FILM_MENU, ZQR_PROP_FILM_SIM) == ZQP1_PASSTHROUGH_U32);
     CHECK(zqp1_hook_notify(ZQR_LR_NAV_NOTIFY, 4u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 0u);
+    /* Entering stock I.Q. -> FILM SIMULATION (active_desc = 0x00E69F1C != ours): passthrough! */
+    g_cam.active_desc = UINT32_C(0x00E69F1C);
+    CHECK(zqp1_hook_notify(ZQR_LR_SUBMENU_NOTIFY, 22u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_IQ_MENU) == 0u);
+    CHECK(g_zqp1_ui_open == 0u);
 
-    /* 3. Fn3 press -> Hook 1 returns 9, Hook 2 opens session -> preview all 50 recipes -> BACK (0x22) */
-    CHECK(zqp1_hook_fn3_slot() == 9u);
-    CHECK(zqp1_hook_fn3_launch() == 1u);
+    /* 3. Viewing I.Q. Page 3: row [17] RECIPE LIBRARY is enabled (0) with clean badge (0x7FFFFFFE) */
+    CHECK(zqp1_hook_availability(ZQR_LR_AVAILABILITY, ZQR_PROP_IQ_MENU, ZQR_TOK_IQ_RECIPE_LIB) == 0u);
+    CHECK(zqp1_hook_current_token(ZQR_LR_BADGE_TOKEN, 1u, 1u, ZQR_REQ_IQ_MENU, ZQR_PROP_RECIPE_LIB) == ZQR_TOKEN_NONE);
+    CHECK(zqp1_host_get_state() == ZQR_READY);
+
+    /* 4. Enter I.Q. -> [17] RECIPE LIBRARY (cmd=22, active_desc==ours) -> preview 50/50 -> BACK (cmd=23, 0x22) */
+    g_cam.active_desc = ops.desc_handle;
+    CHECK(zqp1_hook_notify(ZQR_LR_SUBMENU_NOTIFY, 22u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_IQ_MENU) == 1u);
     CHECK(zqp1_host_get_state() == ZQR_OPEN);
-    CHECK(zqp1_hook_lookup_desc(ZQR_LR_LOOKUP_DESC, ZQR_REQ_FILM_MENU) == ops.desc_handle);
-    CHECK(zqp1_hook_lookup_desc(UINT32_C(0x013636C0), ZQR_REQ_FILM_MENU) == ops.desc_handle);
-    CHECK(zqp1_hook_lookup_desc(UINT32_C(0x01363CD0), ZQR_REQ_FILM_MENU) == 0u);
-    CHECK(zqp1_hook_notify(ZQR_LR_OPEN_NOTIFY, 1u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
-    CHECK(zqp1_hook_current_token(ZQR_LR_CURRENT_TOKEN, 1u, 1u, ZQR_REQ_FILM_MENU, ZQR_PROP_FILM_SIM) == ZQR_TOKEN_BASE);
-    CHECK(zqp1_hook_current_token(UINT32_C(0x01362FC8), 1u, 1u, ZQR_REQ_FILM_MENU, ZQR_PROP_FILM_SIM) == ZQR_TOKEN_BASE);
+    CHECK(g_zqp1_ui_open == 1u);
+    /* Stock 0x013669DC calls 0x014C8348 with arg1=22 (cmd=22), req_id=0x32, prop_id=0x07FE */
+    CHECK(zqp1_hook_current_token(ZQR_LR_CURRENT_TOKEN, 0u, 22u, ZQR_REQ_IQ_MENU, ZQR_PROP_RECIPE_LIB) == ZQR_TOKEN_BASE);
 
     for (i = 0; i < 50u; i++) {
-        CHECK(zqp1_hook_availability(ZQR_LR_AVAILABILITY, ZQR_PROP_FILM_SIM, ZQR_TOKEN_BASE + i) == 0u);
-        CHECK(zqp1_hook_availability(UINT32_C(0x01362FA0), ZQR_PROP_FILM_SIM, ZQR_TOKEN_BASE + i) == 0u);
+        CHECK(zqp1_hook_availability(ZQR_LR_AVAILABILITY, ZQR_PROP_RECIPE_LIB, ZQR_TOKEN_BASE + i) == 0u);
+        CHECK(zqp1_hook_availability(UINT32_C(0x01362FA0), ZQR_PROP_RECIPE_LIB, ZQR_TOKEN_BASE + i) == 0u);
         g_cam.focused_index = i;
-        CHECK(zqp1_hook_notify(ZQR_LR_NAV_NOTIFY, 4u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
+        CHECK(zqp1_hook_notify(ZQR_LR_NAV_NOTIFY, 4u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_RECIPE_LIB) == 1u);
     }
     CHECK(g_cam.isp_refreshes == 50u);
     CHECK(g_cam.isp_commits == 0u);
     CHECK(g_cam.osd_syncs == 0u);
     CHECK(g_cam.rec_setparams == 50u);
-    /* Camera slot 7 MUST have changed from baseline while previewing recipe #50 */
     CHECK(memcmp(g_cam.bank0[7], orig_slot7, sizeof(orig_slot7)) != 0);
 
-    /* Press BACK via stock 0x013F78F4 path (which sends reason=0x25 for 0x1D6,
-     * disambiguated by Hook 11 latching g_zqp1_back_pressed=1): MUST restore ALL
-     * slot7 bytes bit-for-bit, clear g_zqp1_overlay_active to 0 (no prior commit),
-     * and push Live View IPC! */
+    /* Press DISP/BACK inside submenu: cmd=23, reason=0x22 (plus Hook 8 latch) -> exact baseline restore! */
     g_zqp1_back_pressed = 1u;
-    CHECK(zqp1_hook_notify(ZQR_LR_CLOSE_NOTIFY, 2u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
+    g_cam.active_desc = UINT32_C(0x00E70C20); /* popped back to parent I.Q. */
+    CHECK(zqp1_hook_notify(ZQR_LR_SUBMENU_NOTIFY, 23u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_BACK_A, ZQR_PROP_RECIPE_LIB) == 1u);
     CHECK(g_zqp1_back_pressed == 0u);
+    CHECK(g_zqp1_ui_open == 0u);
     CHECK(g_zqp1_overlay_active == 0u);
     CHECK(zqp1_host_get_state() == ZQR_READY);
     CHECK(memcmp(g_cam.bank0[7], orig_slot7, sizeof(orig_slot7)) == 0);
     CHECK(g_cam.isp_refreshes == 51u);
-    CHECK(g_cam.isp_commits == 0u);
-    CHECK(g_cam.osd_syncs == 0u);
     CHECK(g_cam.rec_setparams == 51u);
     verify_protected_untouched();
 
-    /* 4. Press Fn3 again -> navigate to #50 (Velvet Mauve Portrait, Classic Chrome, 5300K, R+5, B+3)
-     *    -> Press OK (reason=0x25, g_zqp1_back_pressed==0) -> stays applied & overlay_active==1! */
-    CHECK(zqp1_hook_fn3_slot() == 9u);
-    CHECK(zqp1_hook_fn3_launch() == 1u);
+    /* 5. Re-enter I.Q. -> [17] RECIPE LIBRARY -> pick #50 -> Press OK (cmd=23, reason=0x25) -> stays applied! */
+    g_cam.active_desc = ops.desc_handle;
+    CHECK(zqp1_hook_notify(ZQR_LR_SUBMENU_NOTIFY, 22u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_IQ_MENU) == 1u);
     g_cam.focused_index = 49u;
-    CHECK(zqp1_hook_notify(ZQR_LR_NAV_NOTIFY, 4u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
-    CHECK(zqp1_hook_notify(ZQR_LR_CLOSE_NOTIFY, 2u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
+    CHECK(zqp1_hook_notify(ZQR_LR_NAV_NOTIFY, 4u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_RECIPE_LIB) == 1u);
+    g_cam.active_desc = UINT32_C(0x00E70C20);
+    CHECK(zqp1_hook_notify(ZQR_LR_SUBMENU_NOTIFY, 23u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_RECIPE_LIB) == 1u);
+    CHECK(g_zqp1_ui_open == 0u);
     CHECK(g_zqp1_overlay_active == 1u);
     CHECK(zqp1_host_get_state() == ZQR_READY);
     CHECK(zqp1_host_has_committed() == 1u && zqp1_host_get_committed_index() == 49u);
-    /* Verify Classic Chrome (film_storage[5]=13) + DR200 (2) + WB Kelvin (8) + R+5 (9-5=4) + B+3 (9-3=6) */
+    /* Verify Classic Chrome (13) + DR200 (2) + WB Kelvin (8) + R+5 (4) + B+3 (6) */
     CHECK(g_cam.bank0[7][0x1D6] == 13u);
     CHECK(g_cam.bank0[7][0x1E2] == 2u);
     CHECK(g_cam.bank0[7][0x1AE] == 8u);
@@ -242,28 +248,40 @@ int main(void) {
     memcpy(ok50_slot7, g_cam.bank0[7], sizeof(ok50_slot7));
     verify_protected_untouched();
 
-    /* 5. Reopen Fn3 retains index 49, Hook 8 prop_apply previews #01 (Astia Daylight)
-     *    directly, then DISP/BACK (g_zqp1_back_pressed=1 + reason=0x25) restores #50 exact
-     *    AND keeps g_zqp1_overlay_active==1 so 0x01478D80 cannot wipe #50 via EEPROM! */
-    CHECK(zqp1_hook_fn3_launch() == 1u);
-    CHECK(zqp1_hook_current_token(ZQR_LR_CURRENT_TOKEN, 1u, 1u, ZQR_REQ_FILM_MENU, ZQR_PROP_FILM_SIM) == ZQR_TOKEN_BASE + 49u);
-    zqp1_hook_prop_apply(ZQR_PROP_FILM_SIM, ZQR_TOKEN_BASE + 0u);
-    CHECK(g_cam.bank0[7][0x1D6] == 1u); /* Astia film_storage[1] == 1 */
-    g_zqp1_back_pressed = 1u;
-    CHECK(zqp1_hook_notify(ZQR_LR_CLOSE_NOTIFY, 2u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
-    CHECK(g_zqp1_back_pressed == 0u);
+    /* 6. Re-enter retains cursor at #50, Hook 5 prop_apply previews #01, then LEFT/BACK restores #50 exact
+     *    and keeps g_zqp1_overlay_active == 1! */
+    g_cam.active_desc = ops.desc_handle;
+    CHECK(zqp1_hook_notify(ZQR_LR_SUBMENU_NOTIFY, 22u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_IQ_MENU) == 1u);
+    CHECK(zqp1_hook_current_token(ZQR_LR_CURRENT_TOKEN, 0u, 22u, ZQR_REQ_IQ_MENU, ZQR_PROP_RECIPE_LIB) == ZQR_TOKEN_BASE + 49u);
+    zqp1_hook_prop_apply(ZQR_PROP_RECIPE_LIB, ZQR_TOKEN_BASE + 0u);
+    CHECK(g_cam.bank0[7][0x1D6] == 1u); /* Astia */
+    /* Simulate LEFT arrow exit (reason=0x22 without DISP/BACK latch) */
+    CHECK(zqp1_hook_notify(ZQR_LR_SUBMENU_NOTIFY, 23u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_BACK_A, ZQR_PROP_RECIPE_LIB) == 1u);
+    CHECK(g_zqp1_ui_open == 0u);
     CHECK(g_zqp1_overlay_active == 1u);
     CHECK(memcmp(g_cam.bank0[7], ok50_slot7, sizeof(ok50_slot7)) == 0);
-    /* Late-arriving Hook 8 event after close MUST NOT modify committed #50 state */
-    zqp1_hook_prop_apply(ZQR_PROP_FILM_SIM, ZQR_TOKEN_BASE + 0u);
+    /* Late prop_apply after close MUST NOT alter committed #50 */
+    zqp1_hook_prop_apply(ZQR_PROP_RECIPE_LIB, ZQR_TOKEN_BASE + 0u);
     CHECK(memcmp(g_cam.bank0[7], ok50_slot7, sizeof(ok50_slot7)) == 0);
-    /* Reopen #50, simulate 0x014BBC30 wiping Bank0 right before OK CLOSE_NOTIFY:
-     * CLOSE_NOTIFY MUST re-stamp #50 in pure RAM (no IPC rec_setparam during close). */
-    CHECK(zqp1_hook_fn3_launch() == 1u);
+
+    /* 7. Half-press shutter direct exit from submenu (LR=ZQR_LR_CLOSE_NOTIFY, cmd=2, reason=0x22)
+     *    restores #50 cleanly and clears g_zqp1_ui_open! */
+    g_cam.active_desc = ops.desc_handle;
+    CHECK(zqp1_hook_notify(ZQR_LR_SUBMENU_NOTIFY, 22u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_IQ_MENU) == 1u);
+    zqp1_hook_prop_apply(ZQR_PROP_RECIPE_LIB, ZQR_TOKEN_BASE + 0u);
+    CHECK(g_cam.bank0[7][0x1D6] == 1u);
+    CHECK(zqp1_hook_notify(ZQR_LR_CLOSE_NOTIFY, 2u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_BACK_A, ZQR_PROP_RECIPE_LIB) == 1u);
+    CHECK(g_zqp1_ui_open == 0u);
+    CHECK(g_zqp1_overlay_active == 1u);
+    CHECK(memcmp(g_cam.bank0[7], ok50_slot7, sizeof(ok50_slot7)) == 0);
+
+    /* 8. Simulate 0x014BBC30 Bank0 wipe right before OK cmd=23 -> restamp_active_intent_locked restores #50! */
+    g_cam.active_desc = ops.desc_handle;
+    CHECK(zqp1_hook_notify(ZQR_LR_SUBMENU_NOTIFY, 22u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_IQ_MENU) == 1u);
     g_cam.focused_index = 49u;
-    CHECK(zqp1_hook_notify(ZQR_LR_NAV_NOTIFY, 4u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
+    CHECK(zqp1_hook_notify(ZQR_LR_NAV_NOTIFY, 4u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_RECIPE_LIB) == 1u);
     memcpy(g_cam.bank0[7], orig_slot7, sizeof(orig_slot7));
-    CHECK(zqp1_hook_notify(ZQR_LR_CLOSE_NOTIFY, 2u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_FILM_SIM) == 1u);
+    CHECK(zqp1_hook_notify(ZQR_LR_SUBMENU_NOTIFY, 23u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_RECIPE_LIB) == 1u);
     CHECK(g_cam.bank0[7][0x1D6] == 13u);
     CHECK(g_cam.bank0[7][0x1E2] == 2u);
     CHECK(g_cam.bank0[7][0x1AE] == 8u);
@@ -271,14 +289,15 @@ int main(void) {
     CHECK(g_cam.bank0[7][0x200 + 4] == 6u);
     verify_protected_untouched();
 
-    /* 6. Hardware invariant violation fails closed permanently and restores stock passthrough */
+    /* 9. Hardware invariant violation fails closed permanently (I.Q. row [17] becomes grayed=2) */
     g_cam.hw_ok = 0;
-    CHECK(zqp1_hook_fn3_launch() == 0u);
+    g_cam.active_desc = ops.desc_handle;
+    CHECK(zqp1_hook_notify(ZQR_LR_SUBMENU_NOTIFY, 22u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_IQ_MENU) == 1u);
+    CHECK(g_zqp1_ui_open == 0u);
     CHECK(zqp1_host_get_state() == ZQR_RETIRED);
     g_cam.hw_ok = 1;
-    CHECK(zqp1_hook_fn3_slot() == ZQP1_PASSTHROUGH_U32);
-    CHECK(zqp1_hook_fn3_launch() == 0u);
+    CHECK(zqp1_hook_availability(ZQR_LR_AVAILABILITY, ZQR_PROP_IQ_MENU, ZQR_TOK_IQ_RECIPE_LIB) == 2u);
 
-    printf("P1 ACTIVE50 NATIVE HOST INTEGRATION PASS: 50/50 preview + ISP refresh/commit(0x42)/rec_setparam(0x01462440), Hook 8 prop_apply, OK(0x25) commit, BACK(0x22/0x24) bit-exact restore across all WB pairs, 0 C1-C7/Custom-WB writes, fail-closed verified\n");
+    printf("P1 I.Q. RECIPE LIBRARY HOST INTEGRATION PASS: stock 0x1D6/I.Q. passthrough, I.Q. row [17] avail/badge, 50/50 preview + rec_setparam, OK(cmd=23/0x25) commit + restamp, BACK/LEFT/shutter exact baseline restore, 0 C1-C7/Custom-WB writes, fail-closed verified\n");
     return 0;
 }
