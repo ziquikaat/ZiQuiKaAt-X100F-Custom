@@ -78,6 +78,7 @@ volatile uint8_t g_zqp1_overlay_active = 0u;
 volatile uint8_t g_zqp1_back_pressed = 0u;
 static uint8_t g_zqp2_fs_iq_open = 0u;
 static uint8_t g_zqp2_fs_saved_sim = 0u;
+static uint8_t g_zqp2_fs_saved_raw = 0u;
 static uint8_t g_zqp2_lib_saved_sim = 0u;
 
 #define ZQP2_PROP_FILMSIM         UINT32_C(0x000001D6)
@@ -493,7 +494,9 @@ uint32_t zqp1_hook_current_token(
         if (lr == ZQR_LR_CURRENT_TOKEN &&
             (req_id == ZQP2_REQ_FN3_FILMSIM || req_id == ZQR_REQ_IQ_MENU) &&
             !g_zqp2_fs_iq_open) {
+            uint32_t raw_fs = hw_get212(ZQP2_PROP_FILMSIM, 0u, 0u, 7u);
             g_zqp2_fs_saved_sim = sid;
+            g_zqp2_fs_saved_raw = (raw_fs <= 255u) ? (uint8_t)raw_fs : 0u;
             g_zqp2_fs_iq_open = 1u;
         }
         if (sid >= 1u && sid <= ZQP2_CUSTOM_SIM_COUNT &&
@@ -565,7 +568,9 @@ uint32_t zqp1_hook_notify(
     if (cmd == 22u && prop_id == ZQR_PROP_IQ_MENU && lr == ZQR_LR_SUBMENU_NOTIFY) {
         uint32_t active = hw_read_active_desc();
         if (active == ZQP2_DESC_IQ_FILMSIM) {
+            uint32_t raw_fs = hw_get212(ZQP2_PROP_FILMSIM, 0u, 0u, 7u);
             g_zqp2_fs_saved_sim = g_zqp2_custom_sim;
+            g_zqp2_fs_saved_raw = (raw_fs <= 255u) ? (uint8_t)raw_fs : 0u;
             g_zqp2_fs_iq_open = 1u;
             return 0u; /* Stock opens 0x00E69F1C normally */
         }
@@ -600,18 +605,19 @@ uint32_t zqp1_hook_notify(
         return 1u;
     }
 
-    /* 0b) Exiting Fn3 or I.Q. -> [3] FILM SIMULATION: restore saved custom_sim on BACK/Left. */
+    /* 0b) Exiting Fn3 or I.Q. -> [3] FILM SIMULATION: restore saved custom_sim & Bank0[0x1D6] on cancel. */
     if (prop_id == ZQP2_PROP_FILMSIM && g_zqp2_fs_iq_open &&
         ((lr == ZQR_LR_SUBMENU_NOTIFY && cmd == 23u) || lr == ZQR_LR_CLOSE_NOTIFY)) {
         g_zqp2_fs_iq_open = 0u;
         if (reason != ZQR_CLOSE_OK_A && reason != ZQR_CLOSE_OK_B) {
             if (g_zqp2_custom_sim != g_zqp2_fs_saved_sim) {
+                uint8_t want_raw = (g_zqp2_fs_saved_sim != ZQP2_SIM_NONE)
+                                       ? 0u
+                                       : g_zqp2_fs_saved_raw;
                 g_zqp2_custom_sim = g_zqp2_fs_saved_sim;
                 if (hw_invariants_ok()) {
                     g_rt.in_hook = 1u;
-                    if (g_zqp2_custom_sim != ZQP2_SIM_NONE) {
-                        (void)hw_set212(ZQP2_PROP_FILMSIM, 0u, 0u, 7u);
-                    }
+                    (void)hw_set212(ZQP2_PROP_FILMSIM, (uint32_t)want_raw, 0u, 7u);
                     hw_push_filmsim_only();
                     (void)hw_rec_setparam();
                     g_rt.in_hook = 0u;
@@ -742,6 +748,7 @@ void zqp1_host_reset(const zqp1_host_ops *ops) {
     g_zqp2_custom_sim = ZQP2_SIM_NONE;
     g_zqp2_fs_iq_open = 0u;
     g_zqp2_fs_saved_sim = ZQP2_SIM_NONE;
+    g_zqp2_fs_saved_raw = 0u;
     g_zqp2_lib_saved_sim = ZQP2_SIM_NONE;
     g_host_ops = *ops;
 }

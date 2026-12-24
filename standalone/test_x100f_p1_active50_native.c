@@ -222,16 +222,21 @@ int main(void) {
     CHECK(g_zqp2_custom_sim == ZQP2_SIM_NONE);
     CHECK(g_cam.isp_refreshes == 3u && g_cam.rec_setparams == 3u);
 
-    /* I.Q. -> FILM SIMULATION: start on PROVIA, preview ETERNA (0x21), press BACK -> restores PROVIA + refreshes! */
+    /* I.Q. -> FILM SIMULATION: start on Classic Chrome (13), preview ETERNA (0x21 -> Bank0=0),
+     * press LEFT/cancel -> restores custom_sim=0 AND exact Classic Chrome (13) + refreshes! */
+    g_cam.bank0[7][0x1D6] = 13u;
     g_cam.active_desc = UINT32_C(0x00E69F1C);
     CHECK(zqp1_hook_notify(ZQR_LR_SUBMENU_NOTIFY, 22u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_IQ_MENU) == 0u);
     CHECK(zqp1_hook_filmsim_apply(ZQP2_FS_TOK_BASE + 1u) == 1u);
     CHECK(g_zqp2_custom_sim == ZQP2_SIM_ETERNA);
+    CHECK(g_cam.bank0[7][0x1D6] == 0u);
     CHECK(zqp1_hook_notify(ZQR_LR_SUBMENU_NOTIFY, 23u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_BACK_A, ZQR_PROP_FILM_SIM) == 0u);
     CHECK(g_zqp2_custom_sim == ZQP2_SIM_NONE);
+    CHECK(g_cam.bank0[7][0x1D6] == 13u);
     CHECK(g_cam.isp_refreshes == 5u && g_cam.rec_setparams == 5u);
 
-    /* Reset counters before Recipe Library section */
+    /* Restore baseline slot7 FilmSim (PROVIA=0) and reset counters before Recipe Library section */
+    g_cam.bank0[7][0x1D6] = 0u;
     g_cam.isp_refreshes = 0u;
     g_cam.rec_setparams = 0u;
 
