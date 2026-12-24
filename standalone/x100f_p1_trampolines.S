@@ -256,34 +256,34 @@ tramp_prop_apply:
     ldr     pc, .Lret_14be8f0
 
 /* --------------------------------------------------------------------------
- * Hook 9: 0x00B51098 (Stock NVRAM setter wrapper; displaced: push {fp, lr})
- * Whenever stock calls 0x00B51098(prop, val, bank=0), 0x00BE2490 calls
- * 0x00BB650C which reloads ALL of Bank0 from NVRAM, wiping RAM-only recipe
- * settings before JPEG capture. We let stock 0x00B51098 run cleanly to NVRAM
- * (0 recipe pollution in NVRAM), then re-stamp ONLY our active recipe's 13
- * color bytes back into Bank0 slot 7 + ISP shadow RAM!
+ * Hook 9: 0x013657EC (Menu close cursor-save; displaced: push {fp, lr})
+ * Called right after CLOSE_NOTIFY (0x0136656C) with r0=req_id (0x0D for Film
+ * Sim / Recipe Library). NEVER called during boot. Lets stock 0x013657EC
+ * finish cleanly (including any 0x00B51098 cursor save -> Bank0 reload),
+ * then immediately re-stamps our committed recipe's 13 color bytes into
+ * Bank0 slot 7 + 11 pure ISP pushers so JPEG capture matches Live View!
  * -------------------------------------------------------------------------- */
 tramp_nvram_set:
-    cmp     r2, #0
+    cmp     r0, #0x0D
     bne     .Lnvram_stock
     ldr     ip, .Lconst_overlay_active
     ldrb    ip, [ip]
     cmp     ip, #0
     beq     .Lnvram_stock
-    push    {r0-r3, r4, lr}         /* 6 words = 24 B (8-byte aligned); [sp,#0]=prop */
+    push    {r0-r3, r4, lr}         /* 6 words = 24 B (8-byte aligned) */
     adr     lr, .Lnvram_after
     push    {fp, lr}                /* displaced push {fp, lr}; sp still 8-byte aligned */
-    ldr     pc, .Lret_b5109c        /* run stock 0x00B5109C..0x00B510A4 -> .Lnvram_after */
+    ldr     pc, .Lret_13657f0       /* run stock 0x013657F0.. -> .Lnvram_after */
 .Lnvram_after:
-    mov     r4, r0                  /* preserve stock return value */
-    ldr     r0, [sp, #0]            /* r0 = original prop_id */
+    mov     r4, r0
+    ldr     r0, [sp, #0]
     bl      zqp1_hook_after_nvram_set
     mov     r0, r4
     add     sp, sp, #4
     pop     {r1-r3, r4, pc}
 .Lnvram_stock:
     push    {fp, lr}
-    ldr     pc, .Lret_b5109c
+    ldr     pc, .Lret_13657f0
 
 /* Literal pool (strictly read-only constants & verified stock return targets) */
     .align 2
@@ -306,7 +306,7 @@ tramp_nvram_set:
 .Lret_14c924c:          .word 0x014C924C
 .Lret_25d5f9c:          .word 0x025D5F9C
 .Lret_14be8f0:          .word 0x014BE8F0
-.Lret_b5109c:           .word 0x00B5109C
+.Lret_13657f0:          .word 0x013657F0
 
 /* Freestanding ARM EABI struct-copy / zero helpers (48 bytes total, zero libc) */
     .section .text.zqp1_aeabi, "ax", %progbits
