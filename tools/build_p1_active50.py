@@ -29,6 +29,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 import struct
 import subprocess
 import sys
@@ -686,6 +687,51 @@ def compile_and_link(work_dir: Path) -> dict[str, Any]:
     tramp_addrs = {name: syms[name] for name, _, _, _ in HOOK_SITES}
     if code_bytes[:8] != b"ZQP2FS5\x00":
         raise RuntimeError("Missing ZQP2FS5 header magic at Region B start")
+
+    # Fail-closed ARM/Thumb interworking & zero-VFP audit on linked ELF
+    dis_out = subprocess.run(
+        ["arm-none-eabi-objdump", "-d", str(elf_path)],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    if re.search(
+        r"\b(vldr|vstr|vmov|vadd|vsub|vmul|vmla|vdiv|vcvt|vpush|vpop|fld|fst|fadd|fmul)\b",
+        dis_out,
+    ):
+        raise RuntimeError("VFP/NEON instruction found in linked ELF (forbidden)")
+
+    sym_isa: dict[str, str] = {}
+    cur_sym: str | None = None
+    dis_lines = dis_out.splitlines()
+    for line in dis_lines:
+        m_sym = re.match(r"^([0-9a-f]{8}) <([^>]+)>:", line)
+        if m_sym:
+            cur_sym = m_sym.group(2)
+            continue
+        m_ins = re.match(r"^\s+([0-9a-f]+):\s+([0-9a-f]+(?:\s+[0-9a-f]+)?)\s+(\S+)", line)
+        if m_ins and cur_sym and cur_sym not in sym_isa:
+            enc = m_ins.group(2).strip()
+            sym_isa[cur_sym] = "ARM" if (len(enc) == 8 and " " not in enc) else "THUMB"
+
+    for line in dis_lines:
+        m_call = re.match(
+            r"^\s+([0-9a-f]+):\s+([0-9a-f]+(?:\s+[0-9a-f]+)?)\s+(blx|bl)\s+([0-9a-f]+)\s+<([^>+]+)>",
+            line,
+        )
+        if not m_call:
+            continue
+        addr_hex, enc, op, _tgt, callee = m_call.groups()
+        caller_isa = "ARM" if (len(enc.strip()) == 8 and " " not in enc.strip()) else "THUMB"
+        callee_isa = sym_isa.get(callee)
+        if callee_isa is None:
+            raise RuntimeError(f"Unknown callee ISA for {callee} at 0x{addr_hex}")
+        need_blx = caller_isa != callee_isa
+        if need_blx != (op == "blx"):
+            raise RuntimeError(
+                f"ARM/Thumb interworking bug at 0x{addr_hex}: "
+                f"{caller_isa} `{op}` -> {callee_isa} <{callee}>"
+            )
 
     return {
         "elf_path": elf_path,
