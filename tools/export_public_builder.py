@@ -90,7 +90,7 @@ X100F_212_BSS = [
 # Open-source GPL-2.0 X-Processor Pro SD-boot + early green LED edits (from openfugaku)
 SD_BOOT_EDITS = [
     # 5 preloaded startup edits (catalog/recovery/recipes.generated.json)
-    [0x000004B0, 0xEAFFFFC8, 0xE3A00000, "skip installed-flash signature probe"],
+    [0x000004B0, 0xEB002848, 0xE3A00000, "skip installed-flash signature probe"],
     [0x000005A8, 0xE3530001, 0xE3530000, "select preloaded data (cold reset 1)"],
     [0x000005F4, 0xE3530001, 0xE3530000, "select preloaded data (cold reset 2)"],
     [0x00000678, 0xE3530001, 0xE3530000, "select preloaded data (cold reset 3)"],
