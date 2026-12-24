@@ -56,6 +56,8 @@ typedef struct {
     uint32_t (*set212)(uint32_t prop, uint32_t val, uint32_t bank, uint32_t slot);
     void (*isp_refresh)(void);
     void (*isp_commit)(uint32_t mode);
+    void (*wb_shift_r)(int32_t sr);
+    void (*wb_shift_b)(int32_t sb);
     void (*osd_sync)(uint32_t cmd, uint32_t prop);
     void (*rec_setparam)(void);
     uint32_t (*read_focused_index)(void);

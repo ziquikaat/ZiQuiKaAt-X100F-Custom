@@ -23,8 +23,11 @@
 #define ZQP1_ADDR_ISP_REFRESH     UINT32_C(0x014B8AC0)
 #define ZQP1_ADDR_OSD_SYNC        UINT32_C(0x014B8B3C)
 #define ZQP1_ADDR_ISP_COMMIT      UINT32_C(0x00C161D8)
+#define ZQP1_ADDR_SET_WB_SHIFT_R  UINT32_C(0x00BF2E44)
+#define ZQP1_ADDR_SET_WB_SHIFT_B  UINT32_C(0x00BF2ED8)
 #define ZQP1_ADDR_REC_SETPARAM    UINT32_C(0x01462440)
 #define ZQP1_ADDR_GET_TASK_ID     UINT32_C(0x00CCA5A8)
+#define ZQP1_ADDR_GET_STRING_RAW  UINT32_C(0x025DAB10)
 #define ZQP1_ADDR_SD_RW_FILE      UINT32_C(0x014D5D18)
 #define ZQP1_ADDR_ISP_SHADOW      UINT32_C(0x0112F560)
 #define ZQP1_ADDR_OSD_FILMSIM     UINT32_C(0x019D268C)
@@ -38,7 +41,7 @@
 #define ZQP1_L2_CAP_SLOTS         UINT32_C(480)
 
 #define ZQP1_WRITABLE_WB_MODES    9u
-#define ZQP1_DBG_RING_CAP         22u
+#define ZQP1_DBG_RING_CAP         19u
 
 static const uint8_t zqp1_wb_source[ZQ_STOCK_WB_MODES] = {
     0u, 5u, 6u, 7u, 8u, 9u, 10u, 11u, 4u, 1u, 2u, 3u
@@ -79,7 +82,10 @@ typedef struct {
     uint32_t ring_total;
     uint32_t lv_before[4];
     uint32_t lv_after[4];
-    uint32_t reserved[5];
+    uint32_t bank0_snap[4];
+    uint32_t stock_str_ptr;
+    uint8_t stock_str[24];
+    uint8_t our_str[24];
     zqp1_dbg_entry ring[ZQP1_DBG_RING_CAP];
     uint8_t path[24];
     uint8_t end_magic[8];
@@ -127,6 +133,12 @@ static void hw_isp_refresh(void) {
 static void hw_isp_commit(uint32_t mode) {
     if (g_host_ops.isp_commit) g_host_ops.isp_commit(mode);
 }
+static void hw_wb_shift_r(int32_t sr) {
+    if (g_host_ops.wb_shift_r) g_host_ops.wb_shift_r(sr);
+}
+static void hw_wb_shift_b(int32_t sb) {
+    if (g_host_ops.wb_shift_b) g_host_ops.wb_shift_b(sb);
+}
 static void hw_osd_sync(uint32_t cmd, uint32_t prop) {
     if (g_host_ops.osd_sync) g_host_ops.osd_sync(cmd, prop);
 }
@@ -155,8 +167,10 @@ typedef uint32_t (*fn_set212)(uint32_t, uint32_t, uint32_t, uint32_t);
 typedef void (*fn_isp_refresh)(void);
 typedef void (*fn_osd_sync)(uint32_t, uint32_t);
 typedef void (*fn_isp_commit)(uint32_t);
+typedef void (*fn_wb_shift)(int32_t);
 typedef uint32_t (*fn_rec_setparam)(void);
 typedef uint32_t (*fn_get_task_id)(void);
+typedef const uint8_t *(*fn_get_string_raw)(uint32_t, uint32_t);
 typedef uint32_t (*fn_sd_rw_file)(const void *, uint32_t, void *, uint32_t);
 
 static uint32_t hw_get212(uint32_t prop, uint32_t bank, uint32_t src, uint32_t slot) {
@@ -170,6 +184,12 @@ static void hw_isp_refresh(void) {
 }
 static void hw_isp_commit(uint32_t mode) {
     ((fn_isp_commit)(uintptr_t)ZQP1_ADDR_ISP_COMMIT)(mode);
+}
+static void hw_wb_shift_r(int32_t sr) {
+    ((fn_wb_shift)(uintptr_t)ZQP1_ADDR_SET_WB_SHIFT_R)(sr);
+}
+static void hw_wb_shift_b(int32_t sb) {
+    ((fn_wb_shift)(uintptr_t)ZQP1_ADDR_SET_WB_SHIFT_B)(sb);
 }
 static void hw_osd_sync(uint32_t cmd, uint32_t prop) {
     ((fn_osd_sync)(uintptr_t)ZQP1_ADDR_OSD_SYNC)(cmd, prop);
@@ -193,11 +213,13 @@ static void hw_snap_lv(uint32_t out[4]) {
     out[3] = *(const volatile uint32_t *)(uintptr_t)ZQP1_ADDR_FOCUSED_INDEX;
 }
 static void hw_dump_dbg(void) {
-    static const uint8_t k_magic[8] = {'Z','Q','P','1','D','4',0,0};
-    static const uint8_t k_end[8]   = {'E','N','D','_','D','4',0,0};
+    static const uint8_t k_magic[8] = {'Z','Q','P','1','D','5',0,0};
+    static const uint8_t k_end[8]   = {'E','N','D','_','D','5',0,0};
     static const uint8_t k_path[15] = {
         'A',':','\\','Z','Q','P','1','D','B','G','.','B','I','N',0
     };
+    const uint8_t *sp;
+    const uint8_t *op = (const uint8_t *)g_zqp1_utf16_ptrs[0];
     uint32_t i;
     for (i = 0u; i < 8u; i++) {
         g_rt.dbg.magic[i] = k_magic[i];
@@ -210,6 +232,16 @@ static void hw_dump_dbg(void) {
     g_rt.dbg.ok_cnt = g_rt.ok_count;
     g_rt.dbg.back_cnt = g_rt.back_count;
     g_rt.dbg.err_cnt = g_rt.err_count;
+    g_rt.dbg.bank0_snap[0] = hw_get212(0x1D6u, 0u, 0u, 7u);
+    g_rt.dbg.bank0_snap[1] = hw_get212(0x1AEu, 0u, 0u, 7u);
+    g_rt.dbg.bank0_snap[2] = hw_get212(0x1F8u, 0u, 0u, 7u);
+    g_rt.dbg.bank0_snap[3] = hw_get212(0x205u, 0u, 0u, 7u);
+    sp = ((fn_get_string_raw)(uintptr_t)ZQP1_ADDR_GET_STRING_RAW)(0x0475u, 0u);
+    g_rt.dbg.stock_str_ptr = (uint32_t)(uintptr_t)sp;
+    for (i = 0u; i < 24u; i++) {
+        g_rt.dbg.stock_str[i] = sp ? sp[i] : 0u;
+        g_rt.dbg.our_str[i] = op ? op[i] : 0u;
+    }
     (void)((fn_sd_rw_file)(uintptr_t)ZQP1_ADDR_SD_RW_FILE)(
         g_rt.dbg.path, 1u, &g_rt.dbg, (uint32_t)sizeof(g_rt.dbg)
     );
@@ -430,11 +462,24 @@ static int zqp1_color_write(void *ctx, const zq_color_state *goal) {
 
 static int zqp1_refresh_live_view(void *ctx, const zqx100f_intent *intent) {
     uint32_t rec_ret;
+    uint32_t i;
+    int32_t sr = 0;
+    int32_t sb = 0;
+    uint16_t prop_r;
+    uint16_t prop_b;
     (void)ctx;
     if (!intent || intent->count == 0u || !hw_invariants_ok()) return -1;
+    prop_r = (uint16_t)(0x1F3u + (uint32_t)intent->wb_source);
+    prop_b = (uint16_t)(0x200u + (uint32_t)intent->wb_source);
+    for (i = 0u; i < intent->count; i++) {
+        if (intent->value[i].property == prop_r) sr = intent->value[i].internal;
+        else if (intent->value[i].property == prop_b) sb = intent->value[i].internal;
+    }
     hw_snap_lv(g_rt.dbg.lv_before);
     hw_isp_refresh();
     hw_isp_commit(UINT32_C(0x42));
+    hw_wb_shift_r(sr);
+    hw_wb_shift_b(sb);
     hw_osd_sync(1u, 0u);
     rec_ret = hw_rec_setparam();
     g_rt.dbg.refresh_cnt++;
