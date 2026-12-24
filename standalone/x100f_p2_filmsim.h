@@ -20,8 +20,8 @@ extern "C" {
 
 #define ZQP2_CUSTOM_SIM_COUNT    5u
 #define ZQP2_FS_TOK_BASE         UINT32_C(0x00000020)
-#define ZQP2_FS_STR_NAME_BASE    UINT32_C(0x00000504) /* 0x0504..0x0508 (unused <= 0xAF3) */
-#define ZQP2_FS_STR_DESC_BASE    UINT32_C(0x00000509) /* 0x0509..0x050D (unused <= 0xAF3) */
+#define ZQP2_FS_STR_NAME_BASE    UINT32_C(0x00000A47) /* 0x0A47..0x0A4B (empty/unused <= 0xAF3) */
+#define ZQP2_FS_STR_DESC_BASE    UINT32_C(0x00000A4C) /* 0x0A4C..0x0A50 (empty/unused <= 0xAF3) */
 
 enum {
     ZQP2_SIM_NONE          = 0u,

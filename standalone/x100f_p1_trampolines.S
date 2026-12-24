@@ -182,10 +182,10 @@ tramp_notify:
 /* --------------------------------------------------------------------------
  * Hook 4: 0x025D5F94 (GetString wrapper; displaced 2 words: push {fp,lr}; add fp,sp,#4)
  * - ALWAYS maps 0x04F9 -> UTF-16LE "RECIPE LIBRARY" (I.Q. row [17]; 0 stock refs).
- * - Maps 0x0504..0x050D -> 5 P2-B FilmSim names + 5 descriptions ONLY while
- *   active menu descriptor [0x01114EC0] is Fn3 FilmSim (0x00E85E94),
- *   I.Q. FilmSim (0x00E69F1C), or I.Q. Root (0x00E70C20) -> 0 collision risk
- *   on Setup/Playback/Movie/Error screens.
+ * - ALWAYS maps 0x0A47..0x0A50 -> 5 P2-B FilmSim names + 5 descriptions
+ *   (all 10 verified empty (0,0,30,36,48) in 0x001E0000 with 0 menu/GUI refs).
+ *   Unconditional mapping prevents NULL fallthrough at 0x025D4458 when MENU/OK
+ *   opens Main Menu Root (0x00E9FFAC) or other tabs while a custom FilmSim is active.
  * - ONLY while g_zqp1_ui_open != 0, maps 0x0475..0x04D8 -> 50 recipe names/descs.
  * -------------------------------------------------------------------------- */
 tramp_get_string:
@@ -193,29 +193,12 @@ tramp_get_string:
     cmp     r0, ip
     ldreq   r0, .Lconst_iq_label
     bxeq    lr
-    movw    ip, #0x0504
+    movw    ip, #0x0A47
     sub     ip, r0, ip
     cmp     ip, #10
-    bhs     .Lget_str_chk_lib
-    push    {r1, r2}
-    ldr     r1, .Lconst_active_desc
-    ldr     r1, [r1]
-    ldr     r2, .Lconst_desc_fn3_fs
-    cmp     r1, r2
-    beq     .Lget_str_fs_ok
-    ldr     r2, .Lconst_desc_iq_fs
-    cmp     r1, r2
-    beq     .Lget_str_fs_ok
-    ldr     r2, .Lconst_desc_iq_root
-    cmp     r1, r2
-    popne   {r1, r2}
-    bne     .Lget_string_stock
-.Lget_str_fs_ok:
-    pop     {r1, r2}
-    ldr     r0, .Lconst_fs_utf16_ptrs
-    ldr     r0, [r0, ip, lsl #2]
-    bx      lr
-.Lget_str_chk_lib:
+    ldrlo   r0, .Lconst_fs_utf16_ptrs
+    ldrlo   r0, [r0, ip, lsl #2]
+    bxlo    lr
     ldr     ip, .Lconst_ui_open
     ldrb    ip, [ip]
     cmp     ip, #0
@@ -356,10 +339,9 @@ tramp_isp_post:
 
 /* --------------------------------------------------------------------------
  * Hook 10: 0x014C448C (Property preview/commit validator; displaced: push {r4,r5,fp,lr})
- * Stock table 0x00F4C0C8[0x1D6] returns 1 for valid stock FilmSim tokens under
- * mode r0 in {1,2,3}, and 0 for unknown tokens (0x20..0x24), which skipped
- * 0x013A12BC's 0x01462440 IPC call and caused 0x013A4FA8 (commit) to return -1.
- * Fast-path: return 1 when r1==0x01D6 && 0x20<=r2<0x25 && 1<=r0<=3.
+ * Remaps custom FilmSim tokens (r1==0x01D6 && 0x20<=r2<0x25) to r2=0 (stock
+ * PROVIA) and falls straight through to stock 0x014C448C, guaranteeing 100%
+ * stock-identical validation across all modes (1/2/3) and all 30 callers.
  * -------------------------------------------------------------------------- */
 tramp_prop_check:
     movw    ip, #0x01D6
@@ -367,12 +349,7 @@ tramp_prop_check:
     bne     .Lprop_chk_stock
     sub     ip, r2, #0x20
     cmp     ip, #5
-    bhs     .Lprop_chk_stock
-    sub     ip, r0, #1
-    cmp     ip, #3
-    bhs     .Lprop_chk_stock
-    mov     r0, #1
-    bx      lr
+    movlo   r2, #0
 .Lprop_chk_stock:
     push    {r4, r5, fp, lr}
     ldr     pc, .Lret_14c4490
@@ -437,10 +414,6 @@ tramp_lv_upload:
 .Lconst_utf16_ptrs:     .word g_zqp1_utf16_ptrs
 .Lconst_fs_utf16_ptrs:  .word g_zqp2_fs_utf16_ptrs
 .Lconst_iq_label:       .word g_zqp1_iq_label_utf16
-.Lconst_active_desc:    .word 0x01114EC0
-.Lconst_desc_fn3_fs:    .word 0x00E85E94
-.Lconst_desc_iq_fs:     .word 0x00E69F1C
-.Lconst_desc_iq_root:   .word 0x00E70C20
 
 .Lret_14ca160:          .word 0x014CA160
 .Lret_14c834c:          .word 0x014C834C

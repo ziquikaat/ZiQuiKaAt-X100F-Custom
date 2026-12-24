@@ -137,8 +137,8 @@ STOCK_FS_DISP_5W: list[tuple[int, int, int, int, int]] = [
 ]
 
 P2B_FS_TOK_BASE = 0x00000020
-P2B_FS_STR_NAME_BASE = 0x00000504  # 0x0504..0x0508 (unused <= 0xAF3)
-P2B_FS_STR_DESC_BASE = 0x00000509  # 0x0509..0x050D (unused <= 0xAF3)
+P2B_FS_STR_NAME_BASE = 0x00000A47  # 0x0A47..0x0A4B (empty/unused <= 0xAF3)
+P2B_FS_STR_DESC_BASE = 0x00000A4C  # 0x0A4C..0x0A50 (empty/unused <= 0xAF3)
 P2B_CUSTOM_FILMSIMS: list[tuple[int, str, str, int, int]] = [
     (0x20, "CLASSIC Neg.",   "Hard contrast, cyan shadow", 0xFF00058D, 0xFF000478),
     (0x21, "ETERNA/CINEMA",  "Soft cinema tone, subdued",  0xFF00058F, 0xFF00047A),
@@ -408,7 +408,7 @@ def generate_ui_data_c(pack: bytes, names: list[str], descs: list[str]) -> str:
     lines.append("")
 
     # P2-B: 5 custom hardware Film Simulation UTF-16LE names & descriptions
-    # (str_id 0x0504..0x0508 names, 0x0509..0x050D descriptions; unused <= 0xAF3)
+    # (str_id 0x0A47..0x0A4B names, 0x0A4C..0x0A50 descriptions; empty/unused <= 0xAF3)
     for idx, (_tok, name, desc, _thumb, _bar) in enumerate(P2B_CUSTOM_FILMSIMS):
         u_name = [ord(ch) for ch in name] + [0]
         u_desc = [ord(ch) for ch in desc] + [0]

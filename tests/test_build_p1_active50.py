@@ -135,7 +135,7 @@ class TestBuildP1Active50(unittest.TestCase):
                 t_tok, t_sub = struct.unpack_from("<2I", r1["code_bytes"], r_off + 14 * 8)
                 self.assertEqual((t_tok, t_sub), (0x7FFFFFFE, 0))
 
-            # Verify all 10 P2-B FilmSim UTF-16LE strings (0x0504..0x050D) in Region B
+            # Verify all 10 P2-B FilmSim UTF-16LE strings (0x0A47..0x0A50) in Region B
             fs_ptrs_off = syms["g_zqp2_fs_utf16_ptrs"] - p1.REGION_B_BASE
             exp_fs_strs = [x[1] for x in p1.P2B_CUSTOM_FILMSIMS] + [x[2] for x in p1.P2B_CUSTOM_FILMSIMS]
             for i, exp_s in enumerate(exp_fs_strs):
