@@ -137,9 +137,12 @@ Instead of mutating `ZQP2IQ.BIN` in RAM (which cannot split R/G/B gamma curves o
 3. **Zero NOR Flash writes, zero NVRAM writes, zero `ZQP2IQ.BIN` mutation**, automatic 100% parity across Live View (`0x016585E0`) and Still JPEG / RAW Conversion (`0x015CCF98 / 0x015CD0E0 / 0x015CD140`).
 4. **Native Integration in Stock Film Simulation Menus (`Fn3` & `I.Q. -> [3] FILM SIMULATION`) + Coexistence with `I.Q. -> [17] RECIPE LIBRARY`**:
    - Both stock Film Simulation descriptors (**Fn3 `0x00E85E94`** and **I.Q. `0x00E69F1C`**) are extended with the 5 hardware ISP profiles (tokens `0x20..0x24`, UTF-16LE names/descriptions at `0x0504..0x050D` gated strictly on active descriptor `[0x01114EC0] ∈ {0x00E85E94, 0x00E69F1C, 0x00E70C20}`).
-   - Selecting `0x20..0x24` writes valid stock `PROVIA (0x00)` to Bank0 working slot 7 (`0x01D6`), sets `g_zqp2_custom_sim = 1..5`, pushes ISP shadow FilmSim (`0x00C15458`), and refreshes Live View (`0x01462440`).
-   - Selecting any stock FilmSim (`< 0x20`, ACROS `0x01D7`, Monochrome `0x01D8`) or any `RECIPE LIBRARY` entry immediately clears `g_zqp2_custom_sim = 0`; cancel/LEFT restores both `g_zqp2_custom_sim` and pre-open raw `Bank0[0x1D6]` bit-exactly.
-   - Private test artifact: `ffboot_p2b_native_filmsims_v1.bin` (`44,969,984 B`, SHA-256 `7616c438853c37599d47cf4e526d378adc9bf1b253a1abaf82b9fd6136c7ee7b`, `29,272 / 32,256 B` used, `2,984 B` free; `0` VFP/NEON, exact 17 stock words patched outside `[0x100000, 0x108000)`).
+   - Selecting `0x20..0x24` writes valid stock `PROVIA (0x00)` to Bank0 working slot 7 (`0x01D6`), sets `g_zqp2_custom_sim = 1..5`, latches `g_zqp2_lv_dirty = 1`, and pushes ISP shadow FilmSim (`0x00C15458`) in pure RAM (zero unsolicited `0x01462440` IPC).
+   - **Hook 10 (`tramp_prop_check` at `0x014C448C`)** returns `1` for `r1 == 0x01D6 && 0x20 <= r2 < 0x25 && 1 <= r0 <= 3` so stock `0x013A12BC` (preview) and `0x013A4FA8` (commit) drive the IPC `0x020D` handshake cleanly without state-machine desync.
+   - **Hook 11 (`tramp_t3_fs_diff` at `0x0165F5C0`)** consumes `g_zqp2_lv_dirty` on Task 3's thread when `r1 != 0` and jumps to `0x0165F5C8` (bypassing `beq 0x165f624`) so `[0x01B81C12] |= 0x10` forces an immediate `0x014D7860` Live View recompile even when `Bank0[0x1D6]` stays `0 -> 0`.
+   - `zqp2_apply_isp_profile` patches **BOTH** the Still JPEG block (`r5 + 0x008A..0x032C`) **and** the Live View / Video block (`r6 = r5 + 0x1338`: Tone22 `+0x1366`, CCM `+0x133C/+0x1392`, Gamma R/G/B `+0x13A4/+0x13E0/+0x141C`, CbCr `+0x1345/+0x145C..+0x1462`, CL `+0x1342/+0x1492..+0x14A8`, guarded by `in_params[0x6C]` compiled bits `0x0004/0x0008/0x0010/0x0040/0x0400`).
+   - Selecting any stock FilmSim (`< 0x20`, ACROS `0x01D7`, Monochrome `0x01D8`) or any `RECIPE LIBRARY` entry clears `g_zqp2_custom_sim = 0` and latches `g_zqp2_lv_dirty = 1`; cancel/LEFT restores both `g_zqp2_custom_sim` and pre-open raw `Bank0[0x1D6]` bit-exactly.
+   - Private test artifact (v2): `ffboot_p2b_native_filmsims_v2.bin` (`44,969,984 B`, SHA-256 `9a185a0e6fc4d0595ba22b2a624ea57dbc0c628dfeb2ba034c4a27c50e6ff82a`, `29,728 / 32,256 B` used, `2,528 B` free; `0` VFP/NEON, exact 19 stock words patched outside `[0x100000, 0x108000)`).
 
 ---
 
@@ -147,6 +150,7 @@ Instead of mutating `ZQP2IQ.BIN` in RAM (which cannot split R/G/B gamma curves o
 
 - Static X100F 2.12 color pipeline & DRAM IQ DB trace: **PASS (host disassembly)**.
 - **P2-A read-only `0x02C68000` 2 MiB RAM dump probe (`ffboot_p2a_iq_probe.bin`)**: **HARDWARE PASS (real X100F fw 2.12, 2026-12-24)** — `ZQP2HDR.BIN` + `ZQP2IQ.BIN` verified cleanly; MMU `0x02C00000..0x02EFFFFF` confirmed writable RAM (`0x02{C,D,E}14C16`).
-- **Complete 6-stage X100F ISP FilmSim pipeline decoding (`0x014D7860`)**: **PASS (verified against real `ZQP2IQ.BIN` + `ffboot.bin`)**.
-- **P2-B single-hook hardware ISP custom FilmSim engine in native Fn3 & I.Q. Film Simulation menus (`CLASSIC Neg.`, `ETERNA/CINEMA`, `ETERNA BLEACH`, `NOSTALGIC Neg.`, `REALA ACE`)**: **HOST & ELF AUDIT PASS — HARDWARE NOT RUN (uploaded to private Drive `FUJIOS` for owner real-hardware test)**.
+- **Complete 6-stage X100F ISP FilmSim pipeline decoding (`0x014D7860`, Still JPEG + Live View blocks)**: **PASS (verified against real `ZQP2IQ.BIN` + `ffboot.bin`)**.
+- **P2-B v1 (`ffboot_p2b_native_filmsims_v1.bin`, SHA-256 `7616c438...ee7b`)**: **HARDWARE FAIL (2026-12-24)** — 5 new items appeared with names + descriptions below SEPIA, but Live View + JPEG did not reflect selected custom color and further interaction froze UI + power switch (battery/SD pull restored clean stock boot). Root-caused to missing LV ISP block (`0x1338..0x14A8`), unsolicited `0x01462440` inside `0x014BE8EC` + missing `0x014C448C` hook, and Task 3 `0x0165F5C0` `0 -> 0` diff skip.
+- **P2-B v2 (`ffboot_p2b_native_filmsims_v2.bin`, SHA-256 `9a185a0e...82a`)**: **HOST & ELF AUDIT PASS — HARDWARE NOT RUN (uploaded to private Drive `FUJIOS` for owner real-hardware test)**.
 

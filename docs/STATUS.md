@@ -1164,15 +1164,22 @@ FJ-024: compact open no longer retains a second 1300 B catalog on stack (slot-1 
   - **Hardening fixes applied during takeover audit**:
     1. `tramp_get_string` (`0x025D5F94`) strictly gates custom FilmSim string IDs `0x0504..0x050D` on active menu descriptor `[0x01114EC0] ∈ {0x00E85E94, 0x00E69F1C, 0x00E70C20}` (zero string collision risk on Setup/Playback/Movie/Error screens).
     2. `x100f_p1_active50_native.c` saves pre-open raw `Bank0[0x1D6]` alongside `g_zqp2_fs_saved_sim` so cancel/LEFT restores non-PROVIA stock FilmSims even when `g_zqp1_overlay_active == 1` blocks EEPROM reload.
-  - **Private test build artifact**: `ffboot_p2b_native_filmsims_v1.bin` (`44,969,984 B`, input Owner Full SHA-256 `bfbdda4c...4358`, output SHA-256 `7616c438853c37599d47cf4e526d378adc9bf1b253a1abaf82b9fd6136c7ee7b`), `29,272 / 32,256 B` (`2,984 B` free: Region A `92 B`, Region B `2,892 B`).
-  - **Host & ELF Verification PASS**:
-    - `standalone/test_x100f_p2_filmsim.c` (GCC C99 `-Werror` ASan/UBSan): **PASS**
-    - `standalone/test_x100f_active50_resident_core.c` (GCC C99 `-Werror` ASan/UBSan): **PASS**
-    - `standalone/test_x100f_p1_active50_native.c` (GCC C99 `-Werror` ASan/UBSan, incl. non-PROVIA cancel rollback): **PASS**
-    - `tests/test_build_p1_active50.py` (3/3): **PASS**
-    - ARM32 ELF & patched binary audit: **PASS** (`0` VFP/NEON instructions, `0` forbidden literals, preload gap `0x103000..0x103200` & Fn3 dispatch `0x00BEDC2C`/`0x014AD610`/`0x00BEC034` bit-identical, exact 17 stock words patched outside `[0x100000, 0x108000)`, `0` NVRAM / C1–C7 / NOR Flash / IQ-DB writes).
-  - **Hardware status**: **NOT RUN** (`hardware_tested: false`). Uploaded to private Google Drive `FUJIOS` folder for owner real-hardware verification on X100F fw 2.12.
-
-
-
-
+  - **v1 Real-Hardware Test (`ffboot_p2b_native_filmsims_v1.bin`, SHA-256 `7616c438853c37599d47cf4e526d378adc9bf1b253a1abaf82b9fd6136c7ee7b`) — HARDWARE FAIL**:
+    - Menu rendered all 5 new FilmSims below SEPIA with names + descriptions, **but Live View and JPEG did not reflect the selected custom color, and further interaction froze the UI and power switch** (battery + SD removal restored clean stock boot).
+    - **3 Silicon-Verified Root Causes** (disassembled in `ffboot_stock.bin`):
+      1. `zqp2_apply_isp_profile` only patched the Still JPEG block (`r5 + 0x008A..0x032C`), omitting the Live View / Video block (`r6 = r5 + 0x1338`, `r5 + 0x133C..0x14A8`, compiled under `in_params[0x6C]` bits `0x0004/0x0008/0x0010/0x0040/0x0400` and uploaded via `0x014D859C -> 0x0152FBA8`).
+      2. `zqp1_hook_filmsim_apply` called `0x01462440` (`rec_setparam`) directly inside `0x014BE8EC` (desyncing `0x013A12BC`'s `[0x01B56060 + 0x38] = 4` IPC state machine), while stock `0x014C448C(2/3, 0x01D6, 0x20..0x24)` returned `0` (breaking `0x013A12BC` and making `0x013A4FA8` commit return `-1`).
+      3. Task 3's Live View FilmSim diff check (`0x0165F5C0`: `cmp r3, r2; beq 0x165f624`) skipped `[0x01B81C12] |= 0x10` whenever `Bank0[0x1D6]` stayed `0 -> 0` across custom FilmSims / PROVIA.
+  - **v2 Fix (`ffboot_p2b_native_filmsims_v2.bin`, SHA-256 `9a185a0e6fc4d0595ba22b2a624ea57dbc0c628dfeb2ba034c4a27c50e6ff82a`)**:
+    - `zqp2_apply_isp_profile` now patches **BOTH** Still JPEG (`0x008A..0x032C`) and Live View (`0x133C..0x14A8`, guarded by `in_params[0x6C]` compiled bits) with identical color science.
+    - Removed all unsolicited `0x01462440` (`rec_setparam`) calls from native FilmSim apply/cancel (pure RAM only, latching `g_zqp2_lv_dirty = 1` on every `g_zqp2_custom_sim` transition).
+    - **Hook 10 (`tramp_prop_check` at `0x014C448C`)**: returns `1` for `r1 == 0x01D6 && 0x20 <= r2 < 0x25 && 1 <= r0 <= 3` so stock `0x013A12BC` and `0x013A4FA8` drive IPC `0x020D` and commit cleanly.
+    - **Hook 11 (`tramp_t3_fs_diff` at `0x0165F5C0`)**: when `g_zqp2_lv_dirty != 0 && r1 != 0`, clears `g_zqp2_lv_dirty` on Task 3's own thread and resumes at `0x0165F5C8` (bypassing `beq 0x165f624`) to force immediate `0x014D7860` Live View recompile.
+    - Layout: `29,728 / 32,256 B` (`2,528 B` free: Region A `92 B`, Region B `2,436 B`).
+    - **Host & ELF Verification PASS**:
+      - `standalone/test_x100f_p2_filmsim.c` (GCC C99 `-Werror` ASan/UBSan, Still JPEG + Live View bit-exact parity & `lv_mask` guard): **PASS**
+      - `standalone/test_x100f_active50_resident_core.c` (GCC C99 `-Werror` ASan/UBSan): **PASS**
+      - `standalone/test_x100f_p1_active50_native.c` (GCC C99 `-Werror` ASan/UBSan, zero `rec_setparam` in native FilmSim + `g_zqp2_lv_dirty` transitions): **PASS**
+      - `tests/test_build_p1_active50.py` (3/3, 11 hooks): **PASS**
+      - ARM32 ELF & patched binary audit: **PASS** (`0` VFP/NEON, `0` forbidden literals, preload gap `0x103000..0x103200` & Fn3 dispatch bit-identical, exact 19 stock words patched outside `[0x100000, 0x108000)`, `0` NVRAM / C1–C7 / NOR Flash / IQ-DB writes).
+    - **Hardware status (v2)**: **NOT RUN** (`hardware_tested: false`). Uploaded to private Google Drive `FUJIOS` folder for owner real-hardware test on X100F fw 2.12.

@@ -102,7 +102,7 @@ static uint32_t sim_set212(uint32_t prop, uint32_t val, uint32_t bank, uint32_t 
 }
 
 static void sim_isp_refresh(void) {
-    if (g_cam.lv_stage != 0u && g_cam.lv_stage != 3u) abort();
+    if (g_cam.lv_stage != 0u && g_cam.lv_stage != 1u && g_cam.lv_stage != 3u) abort();
     g_cam.lv_stage = 1u;
     g_cam.isp_refreshes++;
 }
@@ -123,8 +123,8 @@ static void sim_osd_sync(uint32_t cmd, uint32_t prop) {
     abort(); /* Forbidden: 0x014B8B3C has hidden 0x00B51098 NVRAM paths */
 }
 static void sim_rec_setparam(void) {
-    /* Valid sequences: full recipe refresh (stage 3) or filmsim-only push (stage 1) */
-    if (g_cam.lv_stage != 3u && g_cam.lv_stage != 1u) abort();
+    /* Only full Recipe Library refresh (stage 3) calls rec_setparam directly. */
+    if (g_cam.lv_stage != 3u) abort();
     g_cam.lv_stage = 0u;
     g_cam.rec_setparams++;
 }
@@ -197,12 +197,26 @@ int main(void) {
     for (i = 0; i < ZQP2_CUSTOM_SIM_COUNT; i++) {
         CHECK(zqp1_hook_availability(ZQR_LR_AVAILABILITY, ZQR_PROP_FILM_SIM, ZQP2_FS_TOK_BASE + i) == 0u);
     }
-    /* Select CLASSIC Neg. (0x20) via Hook 5b: sets custom_sim=1, Bank0[0x1D6]=0, refreshes ISP */
+    /* Select CLASSIC Neg. (0x20) via Hook 5b: pure RAM only (ZERO rec_setparam!), latches lv_dirty */
     g_cam.bank0[7][0x1D6] = 3u; /* Start on Velvia */
+    g_zqp2_lv_dirty = 0u;
     CHECK(zqp1_hook_filmsim_apply(ZQP2_FS_TOK_BASE + 0u) == 1u);
     CHECK(g_zqp2_custom_sim == ZQP2_SIM_CLASSIC_NEG);
+    CHECK(g_zqp2_lv_dirty == 1u);
     CHECK(g_cam.bank0[7][0x1D6] == 0u); /* Valid stock PROVIA base */
-    CHECK(g_cam.isp_refreshes == 1u && g_cam.rec_setparams == 1u);
+    CHECK(g_cam.isp_refreshes == 1u && g_cam.rec_setparams == 0u);
+
+    /* Switching between two custom FilmSims (0x20 -> 0x21) latches lv_dirty without rec_setparam */
+    g_zqp2_lv_dirty = 0u;
+    CHECK(zqp1_hook_filmsim_apply(ZQP2_FS_TOK_BASE + 1u) == 1u);
+    CHECK(g_zqp2_custom_sim == ZQP2_SIM_ETERNA);
+    CHECK(g_zqp2_lv_dirty == 1u);
+    CHECK(g_cam.rec_setparams == 0u);
+    /* Switch back to CLASSIC Neg. (0x20) */
+    g_zqp2_lv_dirty = 0u;
+    CHECK(zqp1_hook_filmsim_apply(ZQP2_FS_TOK_BASE + 0u) == 1u);
+    CHECK(g_zqp2_custom_sim == ZQP2_SIM_CLASSIC_NEG);
+    CHECK(g_zqp2_lv_dirty == 1u);
 
     /* Fn3 (req=0x0D) and I.Q. (req=0x32) report 0x20; EDIT/SAVE CUSTOM (req=0x52) stays stock! */
     CHECK(zqp1_hook_current_token(ZQR_LR_BADGE_TOKEN, 1u, 1u, ZQR_REQ_IQ_MENU, ZQR_PROP_FILM_SIM) == ZQP2_FS_TOK_BASE);
@@ -210,33 +224,44 @@ int main(void) {
     CHECK(zqp1_hook_current_token(ZQR_LR_CURRENT_TOKEN, 1u, 1u, 0x52u, ZQR_PROP_FILM_SIM) == ZQP1_PASSTHROUGH_U32);
 
     /* Fn3 BACK rollback: started on CLASSIC Neg., previewed Velvia (0x03), pressed BACK -> restores CLASSIC Neg.! */
+    g_zqp2_lv_dirty = 0u;
     CHECK(zqp1_hook_filmsim_apply(3u) == 0u);
     CHECK(g_zqp2_custom_sim == ZQP2_SIM_NONE);
+    CHECK(g_zqp2_lv_dirty == 1u);
+    g_zqp2_lv_dirty = 0u;
     CHECK(zqp1_hook_notify(ZQR_LR_CLOSE_NOTIFY, 2u, ZQR_REQ_FILM_MENU, ZQR_CLOSE_BACK_A, ZQR_PROP_FILM_SIM) == 0u);
     CHECK(g_zqp2_custom_sim == ZQP2_SIM_CLASSIC_NEG);
+    CHECK(g_zqp2_lv_dirty == 1u);
     CHECK(g_cam.bank0[7][0x1D6] == 0u);
-    CHECK(g_cam.isp_refreshes == 2u && g_cam.rec_setparams == 2u);
+    CHECK(g_cam.rec_setparams == 0u);
 
-    /* Switch from CLASSIC Neg. to stock PROVIA (0x00) -> clears custom_sim and forces Live View refresh! */
+    /* Switch from CLASSIC Neg. to stock PROVIA (0x00) -> clears custom_sim & latches lv_dirty (no rec_setparam)! */
+    g_zqp2_lv_dirty = 0u;
     CHECK(zqp1_hook_filmsim_apply(0u) == 0u);
     CHECK(g_zqp2_custom_sim == ZQP2_SIM_NONE);
-    CHECK(g_cam.isp_refreshes == 3u && g_cam.rec_setparams == 3u);
+    CHECK(g_zqp2_lv_dirty == 1u);
+    CHECK(g_cam.rec_setparams == 0u);
 
     /* I.Q. -> FILM SIMULATION: start on Classic Chrome (13), preview ETERNA (0x21 -> Bank0=0),
-     * press LEFT/cancel -> restores custom_sim=0 AND exact Classic Chrome (13) + refreshes! */
+     * press LEFT/cancel -> restores custom_sim=0 AND exact Classic Chrome (13) in pure RAM! */
     g_cam.bank0[7][0x1D6] = 13u;
     g_cam.active_desc = UINT32_C(0x00E69F1C);
     CHECK(zqp1_hook_notify(ZQR_LR_SUBMENU_NOTIFY, 22u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_OK_B, ZQR_PROP_IQ_MENU) == 0u);
+    g_zqp2_lv_dirty = 0u;
     CHECK(zqp1_hook_filmsim_apply(ZQP2_FS_TOK_BASE + 1u) == 1u);
     CHECK(g_zqp2_custom_sim == ZQP2_SIM_ETERNA);
+    CHECK(g_zqp2_lv_dirty == 1u);
     CHECK(g_cam.bank0[7][0x1D6] == 0u);
+    g_zqp2_lv_dirty = 0u;
     CHECK(zqp1_hook_notify(ZQR_LR_SUBMENU_NOTIFY, 23u, ZQR_REQ_IQ_MENU, ZQR_CLOSE_BACK_A, ZQR_PROP_FILM_SIM) == 0u);
     CHECK(g_zqp2_custom_sim == ZQP2_SIM_NONE);
+    CHECK(g_zqp2_lv_dirty == 1u);
     CHECK(g_cam.bank0[7][0x1D6] == 13u);
-    CHECK(g_cam.isp_refreshes == 5u && g_cam.rec_setparams == 5u);
+    CHECK(g_cam.rec_setparams == 0u);
 
     /* Restore baseline slot7 FilmSim (PROVIA=0) and reset counters before Recipe Library section */
     g_cam.bank0[7][0x1D6] = 0u;
+    g_cam.lv_stage = 0u;
     g_cam.isp_refreshes = 0u;
     g_cam.rec_setparams = 0u;
 
@@ -249,6 +274,7 @@ int main(void) {
      *    previewing 50/50 recipes clears custom_sim, then BACK restores REALA ACE & exact baseline! */
     CHECK(zqp1_hook_filmsim_apply(ZQP2_FS_TOK_BASE + 4u) == 1u);
     CHECK(g_zqp2_custom_sim == ZQP2_SIM_REALA_ACE);
+    g_cam.lv_stage = 0u;
     g_cam.isp_refreshes = 0u;
     g_cam.rec_setparams = 0u;
     g_cam.active_desc = ops.desc_handle;

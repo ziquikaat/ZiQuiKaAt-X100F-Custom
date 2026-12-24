@@ -32,7 +32,7 @@ enum {
     ZQP2_SIM_REALA_ACE     = 5u  /* tok 0x24: REALA ACE */
 };
 
-/* Verified out_isp_regs (r5, 5,748 B) byte offsets in X100F fw 2.12 0x014D7860 */
+/* Verified out_isp_regs (r5, 5,748 B) Still JPEG / RAW Convert byte offsets in 0x014D7860 */
 #define ZQP2_ISP_OFF_TONE22_EN   0x008Au
 #define ZQP2_ISP_OFF_TONE22      0x008Eu /* 22 x uint16_t (Q9: 512 = 1.0x) */
 #define ZQP2_ISP_OFF_CCM_EN      0x0128u
@@ -49,9 +49,27 @@ enum {
 #define ZQP2_ISP_OFF_CL_KNEES    0x0316u /* 4 x uint8_t Y thresholds */
 #define ZQP2_ISP_OFF_CL_PAIRS    0x031Au /* 5 x (int16_t off, uint16_t gain Q8) */
 
+/* Verified out_isp_regs (r5, 5,748 B) Live View / Video byte offsets (r6 = r5 + 0x1338)
+ * uploaded to ISP hardware via 0x014D859C -> 0x0152FBA8 (0x00C40750/08B8/0BDC/0F60). */
+#define ZQP2_LV_OFF_CCM_EN       0x133Cu /* r6 + 0x0004 (0x014DE728) */
+#define ZQP2_LV_OFF_CL_EN        0x1342u /* r6 + 0x000A (0x014DEECC) */
+#define ZQP2_LV_OFF_CBCR_EN      0x1345u /* r6 + 0x000D (0x014DEC78) */
+#define ZQP2_LV_OFF_TONE22       0x1366u /* r6 + 0x002E: 22 x uint16_t (0x014DE638) */
+#define ZQP2_LV_OFF_CCM          0x1392u /* r6 + 0x005A: 9 x int16_t (0x014DE730) */
+#define ZQP2_LV_OFF_GAMMA_R      0x13A4u /* r6 + 0x006C: 28 x uint16_t (0x014DE7C8) */
+#define ZQP2_LV_OFF_GAMMA_G      0x13E0u /* r6 + 0x00A8: 28 x uint16_t (0x014DE8A8) */
+#define ZQP2_LV_OFF_GAMMA_B      0x141Cu /* r6 + 0x00E4: 28 x uint16_t (0x014DE988) */
+#define ZQP2_LV_OFF_CBCR_M00     0x145Cu /* r6 + 0x0124: int16_t Cb->Cb (0x014DEC84) */
+#define ZQP2_LV_OFF_CBCR_M01     0x145Eu /* r6 + 0x0126: int16_t Cr->Cb (0x014DEC90) */
+#define ZQP2_LV_OFF_CBCR_M11     0x1460u /* r6 + 0x0128: int16_t Cr->Cr (0x014DEC9C) */
+#define ZQP2_LV_OFF_CBCR_M10     0x1462u /* r6 + 0x012A: int16_t Cb->Cr (0x014DECA8) */
+#define ZQP2_LV_OFF_CL_KNEES     0x1492u /* r6 + 0x015A: 4 x uint8_t (0x014DEED4) */
+#define ZQP2_LV_OFF_CL_PAIRS     0x1496u /* r6 + 0x015E: 5 x (s11, u16 Q8) (0x014DEEF8) */
+
 /* Verified in_params (r4) byte offsets */
 #define ZQP2_IN_OFF_FILMSIM      0x0052u /* 0=PROVIA, 4=Astia, 5=Velvia, 8=ClChrome... */
 #define ZQP2_IN_OFF_COLOR        0x0055u /* 0..8 (4 = Color 0 neutral) */
+#define ZQP2_IN_OFF_LV_MASK      0x006Cu /* uint32_t LV block bitmask (bit 2 = Tone22) */
 
 typedef struct {
     int16_t ccm[9];              /* 3x3 Linear RGB CCM, Q10, each row sums to 1024 */
@@ -70,8 +88,12 @@ typedef struct {
 
 /* Active custom hardware Film Simulation ID (0 = stock/off, 1..5 = custom). */
 extern volatile uint8_t g_zqp2_custom_sim;
+/* Latched to 1 on any custom FilmSim transition so Task 3 (0x0165F5C0) forces
+ * a Live View 0x014D7860 recompile even when base Bank0[0x1D6] stays PROVIA (0). */
+extern volatile uint8_t g_zqp2_lv_dirty;
 
-/* Apply active custom Film Simulation to compiled out_isp_regs (5,748 B).
+/* Apply active custom Film Simulation to BOTH Still JPEG (0x008A..0x032C) and
+ * Live View (0x133C..0x14A8) blocks inside compiled out_isp_regs (5,748 B).
  * Safe no-op if g_zqp2_custom_sim == 0 or > 5, or if in_params FilmSim != 0. */
 void zqp2_apply_isp_profile(uint8_t *out_isp_regs, const uint8_t *in_params);
 
