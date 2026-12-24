@@ -183,8 +183,8 @@ goto :done
 :done
 echo.
 echo  File thẻ SD / Card files: %OUTDIR%\card
-echo  Bật máy bằng thẻ SD: giữ NHẤN BÁNH XE LỆNH SAU + NÚT ĐO SÁNG (AE) rồi gạt ON (đèn nháy xanh).
-echo  SD boot: hold REAR COMMAND DIAL (press) + METERING (AE), then switch ON (green LED flash).
+echo  Bật máy bằng thẻ SD: giữ đồng thời NÚT BÁNH XE SAU (Rear Command Dial) + NÚT Fn rồi gạt ON (đèn nháy xanh).
+echo  SD boot: hold REAR COMMAND DIAL (press inward) + TOP Fn BUTTON, then switch ON (green LED flash).
 
 :end
 echo.
