@@ -65,9 +65,9 @@ CÁCH DÙNG TRÊN MÁY X100F (FIRMWARE 2.12) / HOW TO USE ON X100F (FW 2.12):
      Use a FAT32 SD card (<= 32 GB can be formatted in-camera).
      Copy ONLY `ffsys.bin` and `ffboot.bin` to the root directory of the SD card.
   2. Tắt máy -> giữ đồng thời NÚT BÁNH XE SAU (Rear Command Dial) + NÚT Fn -> gạt nguồn ON.
-     Đèn LED phía sau nháy XANH LÁ (~1 giây) rồi màn hình bật lên -> nhả phím.
+     Gạt ON xong nhả tay ngay và đợi ~8 giây (đèn LED nháy xanh rồi máy tự lên).
      Camera OFF -> hold REAR COMMAND DIAL (press inward) + TOP Fn BUTTON -> switch ON.
-     Rear LED flashes GREEN (~1 s) and screen powers on -> release buttons.
+     Release right after switching ON and wait ~8 s (green LED flashes, then camera boots).
   3. Tính năng mới / What's new:
      - Nhấn Fn3 hoặc I.Q. -> FILM SIMULATION: thêm 5 hồ sơ màu ISP phần cứng
        (CLASSIC Neg., ETERNA/CINEMA, ETERNA BLEACH, NOSTALGIC Neg., REALA ACE).

@@ -79,7 +79,7 @@ Bộ công cụ nguồn mở tạo thẻ SD khởi động vào RAM cho **Fujifi
 
 ![Hướng dẫn tổ hợp phím bật thẻ SD trên Fujifilm X100F: (1) Nút Fn + (2) Nhấn bánh xe sau](assets/x100f-boot-combo.png)
 
-4. Thấy đèn LED phía sau nháy **XANH LÁ** và màn hình bật lên (~1–2 giây) thì nhả cả hai phím.
+4. Gạt **ON** xong có thể **nhả cả hai phím ngay** và đợi khoảng **8 giây** — đèn LED phía sau nháy **XANH LÁ** rồi máy tự khởi động vào ZiQuiKaAt X100F Custom.
 5. **Mở tính năng mới:**
    - Bấm `Fn3` (hoặc `MENU/OK → I.Q. → FILM SIMULATION`) → cuộn xuống dưới `SEPIA` để chọn 5 FilmSim phần cứng mới.
    - Bấm `MENU/OK → I.Q. → Trang 3 → [17] RECIPE LIBRARY` → cuộn xem trước 50 công thức trực tiếp trên Live View, bấm `MENU/OK` để áp hoặc `BACK` để hoàn tác.
@@ -182,7 +182,7 @@ An open-source SD-card RAM-boot builder for the **Fujifilm X100F on firmware 2.1
 
 ![Fujifilm X100F SD Boot Button Combo: (1) Top Fn Button + (2) Rear Command Dial Press](assets/x100f-boot-combo.png)
 
-3. Release once the rear LED flashes **GREEN** and the screen turns on (~1–2 s).
+3. You can **release both buttons right after switching ON** and wait about **8 seconds** — the rear LED flashes **GREEN** and the camera boots into ZiQuiKaAt X100F Custom.
 4. **Menu access:**
    - `Fn3` or `I.Q. → FILM SIMULATION` → 5 new hardware ISP FilmSims below `SEPIA`.
    - `MENU/OK → I.Q. → Page 3 → [17] RECIPE LIBRARY` → 50 resident recipes with Live View preview and `BACK` revert.
