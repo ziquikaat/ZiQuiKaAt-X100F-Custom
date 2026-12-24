@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZiQuiKaAt FujiOS — X100F 2.12 Offline SD Card Builder</title>
+<style>
+  :root {
+    --bg: #0f1114;
+    --bg-panel: #171a1f;
+    --bg-elev: #1e232a;
+    --border: #2c333d;
+    --border-strong: #3e4754;
+    --text: #eef1f5;
+    --muted: #9aa4b2;
+    --accent: #d8a24a;
+    --accent-dim: rgba(216, 162, 74, 0.14);
+    --green: #38c172;
+    --green-dim: rgba(56, 193, 114, 0.14);
+    --red: #ef5b5b;
+    --red-dim: rgba(239, 91, 91, 0.14);
+    --amber: #f0b429;
+    --amber-dim: rgba(240, 180, 41, 0.12);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: radial-gradient(circle at 20% 0%, #1a1f27 0%, var(--bg) 52%);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.88em;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 0.1em 0.38em;
+    border-radius: 5px;
+    color: #f4d292;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 28px 18px 64px; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+    gap: 16px; padding-bottom: 22px; border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; flex-direction: column; gap: 6px; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 999px;
+    border: 1px solid var(--border-strong); background: var(--bg-elev); color: var(--muted);
+  }
+  .pill.gold { border-color: rgba(216,162,74,0.45); background: var(--accent-dim); color: var(--accent); }
+  .pill.green { border-color: rgba(56,193,114,0.45); background: var(--green-dim); color: var(--green); }
+  h1 { margin: 2px 0 0; font-size: clamp(22px, 3.2vw, 30px); letter-spacing: -0.02em; font-weight: 750; }
+  .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 14.5px; max-width: 640px; }
+  .lang-switch {
+    display: inline-flex; background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: 10px; padding: 3px; gap: 3px; flex-shrink: 0;
+  }
+  .lang-btn {
+    border: 0; background: transparent; color: var(--muted); font-weight: 650;
+    font-size: 12.5px; padding: 6px 12px; border-radius: 7px; cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .lang-btn.active { background: var(--accent); color: #14110b; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 18px; }
+  .feature-box {
+    background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+  }
+  .feature-box h3 { margin: 0 0 6px; font-size: 14.5px; color: var(--accent); }
+  .feature-box p, .feature-box ul { margin: 0; font-size: 13.5px; color: var(--muted); }
+  .feature-box ul { padding-left: 18px; margin-top: 6px; }
+  .feature-box li { margin-bottom: 3px; }
+
+  .notice {
+    margin-top: 16px; padding: 13px 16px; border-radius: 12px;
+    border: 1px solid rgba(240, 180, 41, 0.35); background: var(--amber-dim);
+    font-size: 13.5px; color: #f6e3b4;
+  }
+  .notice strong { color: #ffd67a; }
+
+  .card {
+    margin-top: 18px; background: var(--bg-panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px; position: relative;
+  }
+  .step-head { display: flex; align-items: center; gap: 11px; margin-bottom: 12px; }
+  .step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent-dim); border: 1px solid rgba(216,162,74,0.5); color: var(--accent);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 13px; flex-shrink: 0;
+  }
+  .step-title { margin: 0; font-size: 16.5px; font-weight: 700; }
+
+  .terms-list {
+    margin: 0 0 14px; padding: 12px 14px 12px 30px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    font-size: 13.2px; color: var(--muted);
+  }
+  .terms-list li { margin-bottom: 6px; }
+  .terms-list li:last-child { margin-bottom: 0; }
+  .check-row {
+    display: flex; align-items: flex-start; gap: 10px; cursor: pointer;
+    font-size: 14px; font-weight: 600; color: var(--text); user-select: none;
+  }
+  .check-row input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); cursor: pointer; }
+
+  .fw-meta {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px; margin-bottom: 14px; padding: 12px 14px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px; font-size: 12.8px;
+  }
+  .fw-meta .k { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .fw-meta .v { font-family: var(--mono); color: var(--text); word-break: break-all; margin-top: 2px; }
+
+  .dropzone {
+    border: 2px dashed var(--border-strong); border-radius: 12px;
+    padding: 26px 18px; text-align: center; background: var(--bg);
+    transition: border-color 0.15s, background 0.15s; cursor: pointer;
+  }
+  .dropzone.dragover { border-color: var(--accent); background: var(--accent-dim); }
+  .dropzone.disabled { opacity: 0.48; cursor: not-allowed; }
+  .dropzone input[type="file"] { display: none; }
+  .dz-title { font-size: 15px; font-weight: 650; color: var(--text); }
+  .dz-sub { font-size: 13px; color: var(--muted); margin-top: 5px; }
+  .dz-file { margin-top: 10px; font-family: var(--mono); font-size: 12.8px; color: var(--accent); }
+
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 18px; border-radius: 10px; border: 1px solid transparent;
+    font-weight: 700; font-size: 14px; cursor: pointer;
+    transition: transform 0.08s, opacity 0.15s, background 0.15s;
+  }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #16120b; }
+  .btn-primary:hover:not(:disabled) { background: #e4b15b; }
+  .btn-success { background: var(--green); color: #07190e; }
+  .btn-success:hover:not(:disabled) { background: #4bd083; }
+  .btn-ghost { background: var(--bg-elev); border-color: var(--border-strong); color: var(--text); }
+  .btn-ghost:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+
+  .progress-wrap { margin-top: 14px; display: none; }
+  .progress-wrap.show { display: block; }
+  .bar-bg { height: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 0.2s; }
+  .log {
+    margin-top: 12px; padding: 12px 14px; background: #0a0c0f; border: 1px solid var(--border);
+    border-radius: 10px; font-family: var(--mono); font-size: 12.2px; color: #c7d0dc;
+    max-height: 240px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
+  }
+  .log .ok { color: var(--green); }
+  .log .err { color: var(--red); font-weight: 700; }
+  .log .dim { color: var(--muted); }
+
+  .result-box {
+    display: none; margin-top: 16px; padding: 16px; border-radius: 12px;
+    border: 1px solid rgba(56,193,114,0.45); background: var(--green-dim);
+  }
+  .result-box.show { display: block; }
+  .result-box h4 { margin: 0 0 8px; color: var(--green); font-size: 15px; }
+  .hash-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+  .hash-table th, .hash-table td {
+    text-align: left; padding: 7px 8px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    vertical-align: top;
+  }
+  .hash-table td.mono { font-family: var(--mono); word-break: break-all; }
+
+  .guide-steps { display: grid; gap: 10px; margin-top: 8px; }
+  .g-item {
+    display: flex; gap: 12px; padding: 12px 14px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    font-size: 13.8px;
+  }
+  .g-idx {
+    font-family: var(--mono); font-weight: 800; color: var(--accent);
+    min-width: 24px;
+  }
+  .chord {
+    display: inline-block; padding: 2px 8px; border-radius: 6px;
+    background: var(--accent-dim); border: 1px solid rgba(216,162,74,0.4);
+    color: #f8d89a; font-weight: 700; font-size: 0.92em;
+  }
+  .boot-figure {
+    margin: 12px 0 4px; padding: 12px; background: #ffffff;
+    border: 1px solid var(--border-strong); border-radius: 12px; text-align: center;
+  }
+  .boot-figure img {
+    max-width: 100%; height: auto; display: block; margin: 0 auto; border-radius: 6px;
+  }
+  .boot-figure figcaption {
+    margin-top: 8px; font-size: 12.5px; color: #364152; font-weight: 600;
+  }
+
+  footer {
+    margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border);
+    font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap;
+    justify-content: space-between; gap: 10px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="badge-row">
+        <span class="pill gold">Fujifilm X100F · FW 2.12</span>
+        <span class="pill green" data-i18n="badgeOffline">100% Offline · Không gửi file lên mạng</span>
+        <span class="pill">GPL-2.0 · Beta Preview</span>
+      </div>
+      <h1>ZiQuiKaAt FujiOS — SD Card Builder</h1>
+      <p class="subtitle" data-i18n="subtitle">
+        Tạo trực tiếp <code>ffsys.bin</code> và <code>ffboot.bin</code> ngay trên trình duyệt từ file <code>FPUPDATE.DAT</code> gốc của bạn. File HTML này chứa 0 byte firmware độc quyền của Fujifilm.
+      </p>
+    </div>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" class="lang-btn active" id="btnVi">Tiếng Việt</button>
+      <button type="button" class="lang-btn" id="btnEn">English</button>
+    </div>
+  </header>
+
+  <div class="grid-2">
+    <div class="feature-box">
+      <h3 data-i18n="feat1Title">5 Film Simulation ISP Phần Cứng Mới</h3>
+      <p data-i18n="feat1Desc">Tích hợp trực tiếp trong menu gốc <code>Fn3</code> và <code>I.Q. → FILM SIMULATION</code> (Live View + ảnh JPEG gốc đồng bộ):</p>
+      <ul>
+        <li><code>CLASSIC Neg.</code> · <code>ETERNA/CINEMA</code> · <code>ETERNA BLEACH</code></li>
+        <li><code>NOSTALGIC Neg.</code> · <code>REALA ACE</code></li>
+      </ul>
+    </div>
+    <div class="feature-box">
+      <h3 data-i18n="feat2Title">Thư Viện 50 Công Thức Màu (Recipe Library)</h3>
+      <p data-i18n="feat2Desc">Mở tại <code>MENU/OK → I.Q. → Trang 3 → [17] RECIPE LIBRARY</code>:</p>
+      <ul>
+        <li data-i18n="feat2Li1">50 công thức chân dung &amp; film, xem trước trực tiếp trên Live View.</li>
+        <li data-i18n="feat2Li2">Áp đầy đủ FilmSim + WB/Shift + Highlight/Shadow/Color/Sharpness/NR/DR/Grain, bấm <code>BACK</code> hoàn tác sạch.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="notice" data-i18n="honestNote">
+    <strong>Lưu ý minh bạch phần cứng &amp; an toàn:</strong> 5 hồ sơ màu mới chạy trực tiếp trên phần cứng <strong>X-Processor Pro ISP</strong> của X100F (lấy cảm hứng từ X-Trans IV/V, không phải bản sao 3D LUT từng bit của chip X-Processor 4/5). Bản mod chỉ khởi động vào <strong>RAM từ thẻ SD</strong> — <strong>0 ghi Flash nội bộ, 0 sửa NVRAM</strong>. Bật máy bình thường hoặc rút thẻ SD là về 100% firmware gốc.
+  </div>
+
+  <!-- STEP 1 -->
+  <section class="card">
+    <div class="step-head">
+      <span class="step-num">1</span>
+      <h2 class="step-title" data-i18n="s1Title">Điều khoản sử dụng &amp; quy tắc an toàn</h2>
+    </div>
+    <ul class="terms-list" data-i18n="s1Terms">
+      <li>Dự án cộng đồng không chính thức, không liên quan đến FUJIFILM Corporation. Sử dụng tự chịu rủi ro (Beta / Community Preview, NO WARRANTY).</li>
+      <li>Chỉ dành cho <strong>Fujifilm X100F đang chạy đúng firmware 2.12</strong>. Bộ cài không chứa firmware gốc; bạn tự tải <code>FPUPDATE.DAT</code> từ trang chính thức của Fujifilm và không phân phối lại <code>FPUPDATE.DAT</code>, <code>ffsys.bin</code> hay <code>ffboot.bin</code>.</li>
+      <li><strong>KHÔNG</strong> chạy cập nhật firmware và <strong>KHÔNG</strong> vào service mode khi thẻ SD đang chứa <code>ffboot.bin</code>.</li>
+      <li>Luôn sao lưu ảnh trên thẻ SD trước khi chép file. Nếu máy treo: tắt máy, tháo pin/thẻ SD rồi bật lại bình thường để về firmware gốc.</li>
+    </ul>
+    <label class="check-row">
+      <input type="checkbox" id="chkTerms">
+      <span data-i18n="s1Agree">Tôi đã đọc và đồng ý điều khoản trên (và máy X100F của tôi đang ở firmware 2.12)</span>
+    </label>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="card">
+    <div class="step-head">
+      <span class="step-num">2</span>
+      <h2 class="step-title" data-i18n="s2Title">Chọn file firmware chính thức FPUPDATE.DAT (X100F Ver. 2.12)</h2>
+    </div>
+    <div class="fw-meta">
+      <div>
+        <div class="k" data-i18n="metaSource">Trang tải chính thức Fujifilm</div>
+        <div class="v"><a href="https://www.fujifilm-x.com/global/support/download/firmware/cameras/x100f/" target="_blank" rel="noopener noreferrer">fujifilm-x.com/.../cameras/x100f/</a></div>
+      </div>
+      <div>
+        <div class="k" data-i18n="metaSize">Kích thước bắt buộc</div>
+        <div class="v">53,544,672 bytes (FPUPDATE.DAT)</div>
+      </div>
+      <div>
+        <div class="k">SHA-256</div>
+        <div class="v">c0d4c31985aaf793e060924fbfdfbd7cf205a27986cda43c1806688e01523f89</div>
+      </div>
+    </div>
+
+    <div class="dropzone disabled" id="dropzone" tabindex="0" role="button">
+      <input type="file" id="fileInput" accept=".dat,.DAT,*/*">
+      <div class="dz-title" data-i18n="dzTitle">Kéo thả FPUPDATE.DAT vào đây hoặc bấm để chọn file</div>
+      <div class="dz-sub" data-i18n="dzSub">File bị trình duyệt đổi tên như <code>FPUPDATE (1).DAT</code> vẫn hợp lệ (kiểm tra theo SHA-256). Xử lý hoàn toàn cục bộ trên máy bạn.</div>
+      <div class="dz-file" id="dzFileName"></div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="btnBuild" disabled data-i18n="btnBuild">Tạo ffsys.bin &amp; ffboot.bin</button>
+      <a class="btn btn-ghost" href="https://www.fujifilm-x.com/global/support/download/firmware/cameras/x100f/" target="_blank" rel="noopener noreferrer" data-i18n="btnDownloadFw">Mở trang tải Fujifilm X100F ↗</a>
+    </div>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
+      <div class="log" id="logBox"></div>
+    </div>
+
+    <div class="result-box" id="resultBox">
+      <h4 data-i18n="resTitle">Thành công! Cả 2 file đã khớp chính xác SHA-256 từng byte.</h4>
+      <div class="btn-row">
+        <button type="button" class="btn btn-success" id="btnDlSys" data-i18n="btnDlSys">⬇ Tải ffsys.bin (2,048 B)</button>
+        <button type="button" class="btn btn-success" id="btnDlBoot" data-i18n="btnDlBoot">⬇ Tải ffboot.bin (44.97 MB)</button>
+      </div>
+      <table class="hash-table">
+        <thead>
+          <tr><th>File</th><th data-i18n="thBytes">Kích thước</th><th>SHA-256 (Verified)</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono">ffsys.bin</td>
+            <td class="mono">2,048 B</td>
+            <td class="mono" id="outSysSha">—</td>
+          </tr>
+          <tr>
+            <td class="mono">ffboot.bin</td>
+            <td class="mono">44,969,984 B</td>
+            <td class="mono" id="outBootSha">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="card">
+    <div class="step-head">
+      <span class="step-num">3</span>
+      <h2 class="step-title" data-i18n="s3Title">Cách chép vào thẻ SD và khởi động trên X100F</h2>
+    </div>
+    <div class="guide-steps">
+      <div class="g-item">
+        <div class="g-idx">01</div>
+        <div data-i18n="g1">Chuẩn bị thẻ SD định dạng <strong>FAT32</strong> (thẻ &le; 32 GB có thể format ngay trong máy ảnh; thẻ &gt; 32 GB cần format FAT32 trên máy tính vì <code>exFAT</code> không boot được). Chép <strong>đúng 2 file</strong> <code>ffsys.bin</code> và <code>ffboot.bin</code> vào <strong>thư mục gốc</strong> của thẻ SD (cùng cấp với thư mục <code>DCIM</code>). <strong>KHÔNG</strong> chép <code>FPUPDATE.DAT</code> vào thẻ.</div>
+      </div>
+      <div class="g-item">
+        <div class="g-idx">02</div>
+        <div style="flex:1">
+          <div data-i18n="g2">Lắp thẻ vào X100F (đang tắt nguồn). Giữ đồng thời <span class="chord">Nút bánh xe sau (Rear Command Dial)</span> + <span class="chord">Nút Fn</span> rồi gạt công tắc nguồn <strong>ON</strong>.</div>
+          <figure class="boot-figure">
+            <img src="__ZIQUIKAAT_BOOT_IMG_URI__" alt="Fujifilm X100F SD Boot Combo: (1) Fn + (2) Rear Command Dial">
+            <figcaption data-i18n="g2Cap">(1) Giữ nút Fn trên đỉnh máy + (2) Nhấn thẳng bánh xe sau, đồng thời gạt nguồn ON</figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="g-item">
+        <div class="g-idx">03</div>
+        <div data-i18n="g3">Khi đèn LED trạng thái phía sau nháy <strong>XANH LÁ</strong> và màn hình bật lên (~1–2 giây), nhả cả hai phím. Bạn đã vào ZiQuiKaAt FujiOS!</div>
+      </div>
+      <div class="g-item">
+        <div class="g-idx">04</div>
+        <div data-i18n="g4"><strong>Sử dụng:</strong> bấm <code>Fn3</code> (hoặc <code>I.Q. → FILM SIMULATION</code>) để chọn 5 FilmSim phần cứng mới bên dưới <code>SEPIA</code>; bấm <code>MENU/OK → I.Q. → Trang 3 → [17] RECIPE LIBRARY</code> để chọn trong 50 công thức màu.</div>
+      </div>
+      <div class="g-item">
+        <div class="g-idx">05</div>
+        <div data-i18n="g5"><strong>Về 100% firmware gốc bất cứ lúc nào:</strong> chỉ cần tắt máy và gạt nguồn <strong>ON bình thường</strong> (không giữ tổ hợp phím), hoặc xóa <code>ffsys.bin</code> và <code>ffboot.bin</code> khỏi thẻ SD. (Lưu ý: nếu format thẻ trong máy ảnh thì 2 file này sẽ bị xóa theo — chỉ cần chép lại.)</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span id="footerMeta">ZiQuiKaAt FujiOS v5 · X100F 2.12 · GNU GPL v2</span>
+    <span data-i18n="footerCredit">SD-boot layer dựa trên OpenFugaku / FujiMod (GPL-2.0) · 0 byte firmware gốc</span>
+  </footer>
+</div>
+
+<script>
+(function (root) {
+  "use strict";
+
+  const PATCH = /*__ZIQUIKAAT_PATCH_PAYLOAD__*/null;
+
+  // --- Pure-JS SHA-256 (works everywhere, including offline file:// origins where crypto.subtle may be unavailable) ---
+  const SHA_K = new Uint32Array([
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ]);
+
+  function sha256Pure(bytes) {
+    const len = bytes.length;
+    const bitLenHi = Math.floor(len / 0x20000000);
+    const bitLenLo = (len << 3) >>> 0;
+    const padLen = ((len + 9 + 63) & ~63);
+    const w = new Int32Array(64);
+    let h0 = 0x6a09e667 | 0, h1 = 0xbb67ae85 | 0, h2 = 0x3c6ef372 | 0, h3 = 0xa54ff53a | 0;
+    let h4 = 0x510e527f | 0, h5 = 0x9b05688c | 0, h6 = 0x1f83d9ab | 0, h7 = 0x5be0cd19 | 0;
+
+    // Process full 64-byte blocks directly from input without copying the whole 53 MB buffer
+    const fullEnd = len & ~63;
+    const processBlock = (buf, off) => {
+      for (let i = 0; i < 16; i++) {
+        const j = off + (i << 2);
+        w[i] = (buf[j] << 24) | (buf[j + 1] << 16) | (buf[j + 2] << 8) | buf[j + 3];
+      }
+      for (let i = 16; i < 64; i++) {
+        const x = w[i - 15], y = w[i - 2];
+        const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+        const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+      for (let i = 0; i < 64; i++) {
+        const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + SHA_K[i] + w[i]) | 0;
+        const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0;
+        d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0;
+      h4 = (h4 + e) | 0; h5 = (h5 + f) | 0; h6 = (h6 + g) | 0; h7 = (h7 + h) | 0;
+    };
+
+    for (let off = 0; off < fullEnd; off += 64) processBlock(bytes, off);
+    const tailLen = padLen - fullEnd;
+    const tail = new Uint8Array(tailLen);
+    tail.set(bytes.subarray(fullEnd), 0);
+    tail[len - fullEnd] = 0x80;
+    const dv = new DataView(tail.buffer);
+    dv.setUint32(tailLen - 8, bitLenHi, false);
+    dv.setUint32(tailLen - 4, bitLenLo, false);
+    for (let off = 0; off < tailLen; off += 64) processBlock(tail, off);
+
+    const out = [h0, h1, h2, h3, h4, h5, h6, h7];
+    let hex = "";
+    for (let i = 0; i < 8; i++) hex += (out[i] >>> 0).toString(16).padStart(8, "0");
+    return hex;
+  }
+
+  async function sha256Hex(bytes) {
+    try {
+      if (typeof crypto !== "undefined" && crypto.subtle && typeof crypto.subtle.digest === "function") {
+        const view = (bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength)
+          ? bytes.buffer : bytes.slice().buffer;
+        const digest = await crypto.subtle.digest("SHA-256", view);
+        const arr = new Uint8Array(digest);
+        let hex = "";
+        for (let i = 0; i < arr.length; i++) hex += arr[i].toString(16).padStart(2, "0");
+        return hex;
+      }
+    } catch (_) {
+      // Fallback seamlessly to pure-JS SHA-256 on restricted file:// contexts
+    }
+    return sha256Pure(bytes);
+  }
+
+  function decodeBase64(b64) {
+    if (typeof Buffer !== "undefined") {
+      const b = Buffer.from(b64, "base64");
+      return new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
+    }
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function readU32LE(buf, off) {
+    return (buf[off] | (buf[off + 1] << 8) | (buf[off + 2] << 16) | (buf[off + 3] << 24)) >>> 0;
+  }
+
+  function writeU32LE(buf, off, val) {
+    buf[off]     = val & 0xff;
+    buf[off + 1] = (val >>> 8) & 0xff;
+    buf[off + 2] = (val >>> 16) & 0xff;
+    buf[off + 3] = (val >>> 24) & 0xff;
+  }
+
+  function decompressMethod4(source) {
+    if (source.length < 20) throw new Error("method4 buffer too short");
+    const unpacked = readU32LE(source, 0);
+    const packed   = readU32LE(source, 4);
+    const pages    = readU32LE(source, 8);
+    const pageSize = readU32LE(source, 12);
+    const method   = readU32LE(source, 16);
+    if (pageSize !== 0x4000 || method !== 4) {
+      throw new Error("unexpected method4 header");
+    }
+    if (packed < 20 || packed > source.length) {
+      throw new Error("invalid method4 packed size: " + packed);
+    }
+    const expectedPages = Math.ceil(packed / 0x4000);
+    if (pages !== expectedPages) {
+      throw new Error("method4 page count mismatch");
+    }
+    const bodyLen = packed - 20;
+    if (unpacked > bodyLen * 15) throw new Error("method4 unpacked size out of bounds");
+
+    const out = new Uint8Array(unpacked);
+    let pos = 0;
+    let i = 20;
+    while (i < packed) {
+      const cmd = source[i++];
+      if (cmd < 0x80) {
+        if (cmd === 0 || i + cmd > packed || pos + cmd > unpacked) {
+          throw new Error("invalid method4 literal at " + (i - 1));
+        }
+        out.set(source.subarray(i, i + cmd), pos);
+        pos += cmd;
+        i += cmd;
+      } else {
+        if (i >= packed) throw new Error("truncated method4 match");
+        const b2 = source[i++];
+        const distance = ((cmd & 0x7f) << 4) | (b2 >>> 4);
+        const length = b2 & 0x0f;
+        if (distance === 0 || distance > pos || length === 0 || pos + length > unpacked) {
+          throw new Error("invalid method4 match dist=" + distance + " len=" + length);
+        }
+        for (let k = 0; k < length; k++) {
+          out[pos] = out[pos - distance];
+          pos++;
+        }
+      }
+    }
+    if (pos !== unpacked) throw new Error("method4 decoded length mismatch: " + pos + " != " + unpacked);
+    return out;
+  }
+
+  function applyWordEdits(buf, edits, label) {
+    for (let k = 0; k < edits.length; k++) {
+      const addr = edits[k][0], oldVal = edits[k][1] >>> 0;
+      if ((addr & 3) !== 0 || addr < 0 || addr + 4 > buf.length) {
+        throw new Error(label + ": invalid addr 0x" + addr.toString(16));
+      }
+      const got = readU32LE(buf, addr);
+      if (got !== oldVal) {
+        throw new Error(label + ": old word mismatch at 0x" + addr.toString(16) +
+          " (expected 0x" + oldVal.toString(16) + ", got 0x" + got.toString(16) + ")");
+      }
+    }
+    for (let k = 0; k < edits.length; k++) {
+      writeU32LE(buf, edits[k][0], edits[k][2] >>> 0);
+    }
+  }
+
+  function assertAllZero(buf, start, len, label) {
+    const end = start + len;
+    for (let i = start; i < end; i++) {
+      if (buf[i] !== 0) throw new Error(label + " is not zero at 0x" + i.toString(16));
+    }
+  }
+
+  async function applyModLayer(baselineRam, onProgress) {
+    const log = onProgress || function () {};
+    if (baselineRam.length !== PATCH.ram_size) {
+      throw new Error("Baseline RAM size mismatch: " + baselineRam.length);
+    }
+    const baseSha = await sha256Hex(baselineRam);
+    if (baseSha !== PATCH.baseline_sha256) {
+      throw new Error("Baseline SD-boot SHA-256 mismatch: " + baseSha);
+    }
+    const ram = new Uint8Array(baselineRam);
+    const regA = decodeBase64(PATCH.blobs.region_a.b64);
+    const regB = decodeBase64(PATCH.blobs.region_b.b64);
+    if (await sha256Hex(regA) !== PATCH.blobs.region_a.sha256) throw new Error("Corrupt embedded region_a");
+    if (await sha256Hex(regB) !== PATCH.blobs.region_b.sha256) throw new Error("Corrupt embedded region_b");
+
+    assertAllZero(ram, PATCH.blobs.region_a.address, regA.length, "region_a slot");
+    assertAllZero(ram, PATCH.blobs.region_b.address, regB.length, "region_b slot");
+    ram.set(regA, PATCH.blobs.region_a.address);
+    ram.set(regB, PATCH.blobs.region_b.address);
+
+    // Dynamically copy the 6 stock menu table prefixes straight from the user's unpacked firmware
+    for (let i = 0; i < PATCH.copy_runs.length; i++) {
+      const [dst, src, len] = PATCH.copy_runs[i];
+      assertAllZero(ram, dst, len, "copy_run 0x" + dst.toString(16));
+      ram.set(baselineRam.subarray(src, src + len), dst);
+    }
+
+    applyWordEdits(ram, PATCH.mod_word_edits, "mod_word_edits");
+    log(94, "Verifying final ffboot.bin SHA-256...");
+    const finalSha = await sha256Hex(ram);
+    if (finalSha !== PATCH.final_ffboot_sha256) {
+      throw new Error("Final ffboot.bin SHA-256 mismatch: " + finalSha);
+    }
+    return { ffboot: ram, ffbootSha: finalSha };
+  }
+
+  async function buildFromDat(datBytes, onProgress) {
+    const log = onProgress || function () {};
+    log(5, "Checking FPUPDATE.DAT size & SHA-256...");
+    if (datBytes.length !== PATCH.source.size) {
+      throw new Error("Wrong file size: " + datBytes.length + " bytes (expected " + PATCH.source.size + " bytes for X100F 2.12 FPUPDATE.DAT)");
+    }
+    const datSha = await sha256Hex(datBytes);
+    if (datSha !== PATCH.source.sha256) {
+      throw new Error("Wrong FPUPDATE.DAT SHA-256: " + datSha + " (expected X100F Ver. 2.12)");
+    }
+    log(18, "OK FPUPDATE.DAT SHA-256 verified (" + datSha.slice(0, 16) + "...)");
+
+    // Bitwise invert (~byte)
+    log(26, "Inverting firmware bytes & extracting ffsys.bin (2,048 B)...");
+    const plain = new Uint8Array(datBytes.length);
+    for (let i = 0; i < datBytes.length; i++) plain[i] = datBytes[i] ^ 0xff;
+
+    const fm = PATCH.ffsys;
+    const ffsys = plain.slice(fm.dat_offset, fm.dat_offset + fm.size);
+    const ffsysSha = await sha256Hex(ffsys);
+    if (ffsysSha !== fm.sha256) throw new Error("ffsys.bin SHA-256 mismatch: " + ffsysSha);
+    for (let i = 0; i < fm.words.length; i++) {
+      if (readU32LE(ffsys, fm.words[i][0]) !== (fm.words[i][1] >>> 0)) {
+        throw new Error("ffsys.bin header word mismatch");
+      }
+    }
+    log(34, "OK ffsys.bin verified (" + ffsysSha.slice(0, 16) + "...)");
+
+    // Unpack 10 stock X100F 2.12 regions
+    const ram = new Uint8Array(PATCH.ram_size);
+    for (let idx = 0; idx < PATCH.regions.length; idx++) {
+      const reg = PATCH.regions[idx];
+      const pct = 36 + Math.round(((idx + 1) / PATCH.regions.length) * 32);
+      log(pct, "Unpacking region [" + (idx + 1) + "/10] " + reg.name + " (" + reg.compression + ")...");
+      const rawSlice = plain.subarray(reg.dat_offset, reg.dat_offset + reg.size);
+      const decoded = (reg.compression === "method4") ? decompressMethod4(rawSlice) : rawSlice;
+      if (decoded.length !== reg.decoded_size) throw new Error("Region " + reg.name + " length mismatch");
+      const rSha = await sha256Hex(decoded);
+      if (rSha !== reg.sha256) throw new Error("Region " + reg.name + " SHA-256 mismatch");
+      ram.set(decoded, reg.address);
+    }
+
+    for (let i = 0; i < PATCH.bss.length; i++) {
+      assertAllZero(ram, PATCH.bss[i].address, PATCH.bss[i].size, "BSS " + PATCH.bss[i].name);
+    }
+    log(72, "Verifying unpacked stock RAM image SHA-256...");
+    const stockSha = await sha256Hex(ram);
+    if (stockSha !== PATCH.stock_ram_sha256) {
+      throw new Error("Stock RAM SHA-256 mismatch: " + stockSha);
+    }
+    log(78, "OK stock RAM verified (" + stockSha.slice(0, 16) + "...)");
+
+    // Apply open-source GPL-2.0 SD-boot layer
+    log(82, "Applying open-source SD-boot layer + ZiQuiKaAt FujiOS v5...");
+    applyWordEdits(ram, PATCH.sd_boot_edits, "sd_boot_edits");
+
+    const xppBlob = decodeBase64(PATCH.blobs.xpp_preloaded.b64);
+    const ledBlob = decodeBase64(PATCH.blobs.early_led.b64);
+    if (await sha256Hex(xppBlob) !== PATCH.blobs.xpp_preloaded.sha256) throw new Error("Corrupt embedded xpp_preloaded");
+    if (await sha256Hex(ledBlob) !== PATCH.blobs.early_led.sha256) throw new Error("Corrupt embedded early_led");
+    ram.set(xppBlob, PATCH.blobs.xpp_preloaded.address);
+    assertAllZero(ram, PATCH.blobs.early_led.address, ledBlob.length, "early_led slot");
+    ram.set(ledBlob, PATCH.blobs.early_led.address);
+
+    const { ffboot, ffbootSha } = await applyModLayer(ram, log);
+    log(100, "DONE! ffsys.bin & ffboot.bin verified bit-for-bit.");
+    return { ffsys, ffsysSha, ffboot, ffbootSha };
+  }
+
+  const Engine = { PATCH, sha256Pure, sha256Hex, decompressMethod4, applyModLayer, buildFromDat };
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = Engine;
+    return;
+  }
+  root.ZiQuiKaAtEngine = Engine;
+
+  // --- Browser UI ---
+  const I18N = {
+    vi: {
+      badgeOffline: "100% Offline · Không gửi file lên mạng",
+      subtitle: "Tạo trực tiếp <code>ffsys.bin</code> và <code>ffboot.bin</code> ngay trên trình duyệt từ file <code>FPUPDATE.DAT</code> gốc của bạn. File HTML này chứa 0 byte firmware độc quyền của Fujifilm.",
+      feat1Title: "5 Film Simulation ISP Phần Cứng Mới",
+      feat1Desc: "Tích hợp trực tiếp trong menu gốc <code>Fn3</code> và <code>I.Q. → FILM SIMULATION</code> (Live View + ảnh JPEG gốc đồng bộ):",
+      feat2Title: "Thư Viện 50 Công Thức Màu (Recipe Library)",
+      feat2Desc: "Mở tại <code>MENU/OK → I.Q. → Trang 3 → [17] RECIPE LIBRARY</code>:",
+      feat2Li1: "50 công thức chân dung & film, xem trước trực tiếp trên Live View.",
+      feat2Li2: "Áp đầy đủ FilmSim + WB/Shift + Highlight/Shadow/Color/Sharpness/NR/DR/Grain, bấm <code>BACK</code> hoàn tác sạch.",
+      honestNote: "<strong>Lưu ý minh bạch phần cứng &amp; an toàn:</strong> 5 hồ sơ màu mới chạy trực tiếp trên phần cứng <strong>X-Processor Pro ISP</strong> của X100F (lấy cảm hứng từ X-Trans IV/V, không phải bản sao 3D LUT từng bit của chip X-Processor 4/5). Bản mod chỉ khởi động vào <strong>RAM từ thẻ SD</strong> — <strong>0 ghi Flash nội bộ, 0 sửa NVRAM</strong>. Bật máy bình thường hoặc rút thẻ SD là về 100% firmware gốc.",
+      s1Title: "Điều khoản sử dụng & quy tắc an toàn",
+      s1Terms: "<li>Dự án cộng đồng không chính thức, không liên quan đến FUJIFILM Corporation. Sử dụng tự chịu rủi ro (Beta / Community Preview, NO WARRANTY).</li><li>Chỉ dành cho <strong>Fujifilm X100F đang chạy đúng firmware 2.12</strong>. Bộ cài không chứa firmware gốc; bạn tự tải <code>FPUPDATE.DAT</code> từ trang chính thức của Fujifilm và không phân phối lại <code>FPUPDATE.DAT</code>, <code>ffsys.bin</code> hay <code>ffboot.bin</code>.</li><li><strong>KHÔNG</strong> chạy cập nhật firmware và <strong>KHÔNG</strong> vào service mode khi thẻ SD đang chứa <code>ffboot.bin</code>.</li><li>Luôn sao lưu ảnh trên thẻ SD trước khi chép file. Nếu máy treo: tắt máy, tháo pin/thẻ SD rồi bật lại bình thường để về firmware gốc.</li>",
+      s1Agree: "Tôi đã đọc và đồng ý điều khoản trên (và máy X100F của tôi đang ở firmware 2.12)",
+      s2Title: "Chọn file firmware chính thức FPUPDATE.DAT (X100F Ver. 2.12)",
+      metaSource: "Trang tải chính thức Fujifilm",
+      metaSize: "Kích thước bắt buộc",
+      dzTitle: "Kéo thả FPUPDATE.DAT vào đây hoặc bấm để chọn file",
+      dzSub: "File bị trình duyệt đổi tên như <code>FPUPDATE (1).DAT</code> vẫn hợp lệ (kiểm tra theo SHA-256). Xử lý hoàn toàn cục bộ trên máy bạn.",
+      btnBuild: "Tạo ffsys.bin & ffboot.bin",
+      btnDownloadFw: "Mở trang tải Fujifilm X100F ↗",
+      resTitle: "Thành công! Cả 2 file đã khớp chính xác SHA-256 từng byte.",
+      btnDlSys: "⬇ Tải ffsys.bin (2,048 B)",
+      btnDlBoot: "⬇ Tải ffboot.bin (44.97 MB)",
+      thBytes: "Kích thước",
+      s3Title: "Cách chép vào thẻ SD và khởi động trên X100F",
+      g1: "Chuẩn bị thẻ SD định dạng <strong>FAT32</strong> (thẻ &le; 32 GB có thể format ngay trong máy ảnh; thẻ &gt; 32 GB cần format FAT32 trên máy tính vì <code>exFAT</code> không boot được). Chép <strong>đúng 2 file</strong> <code>ffsys.bin</code> và <code>ffboot.bin</code> vào <strong>thư mục gốc</strong> của thẻ SD (cùng cấp với thư mục <code>DCIM</code>). <strong>KHÔNG</strong> chép <code>FPUPDATE.DAT</code> vào thẻ.",
+      g2: "Lắp thẻ vào X100F (đang tắt nguồn). Giữ đồng thời <span class=\"chord\">Nút bánh xe sau (Rear Command Dial)</span> + <span class=\"chord\">Nút Fn</span> rồi gạt công tắc nguồn <strong>ON</strong>.",
+      g2Cap: "(1) Giữ nút Fn trên đỉnh máy + (2) Nhấn thẳng bánh xe sau, đồng thời gạt nguồn ON",
+      g3: "Khi đèn LED trạng thái phía sau nháy <strong>XANH LÁ</strong> và màn hình bật lên (~1–2 giây), nhả cả hai phím. Bạn đã vào ZiQuiKaAt FujiOS!",
+      g4: "<strong>Sử dụng:</strong> bấm <code>Fn3</code> (hoặc <code>I.Q. → FILM SIMULATION</code>) để chọn 5 FilmSim phần cứng mới bên dưới <code>SEPIA</code>; bấm <code>MENU/OK → I.Q. → Trang 3 → [17] RECIPE LIBRARY</code> để chọn trong 50 công thức màu.",
+      g5: "<strong>Về 100% firmware gốc bất cứ lúc nào:</strong> chỉ cần tắt máy và gạt nguồn <strong>ON bình thường</strong> (không giữ tổ hợp phím), hoặc xóa <code>ffsys.bin</code> và <code>ffboot.bin</code> khỏi thẻ SD. (Lưu ý: nếu format thẻ trong máy ảnh thì 2 file này sẽ bị xóa theo — chỉ cần chép lại.)",
+      footerCredit: "SD-boot layer dựa trên OpenFugaku / FujiMod (GPL-2.0) · 0 byte firmware gốc"
+    },
+    en: {
+      badgeOffline: "100% Offline · Files never leave your device",
+      subtitle: "Build <code>ffsys.bin</code> and <code>ffboot.bin</code> directly inside your browser from your official <code>FPUPDATE.DAT</code>. This HTML file carries ZERO proprietary Fujifilm firmware bytes.",
+      feat1Title: "5 New Hardware ISP Film Simulations",
+      feat1Desc: "Integrated directly into stock <code>Fn3</code> and <code>I.Q. → FILM SIMULATION</code> menus (Live View + SOOC JPEG in sync):",
+      feat2Title: "50-Recipe Resident Library",
+      feat2Desc: "Open via <code>MENU/OK → I.Q. → Page 3 → [17] RECIPE LIBRARY</code>:",
+      feat2Li1: "50 curated portrait & film recipes with live preview right on Live View.",
+      feat2Li2: "Applies FilmSim + WB/Shift + Highlight/Shadow/Color/Sharpness/NR/DR/Grain; press <code>BACK</code> to cleanly revert.",
+      honestNote: "<strong>Honest Silicon &amp; Safety Note:</strong> The 5 new profiles run natively on the X100F's <strong>X-Processor Pro hardware ISP</strong> (inspired by X-Trans IV/V Film Simulations, not bit-identical copies of X-Processor 4/5 3D LUTs). This mod boots into <strong>volatile RAM from SD only</strong> — <strong>ZERO internal Flash writes, ZERO NVRAM edits</strong>. Normal power-on or removing the SD card returns to 100% stock.",
+      s1Title: "Terms of use & mandatory safety rules",
+      s1Terms: "<li>Unofficial community project, not affiliated with or endorsed by FUJIFILM Corporation. Experimental Beta / Community Preview — use at your own risk (NO WARRANTY).</li><li>Only for a <strong>Fujifilm X100F running firmware 2.12</strong>. No firmware is bundled; download official <code>FPUPDATE.DAT</code> directly from Fujifilm and do not redistribute <code>FPUPDATE.DAT</code>, <code>ffsys.bin</code>, or <code>ffboot.bin</code>.</li><li><strong>NEVER</strong> run a firmware update or enter service mode while an SD card with <code>ffboot.bin</code> is inserted.</li><li>Back up your SD card before copying new files. If the camera ever hangs: power off, remove battery/SD card, and power on normally to boot 100% stock firmware.</li>",
+      s1Agree: "I have read and accept the terms above (and my X100F is running firmware 2.12)",
+      s2Title: "Select official X100F Ver. 2.12 FPUPDATE.DAT",
+      metaSource: "Official Fujifilm download page",
+      metaSize: "Required exact size",
+      dzTitle: "Drag & drop FPUPDATE.DAT here or click to choose file",
+      dzSub: "Browser-renamed files like <code>FPUPDATE (1).DAT</code> work fine (verified by SHA-256). Processed 100% locally in your browser.",
+      btnBuild: "Build ffsys.bin & ffboot.bin",
+      btnDownloadFw: "Open Fujifilm X100F Download Page ↗",
+      resTitle: "Success! Both files matched their exact expected SHA-256 hashes.",
+      btnDlSys: "⬇ Download ffsys.bin (2,048 B)",
+      btnDlBoot: "⬇ Download ffboot.bin (44.97 MB)",
+      thBytes: "Size",
+      s3Title: "Copy to SD card & boot on your X100F",
+      g1: "Prepare a <strong>FAT32</strong> SD card (cards &le; 32 GB can be formatted in-camera; cards &gt; 32 GB must be formatted FAT32 on a computer because <code>exFAT</code> cannot SD-boot). Copy <strong>only</strong> <code>ffsys.bin</code> and <code>ffboot.bin</code> to the <strong>root directory</strong> of the SD card (next to <code>DCIM</code>). Do <strong>NOT</strong> copy <code>FPUPDATE.DAT</code> to the card.",
+      g2: "Insert the card into the powered-off X100F. Hold <span class=\"chord\">Rear Command Dial (press inward)</span> + <span class=\"chord\">Top Fn button</span> while switching power <strong>ON</strong>.",
+      g2Cap: "(1) Hold top Fn button + (2) Press Rear Command Dial inward while switching power ON",
+      g3: "Once the rear status LED flashes <strong>GREEN</strong> and the screen wakes (~1–2 s), release both buttons. Welcome to ZiQuiKaAt FujiOS!",
+      g4: "<strong>Usage:</strong> press <code>Fn3</code> (or <code>I.Q. → FILM SIMULATION</code>) to pick the 5 new hardware FilmSims below <code>SEPIA</code>; press <code>MENU/OK → I.Q. → Page 3 → [17] RECIPE LIBRARY</code> for all 50 recipes.",
+      g5: "<strong>Return to 100% stock anytime:</strong> simply power on normally (without holding the button combo), or delete <code>ffsys.bin</code> and <code>ffboot.bin</code> from the SD card. (Note: formatting the card in-camera erases these 2 files — just copy them back.)",
+      footerCredit: "SD-boot layer based on OpenFugaku / FujiMod (GPL-2.0) · ZERO proprietary firmware bytes"
+    }
+  };
+
+  let curLang = "vi";
+  let selectedFile = null;
+  let builtResult = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  function setLang(lang) {
+    curLang = lang;
+    document.documentElement.lang = lang;
+    $("btnVi").classList.toggle("active", lang === "vi");
+    $("btnEn").classList.toggle("active", lang === "en");
+    const dict = I18N[lang];
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const key = el.getAttribute("data-i18n");
+      if (dict[key] !== undefined) el.innerHTML = dict[key];
+    });
+  }
+
+  function updateControls() {
+    const agreed = $("chkTerms").checked;
+    $("dropzone").classList.toggle("disabled", !agreed);
+    $("btnBuild").disabled = !(agreed && selectedFile);
+  }
+
+  function appendLog(msg, cls) {
+    const span = document.createElement("div");
+    if (cls) span.className = cls;
+    span.textContent = msg;
+    $("logBox").appendChild(span);
+    $("logBox").scrollTop = $("logBox").scrollHeight;
+  }
+
+  function triggerDownload(bytes, filename) {
+    const blob = new Blob([bytes], { type: "application/octet-stream" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
+  }
+
+  function pickFile(file) {
+    if (!file) return;
+    selectedFile = file;
+    builtResult = null;
+    $("resultBox").classList.remove("show");
+    $("dzFileName").textContent = file.name + " (" + file.size.toLocaleString() + " bytes)";
+    updateControls();
+  }
+
+  $("btnVi").addEventListener("click", () => setLang("vi"));
+  $("btnEn").addEventListener("click", () => setLang("en"));
+  $("chkTerms").addEventListener("change", updateControls);
+
+  $("dropzone").addEventListener("click", () => {
+    if ($("chkTerms").checked) $("fileInput").click();
+  });
+  $("dropzone").addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && $("chkTerms").checked) {
+      e.preventDefault();
+      $("fileInput").click();
+    }
+  });
+  $("fileInput").addEventListener("change", (e) => pickFile(e.target.files[0]));
+  $("dropzone").addEventListener("dragover", (e) => {
+    e.preventDefault();
+    if ($("chkTerms").checked) $("dropzone").classList.add("dragover");
+  });
+  $("dropzone").addEventListener("dragleave", () => $("dropzone").classList.remove("dragover"));
+  $("dropzone").addEventListener("drop", (e) => {
+    e.preventDefault();
+    $("dropzone").classList.remove("dragover");
+    if ($("chkTerms").checked && e.dataTransfer.files.length) pickFile(e.dataTransfer.files[0]);
+  });
+
+  $("btnBuild").addEventListener("click", async () => {
+    if (!selectedFile || !$("chkTerms").checked) return;
+    $("btnBuild").disabled = true;
+    $("resultBox").classList.remove("show");
+    $("progressWrap").classList.add("show");
+    $("logBox").innerHTML = "";
+    $("barFill").style.width = "2%";
+    const t0 = performance.now();
+
+    try {
+      appendLog("Reading " + selectedFile.name + " into browser memory...", "dim");
+      const ab = await selectedFile.arrayBuffer();
+      const dat = new Uint8Array(ab);
+      await new Promise((r) => setTimeout(r, 20));
+
+      const res = await buildFromDat(dat, (pct, msg) => {
+        $("barFill").style.width = pct + "%";
+        appendLog("[" + String(pct).padStart(3, " ") + "%] " + msg, pct === 100 ? "ok" : "");
+      });
+
+      const dt = ((performance.now() - t0) / 1000).toFixed(2);
+      appendLog("Completed in " + dt + " s — ZERO bytes left your device.", "ok");
+      builtResult = res;
+      $("outSysSha").textContent = res.ffsysSha;
+      $("outBootSha").textContent = res.ffbootSha;
+      $("resultBox").classList.add("show");
+    } catch (err) {
+      $("barFill").style.width = "100%";
+      appendLog("ERROR: " + (err && err.message ? err.message : String(err)), "err");
+    } finally {
+      updateControls();
+    }
+  });
+
+  $("btnDlSys").addEventListener("click", () => {
+    if (builtResult) triggerDownload(builtResult.ffsys, "ffsys.bin");
+  });
+  $("btnDlBoot").addEventListener("click", () => {
+    if (builtResult) triggerDownload(builtResult.ffboot, "ffboot.bin");
+  });
+
+  if (PATCH && PATCH.name) {
+    $("footerMeta").textContent = PATCH.name + " · GNU GPL v2";
+  }
+  setLang("vi");
+  updateControls();
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+</body>
+</html>

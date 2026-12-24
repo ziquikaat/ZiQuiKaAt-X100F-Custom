@@ -23,3 +23,6 @@ card-readback.json
 # Only these verified portable recipe data files are tracked
 !recipe-library/host-compatible.zqf
 !recipe-library/host-extended-107.zqf
+
+# Local SD builder outputs & backups
+out/

@@ -29,6 +29,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 import struct
 import subprocess
 import sys
@@ -72,6 +73,10 @@ HOOK_SITES: list[tuple[str, int, list[int], str]] = [
     ("tramp_guard_bb650c",  0x00BB650C, [0xE92D4810], "b"),
     ("tramp_guard_bb639c",  0x00BB639C, [0xE92D4810], "b"),
     ("tramp_back_key",      0x013F78F4, [0xE92D4818], "b"),
+    ("tramp_isp_post",      0x014D81A0, [0xE8BD89F0], "b"),
+    ("tramp_prop_check",    0x014C448C, [0xE92D4830], "b"),
+    ("tramp_t3_fs_diff",    0x0165F5C0, [0xE1530002], "b"),
+    ("tramp_lv_upload",     0x014D859C, [0xE92D4800], "b"),
 ]
 
 # Stock I.Q. menu descriptor (req=0x32) at 0x00E70C20:
@@ -82,6 +87,66 @@ ADDR_IQ_ROWS_PTR = 0x00E70C30
 ADDR_IQ_DISP_PTR = 0x00E70C34
 ORIG_IQ_ROWS_ADDR = 0x00E8A164
 ORIG_IQ_DISP_ADDR = 0x00E67544
+
+# Stock native Film Simulation descriptors (prop=0x01D6):
+# - Fn3 direct FilmSim menu: 0x00E85E94 (req=0x0D, page=11)
+# - I.Q. -> [3] FILM SIMULATION: 0x00E69F1C (req=0x32, page=8)
+ADDR_FN3_FS_ROWS_PTR = 0x00E85EA4
+ADDR_FN3_FS_DISP_PTR = 0x00E85EA8
+ORIG_FN3_FS_ROWS_ADDR = 0x00E7E9D8
+ORIG_FN3_FS_DISP_ADDR = 0x00E67B44
+
+ADDR_IQ_FS_ROWS_PTR = 0x00E69F2C
+ADDR_IQ_FS_DISP_PTR = 0x00E69F30
+ORIG_IQ_FS_ROWS_ADDR = 0x00E6CE48
+ORIG_IQ_FS_DISP_ADDR = 0x00E83FAC
+
+STOCK_FN3_FS_ROWS: list[tuple[int, int]] = [
+    (0x00000000, 0x00000000),  # PROVIA
+    (0x00000003, 0x00000000),  # Velvia
+    (0x00000001, 0x00000000),  # ASTIA
+    (0x0000000E, 0x00000000),  # CLASSIC CHROME
+    (0x0000000D, 0x00000000),  # PRO Neg. Hi
+    (0x0000000C, 0x00000000),  # PRO Neg. Std
+    (0x0000000F, 0x00E915A0),  # ACROS (Fn3 submenu)
+    (0x00000007, 0x00E84B88),  # MONOCHROME (Fn3 submenu)
+    (0x00000005, 0x00000000),  # SEPIA
+]
+STOCK_IQ_FS_ROWS: list[tuple[int, int]] = [
+    (0x00000000, 0x00000000),  # PROVIA
+    (0x00000003, 0x00000000),  # Velvia
+    (0x00000001, 0x00000000),  # ASTIA
+    (0x0000000E, 0x00000000),  # CLASSIC CHROME
+    (0x0000000D, 0x00000000),  # PRO Neg. Hi
+    (0x0000000C, 0x00000000),  # PRO Neg. Std
+    (0x0000000F, 0x00E9B5C8),  # ACROS (I.Q. submenu)
+    (0x00000007, 0x00E924E4),  # MONOCHROME (I.Q. submenu)
+    (0x00000005, 0x00000000),  # SEPIA
+]
+# First 5 words of each stock 12-word (48 B) FilmSim display record:
+# (icon, iq_thumb, str_id, desc_str_id, bar_icon) — Fn3 uses iq_thumb=0
+STOCK_FS_DISP_5W: list[tuple[int, int, int, int, int]] = [
+    (0x044A, 0xFF00058A, 0x0475, 0x0162, 0xFF000475),  # PROVIA
+    (0x044A, 0xFF00058B, 0x0476, 0x0165, 0xFF000476),  # Velvia
+    (0x044A, 0xFF00058C, 0x0477, 0x0168, 0xFF000477),  # ASTIA
+    (0x044A, 0xFF00058D, 0x047E, 0x0515, 0xFF000478),  # CLASSIC CHROME
+    (0x044A, 0xFF00058E, 0x0478, 0x016B, 0xFF000479),  # PRO Neg. Hi
+    (0x044A, 0xFF00058F, 0x0479, 0x016E, 0xFF00047A),  # PRO Neg. Std
+    (0x044A, 0x00000000, 0x0000, 0x0000, 0x00000000),  # ACROS
+    (0x044A, 0x00000000, 0x0000, 0x0000, 0x00000000),  # MONOCHROME
+    (0x044A, 0xFF000590, 0x047F, 0x017E, 0xFF00047B),  # SEPIA
+]
+
+P2B_FS_TOK_BASE = 0x00000020
+P2B_FS_STR_NAME_BASE = 0x00000A47  # 0x0A47..0x0A4B (empty/unused <= 0xAF3)
+P2B_FS_STR_DESC_BASE = 0x00000A4C  # 0x0A4C..0x0A50 (empty/unused <= 0xAF3)
+P2B_CUSTOM_FILMSIMS: list[tuple[int, str, str, int, int]] = [
+    (0x20, "CLASSIC Neg.",   "Hard contrast, cyan shadow", 0xFF00058D, 0xFF000478),
+    (0x21, "ETERNA/CINEMA",  "Soft cinema tone, subdued",  0xFF00058F, 0xFF00047A),
+    (0x22, "ETERNA BLEACH",  "High contrast, low chroma",  0xFF00058D, 0xFF000478),
+    (0x23, "NOSTALGIC Neg.", "Amber highs, rich shadows",  0xFF00058E, 0xFF000479),
+    (0x24, "REALA ACE",      "True color, crisp tonality", 0xFF00058A, 0xFF000475),
+]
 
 STOCK_IQ_ROWS: list[tuple[int, int]] = [
     (0x0000003D, 0x00E6EB5C),  # [0]  IMAGE SIZE
@@ -127,6 +192,7 @@ FILM_SIM_BAR_ICON_ID = 0xFF000475
 
 C_SOURCES = [
     "standalone/x100f_p1_active50_native.c",
+    "standalone/x100f_p2_filmsim.c",
     "standalone/x100f_active50_resident_core.c",
     "standalone/x100f_recipe_projection.c",
     "standalone/x100f_recipe_ram.c",
@@ -341,6 +407,97 @@ def generate_ui_data_c(pack: bytes, names: list[str], descs: list[str]) -> str:
         )
     lines.append("};")
     lines.append("")
+
+    # P2-B: 5 custom hardware Film Simulation UTF-16LE names & descriptions
+    # (str_id 0x0A47..0x0A4B names, 0x0A4C..0x0A50 descriptions; empty/unused <= 0xAF3)
+    for idx, (_tok, name, desc, _thumb, _bar) in enumerate(P2B_CUSTOM_FILMSIMS):
+        u_name = [ord(ch) for ch in name] + [0]
+        u_desc = [ord(ch) for ch in desc] + [0]
+        lines.append(
+            '__attribute__((section(".rodata.zqp1_iq"), aligned(2), used)) '
+            f"static const uint16_t zqp2_fs_name_{idx}[{len(u_name)}] = {{ "
+            + ", ".join(f"0x{c:04x}u" for c in u_name)
+            + " };"
+        )
+        lines.append(
+            '__attribute__((section(".rodata.zqp1_iq"), aligned(2), used)) '
+            f"static const uint16_t zqp2_fs_desc_{idx}[{len(u_desc)}] = {{ "
+            + ", ".join(f"0x{c:04x}u" for c in u_desc)
+            + " };"
+        )
+    lines.append('__attribute__((section(".rodata.zqp1_iq"), aligned(4), used))')
+    lines.append(
+        f"const uint16_t *const g_zqp2_fs_utf16_ptrs[{len(P2B_CUSTOM_FILMSIMS) * 2}] = {{"
+    )
+    for idx in range(len(P2B_CUSTOM_FILMSIMS)):
+        lines.append(f"    zqp2_fs_name_{idx},")
+    for idx in range(len(P2B_CUSTOM_FILMSIMS)):
+        lines.append(f"    zqp2_fs_desc_{idx},")
+    lines.append("};")
+    lines.append("")
+
+    # Extended Fn3 FilmSim rows (9 stock + 5 custom + sentinel = 15 entries)
+    total_fs = len(STOCK_FN3_FS_ROWS) + len(P2B_CUSTOM_FILMSIMS)
+    lines.append('__attribute__((section(".rodata.zqp1_iq"), aligned(4), used))')
+    lines.append(f"const uint32_t g_zqp2_fn3_fs_rows[{(total_fs + 1) * 2}] = {{")
+    for tok, sub in STOCK_FN3_FS_ROWS:
+        lines.append(f"    0x{tok:08x}u, 0x{sub:08x}u,")
+    for tok, _n, _d, _t, _b in P2B_CUSTOM_FILMSIMS:
+        lines.append(f"    0x{tok:08x}u, 0x00000000u,")
+    lines.append("    0x7ffffffeu, 0x00000000u,")
+    lines.append("};")
+    lines.append("")
+
+    # Extended I.Q. FilmSim rows (9 stock + 5 custom + sentinel = 15 entries)
+    lines.append('__attribute__((section(".rodata.zqp1_iq"), aligned(4), used))')
+    lines.append(f"const uint32_t g_zqp2_iq_fs_rows[{(total_fs + 1) * 2}] = {{")
+    for tok, sub in STOCK_IQ_FS_ROWS:
+        lines.append(f"    0x{tok:08x}u, 0x{sub:08x}u,")
+    for tok, _n, _d, _t, _b in P2B_CUSTOM_FILMSIMS:
+        lines.append(f"    0x{tok:08x}u, 0x00000000u,")
+    lines.append("    0x7ffffffeu, 0x00000000u,")
+    lines.append("};")
+    lines.append("")
+
+    # Extended Fn3 FilmSim display table (14 x 48 B; thumb word = 0 matching stock Fn3)
+    lines.append('__attribute__((section(".rodata.zqp1_iq"), aligned(4), used))')
+    lines.append(f"const uint32_t g_zqp2_fn3_fs_disp[{total_fs * 12}] = {{")
+    for icon, _thumb, sid, dsid, bar in STOCK_FS_DISP_5W:
+        lines.append(
+            f"    0x{icon:08x}u, 0x00000000u, 0x{sid:08x}u, 0x{dsid:08x}u, 0x{bar:08x}u, "
+            "0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, "
+            "0x00000000u, 0x00000000u,"
+        )
+    for idx, (_tok, _n, _d, _thumb, bar) in enumerate(P2B_CUSTOM_FILMSIMS):
+        sid = P2B_FS_STR_NAME_BASE + idx
+        dsid = P2B_FS_STR_DESC_BASE + idx
+        lines.append(
+            f"    0x{FILM_SIM_ICON_ID:08x}u, 0x00000000u, 0x{sid:08x}u, 0x{dsid:08x}u, 0x{bar:08x}u, "
+            "0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, "
+            "0x00000000u, 0x00000000u,"
+        )
+    lines.append("};")
+    lines.append("")
+
+    # Extended I.Q. FilmSim display table (14 x 48 B; keeps stock thumb canister icons)
+    lines.append('__attribute__((section(".rodata.zqp1_iq"), aligned(4), used))')
+    lines.append(f"const uint32_t g_zqp2_iq_fs_disp[{total_fs * 12}] = {{")
+    for icon, thumb, sid, dsid, bar in STOCK_FS_DISP_5W:
+        lines.append(
+            f"    0x{icon:08x}u, 0x{thumb:08x}u, 0x{sid:08x}u, 0x{dsid:08x}u, 0x{bar:08x}u, "
+            "0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, "
+            "0x00000000u, 0x00000000u,"
+        )
+    for idx, (_tok, _n, _d, thumb, bar) in enumerate(P2B_CUSTOM_FILMSIMS):
+        sid = P2B_FS_STR_NAME_BASE + idx
+        dsid = P2B_FS_STR_DESC_BASE + idx
+        lines.append(
+            f"    0x{FILM_SIM_ICON_ID:08x}u, 0x{thumb:08x}u, 0x{sid:08x}u, 0x{dsid:08x}u, 0x{bar:08x}u, "
+            "0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, "
+            "0x00000000u, 0x00000000u,"
+        )
+    lines.append("};")
+    lines.append("")
     return "\n".join(lines)
 
 
@@ -404,9 +561,9 @@ def compile_and_link(work_dir: Path) -> dict[str, Any]:
         "clang",
         "--target=armv7a-none-eabi",
         "-mcpu=cortex-a7",
-        "-marm",
+        "-mthumb",
         "-mfloat-abi=soft",
-        "-Os",
+        "-Oz",
         "-std=c99",
         "-ffreestanding",
         "-fno-builtin",
@@ -528,8 +685,53 @@ def compile_and_link(work_dir: Path) -> dict[str, Any]:
 
     # Verify trampolines & header match linked symbols
     tramp_addrs = {name: syms[name] for name, _, _, _ in HOOK_SITES}
-    if code_bytes[:8] != b"ZQP1A50\x00":
-        raise RuntimeError("Missing ZQP1A50 header magic at Region B start")
+    if code_bytes[:8] != b"ZQP2FS5\x00":
+        raise RuntimeError("Missing ZQP2FS5 header magic at Region B start")
+
+    # Fail-closed ARM/Thumb interworking & zero-VFP audit on linked ELF
+    dis_out = subprocess.run(
+        ["arm-none-eabi-objdump", "-d", str(elf_path)],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    if re.search(
+        r"\b(vldr|vstr|vmov|vadd|vsub|vmul|vmla|vdiv|vcvt|vpush|vpop|fld|fst|fadd|fmul)\b",
+        dis_out,
+    ):
+        raise RuntimeError("VFP/NEON instruction found in linked ELF (forbidden)")
+
+    sym_isa: dict[str, str] = {}
+    cur_sym: str | None = None
+    dis_lines = dis_out.splitlines()
+    for line in dis_lines:
+        m_sym = re.match(r"^([0-9a-f]{8}) <([^>]+)>:", line)
+        if m_sym:
+            cur_sym = m_sym.group(2)
+            continue
+        m_ins = re.match(r"^\s+([0-9a-f]+):\s+([0-9a-f]+(?:\s+[0-9a-f]+)?)\s+(\S+)", line)
+        if m_ins and cur_sym and cur_sym not in sym_isa:
+            enc = m_ins.group(2).strip()
+            sym_isa[cur_sym] = "ARM" if (len(enc) == 8 and " " not in enc) else "THUMB"
+
+    for line in dis_lines:
+        m_call = re.match(
+            r"^\s+([0-9a-f]+):\s+([0-9a-f]+(?:\s+[0-9a-f]+)?)\s+(blx|bl)\s+([0-9a-f]+)\s+<([^>+]+)>",
+            line,
+        )
+        if not m_call:
+            continue
+        addr_hex, enc, op, _tgt, callee = m_call.groups()
+        caller_isa = "ARM" if (len(enc.strip()) == 8 and " " not in enc.strip()) else "THUMB"
+        callee_isa = sym_isa.get(callee)
+        if callee_isa is None:
+            raise RuntimeError(f"Unknown callee ISA for {callee} at 0x{addr_hex}")
+        need_blx = caller_isa != callee_isa
+        if need_blx != (op == "blx"):
+            raise RuntimeError(
+                f"ARM/Thumb interworking bug at 0x{addr_hex}: "
+                f"{caller_isa} `{op}` -> {callee_isa} <{callee}>"
+            )
 
     return {
         "elf_path": elf_path,
@@ -560,6 +762,7 @@ def compile_and_link(work_dir: Path) -> dict[str, Any]:
         "recipe_count": len(names),
         "first_recipe": names[0],
         "last_recipe": names[-1],
+        "custom_filmsims": [n for _t, n, _d, _th, _b in P2B_CUSTOM_FILMSIMS],
     }
 
 
@@ -587,7 +790,6 @@ def patch_firmware(
         # 1. Verify all target zero caves (Region A, Region B code + BSS) are 100% 0x00
         data_bytes: bytes = res["data_bytes"]
         code_bytes: bytes = res["code_bytes"]
-        bss_start = res["symbols"]["__zqp1_bss_start"]
         bss_end = res["symbols"]["__zqp1_bss_end"]
 
         if any(b != 0 for b in buf[REGION_A_BASE : REGION_A_BASE + len(data_bytes)]):
@@ -604,7 +806,7 @@ def patch_firmware(
             )
         struct.pack_into("<I", buf, ADDR_L2_CAP, NEW_L2_CAP)
 
-        # 3. Verify stock I.Q. tables bit-for-bit and patch 0x00E70C30/0x00E70C34
+        # 3a. Verify stock I.Q. tables bit-for-bit and patch 0x00E70C30/0x00E70C34
         expected_iq_rows = b"".join(
             struct.pack("<2I", tok, child) for tok, child in STOCK_IQ_ROWS
         ) + struct.pack("<2I", 0x7FFFFFFE, 0)
@@ -629,7 +831,49 @@ def patch_firmware(
         struct.pack_into("<I", buf, ADDR_IQ_ROWS_PTR, new_iq_rows_ptr)
         struct.pack_into("<I", buf, ADDR_IQ_DISP_PTR, new_iq_disp_ptr)
 
-        # 4. Verify and patch all 8 clean function-entry hooks (Fn3 100% stock!)
+        # 3b. Verify stock Fn3 & I.Q. Film Simulation tables bit-for-bit and patch ptrs
+        exp_fn3_rows = b"".join(
+            struct.pack("<2I", tok, sub) for tok, sub in STOCK_FN3_FS_ROWS
+        ) + struct.pack("<2I", 0x7FFFFFFE, 0)
+        if raw[ORIG_FN3_FS_ROWS_ADDR : ORIG_FN3_FS_ROWS_ADDR + len(exp_fn3_rows)] != exp_fn3_rows:
+            raise RuntimeError("Stock Fn3 FilmSim row table at 0x00E7E9D8 mismatch!")
+        exp_fn3_disp = b"".join(
+            struct.pack("<12I", icon, 0, sid, dsid, bar, 0, 0, 0, 0, 0, 0, 0)
+            for icon, _th, sid, dsid, bar in STOCK_FS_DISP_5W
+        )
+        if raw[ORIG_FN3_FS_DISP_ADDR : ORIG_FN3_FS_DISP_ADDR + len(exp_fn3_disp)] != exp_fn3_disp:
+            raise RuntimeError("Stock Fn3 FilmSim disp table at 0x00E67B44 mismatch!")
+
+        exp_iq_fs_rows = b"".join(
+            struct.pack("<2I", tok, sub) for tok, sub in STOCK_IQ_FS_ROWS
+        ) + struct.pack("<2I", 0x7FFFFFFE, 0)
+        if raw[ORIG_IQ_FS_ROWS_ADDR : ORIG_IQ_FS_ROWS_ADDR + len(exp_iq_fs_rows)] != exp_iq_fs_rows:
+            raise RuntimeError("Stock I.Q. FilmSim row table at 0x00E6CE48 mismatch!")
+        exp_iq_fs_disp = b"".join(
+            struct.pack("<12I", icon, th, sid, dsid, bar, 0, 0, 0, 0, 0, 0, 0)
+            for icon, th, sid, dsid, bar in STOCK_FS_DISP_5W
+        )
+        if raw[ORIG_IQ_FS_DISP_ADDR : ORIG_IQ_FS_DISP_ADDR + len(exp_iq_fs_disp)] != exp_iq_fs_disp:
+            raise RuntimeError("Stock I.Q. FilmSim disp table at 0x00E83FAC mismatch!")
+
+        menu_ptr_patches: list[tuple[str, int, int, int]] = [
+            ("iq_rows_ptr",     ADDR_IQ_ROWS_PTR,     ORIG_IQ_ROWS_ADDR,     new_iq_rows_ptr),
+            ("iq_disp_ptr",     ADDR_IQ_DISP_PTR,     ORIG_IQ_DISP_ADDR,     new_iq_disp_ptr),
+            ("fn3_fs_rows_ptr", ADDR_FN3_FS_ROWS_PTR, ORIG_FN3_FS_ROWS_ADDR, res["symbols"]["g_zqp2_fn3_fs_rows"]),
+            ("fn3_fs_disp_ptr", ADDR_FN3_FS_DISP_PTR, ORIG_FN3_FS_DISP_ADDR, res["symbols"]["g_zqp2_fn3_fs_disp"]),
+            ("iq_fs_rows_ptr",  ADDR_IQ_FS_ROWS_PTR,  ORIG_IQ_FS_ROWS_ADDR,  res["symbols"]["g_zqp2_iq_fs_rows"]),
+            ("iq_fs_disp_ptr",  ADDR_IQ_FS_DISP_PTR,  ORIG_IQ_FS_DISP_ADDR,  res["symbols"]["g_zqp2_iq_fs_disp"]),
+        ]
+        for label, site, expect, new_val in menu_ptr_patches[2:]:
+            got = struct.unpack_from("<I", buf, site)[0]
+            if got != expect:
+                raise RuntimeError(
+                    f"Descriptor ptr mismatch for {label} at 0x{site:08x}: "
+                    f"0x{got:08x} != 0x{expect:08x}"
+                )
+            struct.pack_into("<I", buf, site, new_val)
+
+        # 4. Verify and patch all 9 clean function hooks
         hook_records = []
         for sym_name, addr, expected_words, mode in HOOK_SITES:
             target = res["tramp_addrs"][sym_name]
@@ -665,12 +909,12 @@ def patch_firmware(
         buf[REGION_A_BASE : REGION_A_BASE + len(data_bytes)] = data_bytes
         buf[REGION_B_BASE : REGION_B_BASE + len(code_bytes)] = code_bytes
 
-        # 6. Double-check Owner Full preload gap [0x103000..0x103200) and Fn3 sites untouched
+        # 6. Double-check Owner Full preload gap [0x103000..0x103200) and Fn3 button dispatch untouched
         if buf[PRELOAD_GAP_LO:PRELOAD_GAP_HI] != raw[PRELOAD_GAP_LO:PRELOAD_GAP_HI]:
             raise RuntimeError("Owner Full preload gap was unexpectedly modified!")
         for fn3_addr in (0x00BEDC2C, 0x014AD610, 0x00BEC034):
             if buf[fn3_addr : fn3_addr + 4] != raw[fn3_addr : fn3_addr + 4]:
-                raise RuntimeError(f"Stock Fn3 site 0x{fn3_addr:08x} was modified!")
+                raise RuntimeError(f"Stock Fn3 dispatch site 0x{fn3_addr:08x} was modified!")
 
         out_bytes = bytes(buf)
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -678,8 +922,12 @@ def patch_firmware(
         out_sha = sha256_bytes(out_bytes)
 
         manifest = {
-            "build_type": "x100f_212_p1_iq_menu_active50",
-            "entry_point": "I.Q. -> Page 3 -> [17] RECIPE LIBRARY (Fn3 100% stock)",
+            "build_type": "x100f_212_p1_iq_menu_p2b_native_filmsims",
+            "entry_points": [
+                "Fn3 & I.Q. -> FILM SIMULATION (9 stock + 5 P2-B hardware ISP FilmSims)",
+                "I.Q. -> Page 3 -> [17] RECIPE LIBRARY (50 resident recipes)",
+            ],
+            "custom_filmsims": res["custom_filmsims"],
             "input_size": len(raw),
             "input_sha256": in_sha,
             "output_size": len(out_bytes),
@@ -693,19 +941,14 @@ def patch_firmware(
                 "original": f"0x{ORIG_L2_CAP:08x}",
                 "patched": f"0x{NEW_L2_CAP:08x}",
             },
-            "iq_menu_patches": [
+            "menu_descriptor_patches": [
                 {
-                    "field": "iq_rows_ptr",
-                    "site": f"0x{ADDR_IQ_ROWS_PTR:08x}",
-                    "original": f"0x{ORIG_IQ_ROWS_ADDR:08x}",
-                    "patched": f"0x{new_iq_rows_ptr:08x}",
-                },
-                {
-                    "field": "iq_disp_ptr",
-                    "site": f"0x{ADDR_IQ_DISP_PTR:08x}",
-                    "original": f"0x{ORIG_IQ_DISP_ADDR:08x}",
-                    "patched": f"0x{new_iq_disp_ptr:08x}",
-                },
+                    "field": label,
+                    "site": f"0x{site:08x}",
+                    "original": f"0x{expect:08x}",
+                    "patched": f"0x{new_val:08x}",
+                }
+                for label, site, expect, new_val in menu_ptr_patches
             ],
             "hooks": hook_records,
             "layout": res["layout"],
@@ -715,8 +958,9 @@ def patch_firmware(
                 "nvram_writes": 0,
                 "c1_c7_writes": 0,
                 "nor_flash_writes": 0,
+                "iq_db_ram_mutated": False,
                 "custom_wb_writes": 0,
-                "fn3_stock_untouched": True,
+                "fn3_dispatch_stock_untouched": True,
                 "preload_gap_preserved": True,
                 "hardware_tested": False,
             },

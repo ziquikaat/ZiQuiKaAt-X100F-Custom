@@ -1,141 +1,223 @@
-# ZiQuiKaAt Fuji OS — X100F Edition
+# ZiQuiKaAt FujiOS — X100F 2.12 SD Card Builder
 
-The current build is an offline Windows host tool and an X100F research workspace.
-The target is stock firmware 2.12. See [project status](docs/STATUS.md) and
-[firmware and recovery evidence](docs/X100F-2.12.md).
+[Tiếng Việt](#tiếng-việt) · [English](#english) · [Trình tạo HTML Offline](ZiQuiKaAt-FujiOS-Builder.html) · [Ghi công / Credits](CREDITS.md) · [Điều khoản / Terms](TERMS.txt)
 
-## Host preset library
+---
 
-Run from the project directory with Python 3.14, the version verified on JUNSU.
-The tool uses the Python standard library and local files.
+## Tiếng Việt
 
-~~~powershell
-python -B -m unittest discover -s tests -v
-python -B tools/preset_vault.py --root local-vault import recipes.json
-python -B tools/preset_vault.py --root local-vault list --category "Street"
-python -B tools/preset_vault.py --root local-vault export recipes-export.json
-python -B tools/preset_vault.py --root local-vault status
-~~~
+### Đây là gì
 
-Import replaces the library with the complete JSON list. Input can contain up to
-255 distinct IDs from 1 to 255. Names and optional categories support UTF-8.
-The settings object holds portable application data. X100F parameter mapping is
-still under research.
+Bộ công cụ nguồn mở tạo thẻ SD khởi động vào RAM cho **Fujifilm X100F chạy firmware 2.12**, sinh ra đúng 2 file `ffsys.bin` (2.048 byte) và `ffboot.bin` (44.969.984 byte) ngay trên máy tính hoặc trình duyệt của bạn từ file firmware chính thức `FPUPDATE.DAT`. Mất khoảng **3–5 giây**.
 
-~~~json
-[{"id":1,"name":"Evening walk","category":"Street","settings":{"example":1}}]
-~~~
+**Kho mã nguồn này KHÔNG chứa:**
+- bất kỳ byte firmware độc quyền nào của Fujifilm (`FPUPDATE.DAT`, `ffsys.bin`, `ffboot.bin`);
+- bản sao bảng menu hay dữ liệu trích từ firmware (6 phần tiền tố bảng menu gốc được máy bạn tự sao chép động từ `FPUPDATE.DAT` lúc dựng file);
+- bản sao lưu cá nhân của máy ảnh hay file nhị phân chưa qua kiểm duyệt.
 
-The first save writes two checksummed copies. Later saves alternate between the
-two slots so the previous generation stays available. If one slot fails checksum
-or disappears, the library loads the highest valid remaining generation. Run
-`repair` to rebuild redundancy from that generation. A power or storage failure
-after one initial write may require `status` followed by `repair`.
+**Tính năng trên X100F (bản v5 — Beta / Community Preview):**
 
-~~~powershell
-python -B tools/preset_vault.py --root local-vault repair
-python -B tools/preset_vault.py --root local-vault backup "E:/YOUR-BACKUP-FOLDER/recipes.fuji-backup.json"
-python -B tools/preset_vault.py --root restored-vault restore "E:/YOUR-BACKUP-FOLDER/recipes.fuji-backup.json"
-~~~
+| Tính năng | Ở đâu trên máy |
+|---|---|
+| **5 Film Simulation ISP phần cứng mới**: `CLASSIC Neg.`, `ETERNA/CINEMA`, `ETERNA BLEACH`, `NOSTALGIC Neg.`, `REALA ACE` (Live View + ảnh JPEG gốc đồng bộ) | Nhấn `Fn3` hoặc `MENU/OK → I.Q. → FILM SIMULATION` (nằm ngay dưới `SEPIA`) |
+| **Thư viện 50 công thức màu** (áp đầy đủ FilmSim, WB/WB Shift, Highlight, Shadow, Color, Sharpness, NR, DR, Grain; xem trước trực tiếp trên Live View; bấm `BACK` hoàn tác sạch) | `MENU/OK → I.Q. → Trang 3 → [17] RECIPE LIBRARY` |
+| **Đèn LED xanh báo boot thẻ SD** (nháy xanh lá ngay khi giữ đúng tổ hợp phím khởi động) | Đèn trạng thái phía sau máy ảnh |
+| **0 ghi Flash nội bộ · 0 sửa NVRAM** (chỉ chạy trong RAM; bật máy bình thường hoặc rút thẻ là về 100% firmware gốc) | Khởi động song song an toàn từ thẻ SD |
 
-Use an existing folder on a separate volume for the backup. Export and backup
-require a new output file. Backup preserves the snapshot generation and includes
-a SHA-256 checksum. Restore seeds both copies in a fresh vault and preserves the
-source snapshot generation. Keep the original vault if both copies are damaged.
-Version 1 snapshots and the original recipe-list format remain readable. The
-original bootstrap can only read version 1 snapshots.
+> **Lưu ý minh bạch phần cứng:** 5 hồ sơ `CLASSIC Neg.`, `ETERNA/CINEMA`, `ETERNA BLEACH`, `NOSTALGIC Neg.`, `REALA ACE` chạy trực tiếp trên phần cứng **X-Processor Pro ISP** của X100F (ma trận 3×3 RGB CCM, đường cong gamma 28 điểm độc lập R/G/B, đường cong tone 22 điểm, ma trận sắc độ 2×2 và chroma-by-luma 5 dải). Đây là các hồ sơ ISP phần cứng lấy cảm hứng từ Film Simulation đời X-Trans IV/V — **không** phải bản sao 3D LUT từng bit của chip X-Processor 4/5.
 
-## Firmware evidence
+---
 
-~~~powershell
-python -B tools/verify_firmware.py --catalog-only
-python -B tools/verify_firmware.py "PATH_TO_OFFICIAL_FPUPDATE.DAT"
-python -B tools/verify_firmware.py --boot-rom "PATH_TO_LOCAL_BOOT_ROM.BIN"
-python -B tools/verify_firmware.py "PATH_TO_OFFICIAL_FPUPDATE.DAT" --boot-rom "PATH_TO_LOCAL_BOOT_ROM.BIN"
-~~~
+### Cần chuẩn bị
 
-The first command reports upstream catalog entries. The second verifies the length
-and SHA-256 of a local update file. The Boot ROM option checks a raw 65,536-byte
-image. With both files the result shows each check independently. Exit 0 means
-all selected files matched, exit 1 means a mismatch, and exit 2 means an input or
-usage error. Store proprietary firmware and private camera backups outside the
-project. See [AGENTS.md](AGENTS.md) for camera test boundaries.
+1. **Fujifilm X100F đang chạy đúng firmware `2.12`.**
+2. **Thẻ SD định dạng `FAT32`** (thẻ ≤ 32 GB có thể format ngay trong máy ảnh; thẻ > 32 GB cần format FAT32 trên máy tính vì `exFAT` không khởi động bằng tổ hợp phím được).
+3. **1 file firmware chính thức** tự tải từ trang Fujifilm (mã kiểm tra trong [`firmware.tsv`](firmware.tsv)):
 
-## X100F 2.12 application startup probe
+| Máy | Phiên bản | File | Kích thước | SHA-256 | Trang tải chính thức |
+|---|---|---|---:|---|---|
+| X100F | 2.12 | `FPUPDATE.DAT` | 53.544.672 B | `c0d4c31985aaf793e060924fbfdfbd7cf205a27986cda43c1806688e01523f89` | [fujifilm-x.com / X100F](https://www.fujifilm-x.com/global/support/download/firmware/cameras/x100f/) |
 
-The [X100F startup evidence](docs/X100F-2.12.md#x100f-application-plan-with-a-1-gib-dram-hypothesis)
-records the emulator trial at 1 GiB. Generate its synthetic application plan in
-a new host directory with `python -B tools/x100f_startup_probe.py PATH_TO_NEW_DIRECTORY`.
-The command writes the plan, a small ARM guest and an erased NOR fixture. The
-[Rust probe](tools/x100f_dram_probe.rs) tests the primary DRAM mapping in a scratch
-Fujimod build.
+---
 
+### Cách tạo file `ffsys.bin` và `ffboot.bin` (chọn 1 trong 2 cách)
 
-## Import settings from an X100F backup (offline, read-only DAT)
+#### Cách 1 (Khuyên dùng — 1 file HTML duy nhất, không cần cài Python, chạy mọi hệ điều hành)
 
-`python -B tools/x100f_recipe_export.py "PATH_TO_PRIVATE_COPY.DAT" --out "NEW_PRIVATE_RECIPES.json"`
+1. Tải file [`ZiQuiKaAt-FujiOS-Builder.html`](ZiQuiKaAt-FujiOS-Builder.html) (hoặc tải cả repo bằng *Code → Download ZIP* rồi giải nén).
+2. Nhấp đúp mở **`ZiQuiKaAt-FujiOS-Builder.html`** bằng bất kỳ trình duyệt nào (Chrome, Edge, Safari, Firefox — hoạt động **100% offline**, file không bao giờ rời khỏi máy bạn).
+3. Đánh dấu đồng ý điều khoản ở **Bước 1**.
+4. Kéo thả hoặc chọn file `FPUPDATE.DAT` ở **Bước 2** (file bị trình duyệt đổi tên như `FPUPDATE (1).DAT` vẫn hợp lệ vì kiểm theo SHA-256).
+5. Bấm **Tạo `ffsys.bin` & `ffboot.bin`** → chờ ~3 giây để trình duyệt giải nén, kiểm chứng toàn bộ SHA-256 và bấm tải cả 2 file về máy.
 
-Exports seven C1-C7 recipes with generated names, field provenance, independent snapshots of shared white-balance values, and `unresolved_fields`. Use `--start-id` to choose the first ID (1-249), `--category` to name the group, and `--require-complete` to refuse any unresolved active field. `portable_complete` describes only the currently supported recipe fields; it never authorizes camera apply. The DAT stays unchanged; existing JSON outputs are refused. Keep exported settings private. To import, use a fresh host vault root, as the existing vault import action replaces its list. No camera restore, PTP write, or standalone support.
+#### Cách 2 (Windows 10/11 — Nhấp đúp `.bat`, tự tìm file & chép an toàn vào thẻ SD)
 
+1. Tải repo về máy (giải nén ZIP) và nhấp đúp **`TaoThe-CreateCard.bat`**.
+2. Đọc điều khoản, gõ **`yes`** rồi Enter.
+3. Công cụ hiện link tải chính thức Fujifilm X100F (gõ `open` để mở trang tải). Tải `FPUPDATE.DAT` vào `Downloads`.
+4. Nhấn Enter để tự tìm trong `Downloads`, `Desktop` và thư mục công cụ (hoặc kéo thả thư mục chứa file). Công cụ tự kiểm SHA-256.
+5. Nếu chưa có Python 3.8+, file `.bat` sẽ đề nghị cài Python 3.12 qua `winget` (hoặc bạn có thể dùng Cách 1 không cần Python).
+6. Gõ **`yes`** để dựng file vào `out\card\`.
+7. *(Tuỳ chọn)* Nhập ký tự ổ thẻ SD (ví dụ `E`) để chép an toàn vào thẻ **FAT32** — file cũ (nếu có) được sao lưu trước vào `out\sd-backup-…`, **không định dạng và không xoá ảnh**.
 
-### Current active development copy
+*(Trên macOS / Linux CLI: `python3 builder/build_card.py /duong/dan/FPUPDATE.DAT -o out/card` — chỉ dùng thư viện chuẩn Python 3.8+.)*
 
-As of 2026-12-16 23:38, the working copy is `C:/Projects/ZiQuiKaAt-FujiOS` on MSI; Python 3.12.10 verified. JUNSU is the historical source and not concurrently edited. The read-only inspector supports all nine standard WB modes in the tested raw span 3..15. Custom measured WB1/2/3 and other raw values remain unqualified, and neither recipe export nor host QA authorizes a device restore or firmware change. See STATUS for the real backup evidence and private output location.
+**Kết quả SHA-256 bắt buộc phải khớp (xem [`card/SHA256SUMS`](card/SHA256SUMS)):**
 
+| File | Kích thước | SHA-256 |
+|---|---:|---|
+| `ffsys.bin` | 2.048 B | `b1e52216d083b43b430b2abcb880ebf72ca055c0ff9623d23bc03bddcb539351` |
+| `ffboot.bin` | 44.969.984 B | `441e663aa48925fd824b61fceb6a5200f6fa177b511ea795e66c272e17f5f671` |
 
-### Retention failure confirmed on owner camera
+---
 
-A 120-second main-battery removal reproduced startup language selection and loss of every tested standard WB shift; C2-C4 WB modes reset, seven film simulations retained. See [STATUS](docs/STATUS.md) and [redacted evidence](docs/evidence/xacquire-backup/2026-12-16-retention-confirm-2350-msi.json). Keep original pre-loss backup and exported recipes; do not treat the post-loss diagnostic backup as a recovery source. No restore or firmware changes authorized.
+### Cách dùng trên máy ảnh X100F
 
+1. Chép **đúng 2 file** `ffsys.bin` và `ffboot.bin` vào **thư mục gốc** của thẻ SD **FAT32** (cùng cấp thư mục `DCIM`). **KHÔNG** chép `FPUPDATE.DAT` lên thẻ SD.
+2. Lắp thẻ vào máy X100F đang tắt nguồn.
+3. Giữ đồng thời **Nút bánh xe sau (Rear Command Dial — nhấn thẳng vào)** + **Nút `Fn` (cạnh nút chụp trên đỉnh máy)** rồi gạt nguồn **ON**.
 
-### Verified stock settings recovery
+![Hướng dẫn tổ hợp phím bật thẻ SD trên Fujifilm X100F: (1) Nút Fn + (2) Nhấn bánh xe sau](assets/x100f-boot-combo.png)
 
-Owner-performed official X Acquire restore of the original unmodified same-camera DAT achieved bit-identical fresh readback (5660 bytes, zero difference). See [restore evidence](docs/evidence/xacquire-backup/2026-12-16-restore-confirm-2356-msi.json). This is a stock USB settings recovery path, not independent camera-side persistence or a firmware rollback route.
+4. Thấy đèn LED phía sau nháy **XANH LÁ** và màn hình bật lên (~1–2 giây) thì nhả cả hai phím.
+5. **Mở tính năng mới:**
+   - Bấm `Fn3` (hoặc `MENU/OK → I.Q. → FILM SIMULATION`) → cuộn xuống dưới `SEPIA` để chọn 5 FilmSim phần cứng mới.
+   - Bấm `MENU/OK → I.Q. → Trang 3 → [17] RECIPE LIBRARY` → cuộn xem trước 50 công thức trực tiếp trên Live View, bấm `MENU/OK` để áp hoặc `BACK` để hoàn tác.
+6. **Quy tắc an toàn & về 100% firmware gốc:**
+   - **Chỉ dùng cho firmware 2.12.**
+   - **KHÔNG** cập nhật firmware và **KHÔNG** vào service mode khi thẻ SD còn `ffboot.bin`.
+   - Muốn về **100% firmware gốc**: chỉ cần bật máy bình thường (không giữ tổ hợp phím) hoặc xoá `ffsys.bin` và `ffboot.bin` khỏi thẻ SD. Nếu máy có treo: tắt máy, tháo pin/thẻ SD rồi bật lại bình thường.
+   - *(Lưu ý: nếu format thẻ trong máy ảnh thì 2 file trên thẻ sẽ bị xoá theo — chỉ cần chép lại.)*
 
+---
 
-## Standalone recipe storage prototype
+### Bản vá chứa gì & bản quyền
 
-See [standalone/README.md](standalone/README.md) for the freestanding C99 journal and strict private ZQF1 packer. Host-only; no device HAL, firmware image or camera/SD installer.
+- **Gói bản vá (`builder/ziquikaat-x100f-212-v5.zqpatch` — 18 KB & nhúng trong `ZiQuiKaAt-FujiOS-Builder.html` — 87 KB) chỉ chứa mã nguồn mở:**
+  - Mã ARM32/Thumb-2 đã biên dịch của ZiQuiKaAt FujiOS v5 (`standalone/`, `recipe-library/active-50/`) với toàn bộ 6 tiền tố bảng menu gốc (1.960 byte) đã được xoá trắng (`0x00`);
+  - Danh sách 6 đoạn sao chép động (`copy_runs`) và 20 vị trí từ vá để máy bạn tự ghép từ `FPUPDATE.DAT`;
+  - 2 đoạn mã khởi động SD nguồn mở GPL-2.0 từ **OpenFugaku / FujiMod** (`xpp-preloaded` 80 B & `early-led-arm` 472 B) cùng siêu dữ liệu bố cục giải nén `x100f-212` (chỉ gồm offset/kích thước/SHA-256).
+- **Máy của bạn tự tính lại cục bộ:** `ffsys.bin` (2.048 B), toàn bộ 10 phân vùng ảnh RAM gốc (44.969.984 B), 6 phần tiền tố bảng menu gốc và kiểm chứng SHA-256 từng chặng trước khi cho lưu file.
+- **Giấy phép:** GNU GPL v2 ([`LICENSE`](LICENSE)). Ghi công chi tiết: [`CREDITS.md`](CREDITS.md).
 
+### Tình trạng kiểm thử (Beta / Community Preview)
 
-## SD/RAM route evidence audit
+- **Trên máy thật Fujifilm X100F fw 2.12 (2026-12-24):**
+  - **Đạt (PASS):** khởi động RAM từ thẻ SD với đèn xanh; bật máy bình thường về 100% stock; 5 FilmSim ISP phần cứng mới trong cả `Fn3` và `I.Q.` cập nhật đúng cả Live View lẫn ảnh JPEG gốc; `MENU/OK` từ Live View ổn định không treo; `I.Q. → Trang 3 → [17] RECIPE LIBRARY` mở đủ 50 công thức, Live View + JPEG đúng màu, bấm `BACK` hoàn tác sạch.
+  - **Chưa hoàn tất kiểm thử dài hạn (chưa gắn nhãn Production):** chu kỳ tháo lắp pin 50 lần, rút pin chính 24 giờ, kiểm thử suy giảm thẻ khi mất điện đột ngột giữa chừng.
+- **Bộ cài (Python CLI & HTML Offline JS):** kiểm thử tự động trên host xác nhận cả Python lẫn JavaScript trong `ZiQuiKaAt-FujiOS-Builder.html` dựng lại **khớp chính xác từng byte** SHA-256 `441e663a…f671`, từ chối fail-closed khi sai file/sai SHA-256, và vượt qua kiểm tra rò rỉ firmware.
 
-Read-only: python -B tools/x100f_sd_route_audit.py upstream/fujimod --owner-version 2.11. Reports third-party catalog claims separately from owner-device evidence. Hard-blocks generation, SD writes, execution and flash, even for exact reference version. See docs/STATUS.md.
+---
 
+## English
 
-### Physical FAT32 card storage QA
+### What this is
 
-Owner authorized a new isolated QA directory on E:, retaining photos. Host Python two-slot ZQF1 adapter with 255 synthetic recipes passed 50 actual SD file writes/readbacks and simulated partial-slot fallback. See STATUS. No camera boot, firmware or physical power-loss test. Do not rerun the archived one-time write script.
+An open-source SD-card RAM-boot builder for the **Fujifilm X100F on firmware 2.12** that generates `ffsys.bin` (2,048 B) and `ffboot.bin` (44,969,984 B) locally on your computer or browser from your own official `FPUPDATE.DAT` in ~3–5 seconds.
 
+**This repository contains ZERO:**
+- Fujifilm proprietary firmware bytes (`FPUPDATE.DAT`, `ffsys.bin`, or `ffboot.bin`);
+- copied stock menu tables or firmware-derived assets (all 6 stock menu table prefixes are copied dynamically from your unpacked `FPUPDATE.DAT` on your own device);
+- private camera backups or unverified binaries.
 
-### X100F 2.12 reference and SD pair guard
+**Features on X100F (v5 — Beta / Community Preview):**
 
-Owner reports stock 2.12; retention loss reproduced, official settings restore bit-identical. Read-only python -B tools/sd_pair_guard.py <host-directory> identifies known X-T30 reference file pairs and rejects mixed/unknown sets; does not authorize any camera action. X100F standalone boot remains blocked. See STATUS and evidence.
+| Feature | Where on the camera |
+|---|---|
+| **5 New Hardware ISP Film Simulations**: `CLASSIC Neg.`, `ETERNA/CINEMA`, `ETERNA BLEACH`, `NOSTALGIC Neg.`, `REALA ACE` (synchronized Live View + SOOC JPEG) | Press `Fn3` or `MENU/OK → I.Q. → FILM SIMULATION` (listed below `SEPIA`) |
+| **50-Recipe Resident Library** (applies FilmSim, WB/WB Shift, Highlight, Shadow, Color, Sharpness, NR, DR, Grain with real-time Live View preview & clean `BACK` revert) | `MENU/OK → I.Q. → Page 3 → [17] RECIPE LIBRARY` |
+| **Early Green LED Boot Feedback** (rear status LED flashes green immediately on SD boot entry) | Rear status LED |
+| **ZERO Internal Flash / ZERO NVRAM Writes** (runs purely in volatile RAM; normal power-on or card removal restores 100% stock) | Safe dual-path SD RAM boot |
 
+> **Honest Silicon Note:** The 5 new profiles (`CLASSIC Neg.`, `ETERNA/CINEMA`, `ETERNA BLEACH`, `NOSTALGIC Neg.`, `REALA ACE`) execute directly on the X100F's **X-Processor Pro hardware ISP** (3×3 RGB CCM, independent R/G/B 28-pt 14-bit gamma curves, 22-pt tone curve, 2×2 chroma matrix, and 5-band chroma-by-luma). They are hardware ISP profiles inspired by X-Trans IV/V Film Simulations — **not** bit-identical copies of X-Processor 4/5 3D LUTs.
 
-### Logical recipe apply prototype
+---
 
-Host-only C mock transaction for applying recipe color settings and reading back all nine WB groups; verifies rollback or reports uncertainty. See standalone/README.md. No actual camera apply adapter.
+### Requirements
 
+1. **Fujifilm X100F running firmware `2.12`.**
+2. **A `FAT32` SD card** (cards ≤ 32 GB can be formatted in-camera; larger cards must be formatted FAT32 on a computer because button SD boot cannot read `exFAT`).
+3. **Official X100F Ver. 2.12 `FPUPDATE.DAT`** downloaded directly from Fujifilm ([`firmware.tsv`](firmware.tsv)):
 
-### Startup runtime (host only)
+| Camera | Version | File | Size | SHA-256 | Official Download |
+|---|---|---|---:|---|---|
+| X100F | 2.12 | `FPUPDATE.DAT` | 53,544,672 B | `c0d4c31985aaf793e060924fbfdfbd7cf205a27986cda43c1806688e01523f89` | [fujifilm-x.com / X100F](https://www.fujifilm-x.com/global/support/download/firmware/cameras/x100f/) |
 
-The journal and logical apply adapter are integrated in standalone/recipe_runtime.c. Simulated startup restores desired recipe once, verifies full modeled state and does not modify journal. No camera boot hook/driver supplied; actual X100F boot blocked.
+---
 
+### How to build `ffsys.bin` & `ffboot.bin` (choose either method)
 
-## SD to C1?C7, host-only
+#### Method 1 (Recommended — Single Offline `.html` File, Zero Installation, Any OS)
 
-The read-only `preset_vault.py sd-plan` command validates a two-slot ZQF1
-store beside DCIM and explicitly maps seven recipe IDs into C1?C7. With
-`--simulate-restart` it exercises an in-memory receiver, not the camera.
+1. Download [`ZiQuiKaAt-FujiOS-Builder.html`](ZiQuiKaAt-FujiOS-Builder.html) (or download the repository ZIP and extract it).
+2. Double-click **`ZiQuiKaAt-FujiOS-Builder.html`** in any modern browser (Chrome, Edge, Safari, Firefox — runs **100% offline**; your file never leaves your device).
+3. Accept the terms in **Step 1**.
+4. Drag & drop or pick `FPUPDATE.DAT` in **Step 2** (browser-renamed files like `FPUPDATE (1).DAT` are fine — verified by SHA-256).
+5. Click **Build `ffsys.bin` & `ffboot.bin`** → wait ~3 seconds for full SHA-256 verification and download both files.
 
-```powershell
-python -B tools/preset_vault.py sd-plan PATH_TO_MOUNTED_OR_TEST_FOLDER --banks 7 11 55 100 4 27 255 --simulate-restart
+#### Method 2 (Windows 10/11 `.bat` + Python CLI — Auto-Detect & Safe FAT32 SD Copy)
+
+1. Download and extract the repository, then double-click **`TaoThe-CreateCard.bat`**.
+2. Read the terms and type **`yes`**.
+3. Follow the official Fujifilm link (type `open` to launch it in your browser) and save `FPUPDATE.DAT` to `Downloads`.
+4. Press Enter to auto-search `Downloads`, `Desktop`, and the tool folder (or paste/drag a folder).
+5. Type **`yes`** to build `out\card\ffsys.bin` and `out\card\ffboot.bin`.
+6. *(Optional)* Enter your FAT32 SD card drive letter (e.g. `E`) to safely back up any old files into `out\sd-backup-…`, copy the new pair, and verify SHA-256 readback.
+
+*(macOS / Linux CLI: `python3 builder/build_card.py /path/to/FPUPDATE.DAT -o out/card` — Python 3.8+ standard library only.)*
+
+**Exact verified output SHA-256 hashes ([`card/SHA256SUMS`](card/SHA256SUMS)):**
+
+| File | Size | SHA-256 |
+|---|---:|---|
+| `ffsys.bin` | 2,048 B | `b1e52216d083b43b430b2abcb880ebf72ca055c0ff9623d23bc03bddcb539351` |
+| `ffboot.bin` | 44,969,984 B | `441e663aa48925fd824b61fceb6a5200f6fa177b511ea795e66c272e17f5f671` |
+
+---
+
+### On the camera
+
+1. Copy **only** `ffsys.bin` and `ffboot.bin` to the **root directory** of a **FAT32** SD card (alongside `DCIM`). Do **NOT** copy `FPUPDATE.DAT` to the card.
+2. Camera OFF → hold **Rear Command Dial (press inward)** + **Top `Fn` button** → switch **ON**.
+
+![Fujifilm X100F SD Boot Button Combo: (1) Top Fn Button + (2) Rear Command Dial Press](assets/x100f-boot-combo.png)
+
+3. Release once the rear LED flashes **GREEN** and the screen turns on (~1–2 s).
+4. **Menu access:**
+   - `Fn3` or `I.Q. → FILM SIMULATION` → 5 new hardware ISP FilmSims below `SEPIA`.
+   - `MENU/OK → I.Q. → Page 3 → [17] RECIPE LIBRARY` → 50 resident recipes with Live View preview and `BACK` revert.
+5. **Safety & instant stock recovery:**
+   - **Firmware 2.12 only.**
+   - **NEVER** run a firmware update or enter service mode with `ffboot.bin` on the SD card.
+   - Power on normally (no buttons held) or delete `ffsys.bin` & `ffboot.bin` to run **100% stock firmware**. If the camera ever hangs: power off, remove battery/card, power on normally.
+
+---
+
+### Test Status (Beta / Community Preview)
+
+- **Real X100F fw 2.12 hardware (2026-12-24):**
+  - **PASS:** SD RAM boot with early green LED; normal stock boot untouched; all 5 new hardware ISP FilmSims in `Fn3` & `I.Q.` update both Live View and SOOC JPEG; `MENU/OK` from Live View stable without freeze; `I.Q. → Page 3 → [17] RECIPE LIBRARY` renders all 50 recipes, applies Live View + JPEG accurately, and reverts cleanly on `BACK`.
+  - **Not yet completed (not Production):** 50× battery-swap endurance, 24 h main-battery removal soak, and mid-save power-loss stress matrix.
+- **Builder verification (Python CLI & Offline HTML JS):** Automated host tests confirm both Python and the embedded JS engine inside `ZiQuiKaAt-FujiOS-Builder.html` reproduce the exact hardware-verified `ffboot.bin` SHA-256 bit-for-bit, fail closed on wrong inputs, and carry zero proprietary firmware bytes.
+
+---
+
+## Repository Structure / Cấu trúc kho mã nguồn
+
+```text
+ZiQuiKaAt-FujiOS-Builder.html  Trình tạo thẻ offline 1 file duy nhất / Single-file offline HTML builder (VI + EN)
+TaoThe-CreateCard.bat          Trình tạo thẻ Windows / Windows interactive wizard (VI + EN)
+TERMS.txt, CREDITS.md, LICENSE Điều khoản, ghi công, giấy phép GPL-2.0 / Terms, credits, GPL-2.0 license
+firmware.tsv                   Danh mục firmware gốc X100F 2.12 / Official firmware manifest
+builder/                       build_card.py, ziquikaat-x100f-212-v5.zqpatch, SOURCE.txt
+assets/                        x100f-boot-combo.png (ảnh hướng dẫn tổ hợp phím bật thẻ / boot combo diagram)
+scripts/                       check_firmware.ps1, copy_to_sd.ps1
+card/SHA256SUMS                Mã băm chuẩn của ffsys.bin & ffboot.bin / Expected output SHA-256 sums
+standalone/                    Mã nguồn C99/ARM32 ZiQuiKaAt FujiOS / Freestanding C99 & ARM32 source
+recipe-library/                Thư viện công thức màu / Portable recipe datasets
+tools/                         Công cụ biên dịch, kiểm chứng & xuất bản / Build, audit & export tooling
+tests/                         Bộ kiểm thử tự động / Automated unit & integration tests
+docs/                          Báo cáo nghiên cứu & trạng thái dự án / Research notes & STATUS.md
 ```
 
-Default data directory: ZQPRESET. IDs are examples and must exist in the store.
-No card writes, native application or SD boot. See
-[design, fixture test and native acceptance boundaries](docs/sd-seven-bank-bridge.md).
-
-## Private source snapshot
-See [export scope and current status](docs/EXPORT-NOTES.md) and [FJ-050 source-only experiment](experiments/fj050-base-mono/README.md). No proprietary firmware, boot binaries or camera backup is included. The 107 recipe dataset, research history and cloud handoff are in [recipe-library](recipe-library/), [research](research/), and [CLOUD-HANDOFF.md](CLOUD-HANDOFF.md).
+For developer/maintainer documentation, host vault tooling (`tools/preset_vault.py`), and full hardware/research logs, see [`docs/STATUS.md`](docs/STATUS.md) and [`standalone/README.md`](standalone/README.md).
