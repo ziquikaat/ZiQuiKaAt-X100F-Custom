@@ -1,0 +1,12 @@
+name = Dramatic Monochrome
+film = MONOCHROME
+wb = AUTO
+wb_r = +0
+wb_b = +0
+highlight = +4
+shadow = +4
+color = +0
+sharpness = +3
+nr = -4
+dr = 200
+grain = STRONG

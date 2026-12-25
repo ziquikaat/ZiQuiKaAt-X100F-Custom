@@ -1,0 +1,12 @@
+name = Reggies Portra (X100F ap
+film = CLASSIC_CHROME
+wb = AUTO
+wb_r = +2
+wb_b = -4
+highlight = -1
+shadow = -1
+color = +2
+sharpness = -2
+nr = -4
+dr = AUTO
+grain = WEAK

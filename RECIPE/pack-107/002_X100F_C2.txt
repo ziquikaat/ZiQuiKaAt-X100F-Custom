@@ -1,0 +1,12 @@
+name = X100F C2
+film = VELVIA
+wb = DAYLIGHT
+wb_r = +2
+wb_b = -3
+highlight = +0
+shadow = +0
+color = +0
+sharpness = +0
+nr = +0
+dr = 100
+grain = OFF

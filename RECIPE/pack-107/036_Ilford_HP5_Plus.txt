@@ -1,0 +1,12 @@
+name = Ilford HP5 Plus
+film = ACROS
+wb = AUTO
+wb_r = +0
+wb_b = +0
+highlight = +4
+shadow = +2
+color = +0
+sharpness = +0
+nr = -3
+dr = 200
+grain = STRONG

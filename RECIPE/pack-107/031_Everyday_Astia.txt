@@ -1,0 +1,12 @@
+name = Everyday Astia
+film = ASTIA
+wb = AUTO
+wb_r = -1
+wb_b = -2
+highlight = +1
+shadow = +1
+color = -1
+sharpness = -1
+nr = -4
+dr = 400
+grain = WEAK

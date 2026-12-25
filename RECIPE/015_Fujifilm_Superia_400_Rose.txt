@@ -1,0 +1,12 @@
+name = Fujifilm Superia 400 Ros
+film = PRO_NEG_HI
+wb = DAYLIGHT
+wb_r = +4
+wb_b = +1
+highlight = -1
+shadow = +1
+color = +2
+sharpness = +0
+nr = -4
+dr = 400
+grain = STRONG

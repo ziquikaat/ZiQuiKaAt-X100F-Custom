@@ -1,0 +1,12 @@
+name = Sweet Macaron
+film = ASTIA
+wb = DAYLIGHT
+wb_r = +3
+wb_b = +2
+highlight = -1
+shadow = -2
+color = +3
+sharpness = -1
+nr = -3
+dr = 200
+grain = WEAK

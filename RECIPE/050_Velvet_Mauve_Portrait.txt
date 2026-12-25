@@ -1,0 +1,12 @@
+name = Velvet Mauve Portrait
+film = CLASSIC_CHROME
+wb = 5400K
+wb_r = +5
+wb_b = +3
+highlight = -1
+shadow = +0
+color = +3
+sharpness = -1
+nr = -3
+dr = 200
+grain = WEAK

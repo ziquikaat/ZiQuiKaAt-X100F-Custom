@@ -28,7 +28,7 @@ from pathlib import Path
 
 MAGIC = b"ZQPATCH1"
 INVERT_TABLE = bytes(255 - i for i in range(256))
-DEFAULT_PATCH = Path(__file__).resolve().parent / "ziquikaat-x100f-212-v5.zqpatch"
+DEFAULT_PATCH = Path(__file__).resolve().parent / "ziquikaat-x100f-212-v2.zqpatch"
 OFFICIAL_PAGE = "https://www.fujifilm-x.com/global/support/download/firmware/cameras/x100f/"
 
 NOTICE = """======================================================================

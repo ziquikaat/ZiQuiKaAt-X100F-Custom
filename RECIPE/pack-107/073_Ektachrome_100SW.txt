@@ -1,0 +1,12 @@
+name = Ektachrome 100SW
+film = VELVIA
+wb = AUTO
+wb_r = +1
+wb_b = -2
+highlight = +2
+shadow = +1
+color = -1
+sharpness = +0
+nr = -2
+dr = 200
+grain = OFF

@@ -1,0 +1,12 @@
+name = Pure Muse Silk
+film = PRO_NEG_STD
+wb = AUTO
+wb_r = +3
+wb_b = +2
+highlight = -2
+shadow = -2
+color = +1
+sharpness = -2
+nr = -4
+dr = 400
+grain = OFF

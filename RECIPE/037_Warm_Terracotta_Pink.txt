@@ -1,0 +1,12 @@
+name = Warm Terracotta Pink
+film = CLASSIC_CHROME
+wb = 6000K
+wb_r = +5
+wb_b = -2
+highlight = -1
+shadow = +0
+color = +3
+sharpness = +0
+nr = -3
+dr = 200
+grain = STRONG

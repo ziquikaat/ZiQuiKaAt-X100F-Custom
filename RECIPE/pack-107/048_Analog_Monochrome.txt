@@ -1,0 +1,12 @@
+name = Analog Monochrome
+film = ACROS+G
+wb = INCANDESCENT
+wb_r = -8
+wb_b = -8
+highlight = +1
+shadow = +3
+color = +0
+sharpness = -1
+nr = -4
+dr = 400
+grain = WEAK

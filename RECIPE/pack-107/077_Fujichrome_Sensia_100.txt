@@ -1,0 +1,12 @@
+name = Fujichrome Sensia 100
+film = PROVIA
+wb = FLUORESCENT_2
+wb_r = -1
+wb_b = -3
+highlight = +0
+shadow = +2
+color = +0
+sharpness = +1
+nr = -4
+dr = 400
+grain = WEAK

@@ -1,0 +1,12 @@
+name = CineStill 800T
+film = PRO_NEG_STD
+wb = 3200K
+wb_r = +0
+wb_b = +0
+highlight = +3
+shadow = +1
+color = -1
+sharpness = +1
+nr = -3
+dr = 200
+grain = STRONG

@@ -1,0 +1,12 @@
+name = Astia [XTII 2020]
+film = ASTIA
+wb = 2650K
+wb_r = +8
+wb_b = -8
+highlight = -2
+shadow = +0
+color = -2
+sharpness = -1
+nr = -2
+dr = 400
+grain = OFF

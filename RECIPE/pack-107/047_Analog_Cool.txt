@@ -1,0 +1,12 @@
+name = Analog Cool
+film = PROVIA
+wb = 4200K
+wb_r = -2
+wb_b = -5
+highlight = +1
+shadow = -1
+color = +2
+sharpness = +0
+nr = -2
+dr = 400
+grain = OFF

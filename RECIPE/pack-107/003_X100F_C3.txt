@@ -1,0 +1,12 @@
+name = X100F C3
+film = ASTIA
+wb = 5000K
+wb_r = -4
+wb_b = +4
+highlight = +0
+shadow = +0
+color = +0
+sharpness = +0
+nr = +0
+dr = 100
+grain = OFF

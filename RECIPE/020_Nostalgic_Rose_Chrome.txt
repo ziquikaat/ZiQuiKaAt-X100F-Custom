@@ -1,0 +1,12 @@
+name = Nostalgic Rose Chrome
+film = CLASSIC_CHROME
+wb = DAYLIGHT
+wb_r = +5
+wb_b = +0
+highlight = -1
+shadow = +0
+color = +2
+sharpness = +0
+nr = -3
+dr = 200
+grain = WEAK

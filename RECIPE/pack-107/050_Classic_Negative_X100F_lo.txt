@@ -1,0 +1,12 @@
+name = Classic Negative (X100F 
+film = PRO_NEG_STD
+wb = 6700K
+wb_r = -2
+wb_b = +7
+highlight = +3
+shadow = +2
+color = -3
+sharpness = +1
+nr = -4
+dr = 400
+grain = WEAK

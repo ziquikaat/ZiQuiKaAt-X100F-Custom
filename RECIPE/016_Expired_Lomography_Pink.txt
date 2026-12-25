@@ -1,0 +1,12 @@
+name = Expired Lomography Pink
+film = CLASSIC_CHROME
+wb = SHADE
+wb_r = +6
+wb_b = +4
+highlight = -2
+shadow = +0
+color = +3
+sharpness = -2
+nr = -4
+dr = 200
+grain = STRONG

@@ -1,0 +1,12 @@
+name = 90s Pink Flash Party
+film = PRO_NEG_HI
+wb = AUTO
+wb_r = +4
+wb_b = +1
+highlight = -1
+shadow = +1
+color = +2
+sharpness = +0
+nr = -3
+dr = 200
+grain = STRONG

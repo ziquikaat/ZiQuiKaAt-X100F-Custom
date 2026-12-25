@@ -1,0 +1,12 @@
+name = Color Negative Film [XTI
+film = PROVIA
+wb = 3200K
+wb_r = +8
+wb_b = -8
+highlight = +2
+shadow = +2
+color = -2
+sharpness = -1
+nr = -2
+dr = 400
+grain = OFF

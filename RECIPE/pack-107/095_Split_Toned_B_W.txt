@@ -1,0 +1,12 @@
+name = Split-Toned B&W
+film = ACROS
+wb = AUTO
+wb_r = +0
+wb_b = +0
+highlight = +4
+shadow = +4
+color = +0
+sharpness = +1
+nr = -4
+dr = 200
+grain = WEAK

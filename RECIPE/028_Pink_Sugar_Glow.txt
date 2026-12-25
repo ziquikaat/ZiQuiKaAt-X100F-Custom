@@ -1,0 +1,12 @@
+name = Pink Sugar Glow
+film = ASTIA
+wb = 6000K
+wb_r = +4
+wb_b = +0
+highlight = -2
+shadow = -1
+color = +2
+sharpness = -1
+nr = -3
+dr = 400
+grain = WEAK

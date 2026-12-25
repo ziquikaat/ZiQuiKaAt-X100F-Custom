@@ -1,0 +1,12 @@
+name = Fujicolor NPL 160 Tungst
+film = PRO_NEG_STD
+wb = FLUORESCENT_3
+wb_r = -6
+wb_b = -3
+highlight = -2
+shadow = +0
+color = -2
+sharpness = -1
+nr = -4
+dr = 400
+grain = WEAK

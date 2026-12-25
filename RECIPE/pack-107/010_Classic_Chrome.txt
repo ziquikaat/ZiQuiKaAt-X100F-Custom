@@ -1,0 +1,12 @@
+name = Classic Chrome
+film = CLASSIC_CHROME
+wb = AUTO
+wb_r = +1
+wb_b = -1
+highlight = -1
+shadow = +1
+color = +2
+sharpness = +2
+nr = -2
+dr = 200
+grain = WEAK

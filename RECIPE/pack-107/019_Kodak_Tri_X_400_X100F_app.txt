@@ -1,0 +1,12 @@
+name = Kodak Tri-X 400 (X100F a
+film = ACROS
+wb = DAYLIGHT
+wb_r = +9
+wb_b = -9
+highlight = +0
+shadow = +3
+color = +0
+sharpness = +1
+nr = -4
+dr = 200
+grain = STRONG

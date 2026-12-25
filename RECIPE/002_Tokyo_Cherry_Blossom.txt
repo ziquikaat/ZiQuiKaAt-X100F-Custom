@@ -1,0 +1,12 @@
+name = Tokyo Cherry Blossom
+film = PRO_NEG_HI
+wb = AUTO
+wb_r = +3
+wb_b = +2
+highlight = -2
+shadow = -1
+color = +2
+sharpness = -1
+nr = -4
+dr = 200
+grain = WEAK

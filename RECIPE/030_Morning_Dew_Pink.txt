@@ -1,0 +1,12 @@
+name = Morning Dew Pink
+film = PRO_NEG_STD
+wb = 5000K
+wb_r = +3
+wb_b = +3
+highlight = -1
+shadow = -1
+color = +2
+sharpness = -1
+nr = -3
+dr = 200
+grain = OFF

@@ -1,0 +1,12 @@
+name = Kodak Portra 400 Blush
+film = CLASSIC_CHROME
+wb = DAYLIGHT
+wb_r = +5
+wb_b = -2
+highlight = -1
+shadow = -1
+color = +3
+sharpness = -1
+nr = -4
+dr = 400
+grain = STRONG

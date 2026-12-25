@@ -1,0 +1,12 @@
+name = Melancholy Blue
+film = CLASSIC_CHROME
+wb = INCANDESCENT
+wb_r = +4
+wb_b = -9
+highlight = +3
+shadow = -1
+color = -2
+sharpness = -1
+nr = -4
+dr = 200
+grain = WEAK

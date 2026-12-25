@@ -1,0 +1,12 @@
+name = Coral Reef Sun
+film = CLASSIC_CHROME
+wb = DAYLIGHT
+wb_r = +5
+wb_b = -1
+highlight = -2
+shadow = -1
+color = +4
+sharpness = +0
+nr = -3
+dr = 400
+grain = WEAK

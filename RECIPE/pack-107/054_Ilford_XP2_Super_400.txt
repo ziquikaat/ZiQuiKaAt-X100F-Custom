@@ -1,0 +1,12 @@
+name = Ilford XP2 Super 400
+film = ACROS+R
+wb = 10000K
+wb_r = +7
+wb_b = +7
+highlight = -1
+shadow = +4
+color = +0
+sharpness = -2
+nr = -4
+dr = 400
+grain = STRONG

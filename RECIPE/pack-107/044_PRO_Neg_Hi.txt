@@ -1,0 +1,12 @@
+name = PRO Neg. Hi
+film = PRO_NEG_HI
+wb = AUTO
+wb_r = +0
+wb_b = +0
+highlight = -1
+shadow = -1
+color = +1
+sharpness = +1
+nr = -3
+dr = 200
+grain = WEAK

@@ -1,0 +1,12 @@
+name = Porto 200 [XTII 2020]
+film = PRO_NEG_STD
+wb = DAYLIGHT
+wb_r = +2
+wb_b = -6
+highlight = +0
+shadow = +1
+color = +0
+sharpness = +0
+nr = -2
+dr = 400
+grain = OFF

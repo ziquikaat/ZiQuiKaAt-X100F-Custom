@@ -1,0 +1,12 @@
+name = Classic Chrome [Bayer 20
+film = CLASSIC_CHROME
+wb = AUTO
+wb_r = +1
+wb_b = -3
+highlight = +0
+shadow = +1
+color = +2
+sharpness = -1
+nr = -2
+dr = AUTO
+grain = OFF

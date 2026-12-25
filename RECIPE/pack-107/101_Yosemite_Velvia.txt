@@ -1,0 +1,12 @@
+name = Yosemite Velvia
+film = VELVIA
+wb = SHADE
+wb_r = -2
+wb_b = -2
+highlight = -1
+shadow = -2
+color = +2
+sharpness = -1
+nr = -2
+dr = 200
+grain = OFF

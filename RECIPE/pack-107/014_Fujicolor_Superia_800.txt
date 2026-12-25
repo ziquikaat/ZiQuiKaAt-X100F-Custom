@@ -1,0 +1,12 @@
+name = Fujicolor Superia 800
+film = PRO_NEG_STD
+wb = AUTO
+wb_r = -2
+wb_b = -3
+highlight = +1
+shadow = +2
+color = +4
+sharpness = +1
+nr = -3
+dr = 200
+grain = STRONG

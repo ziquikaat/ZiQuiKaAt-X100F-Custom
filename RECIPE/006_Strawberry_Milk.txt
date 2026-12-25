@@ -1,0 +1,12 @@
+name = Strawberry Milk
+film = ASTIA
+wb = 5800K
+wb_r = +5
+wb_b = +1
+highlight = -2
+shadow = -2
+color = +2
+sharpness = -2
+nr = -4
+dr = 200
+grain = WEAK

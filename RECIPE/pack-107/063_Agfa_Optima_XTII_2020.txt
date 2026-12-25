@@ -1,0 +1,12 @@
+name = Agfa Optima [XTII 2020]
+film = PROVIA
+wb = DAYLIGHT
+wb_r = -3
+wb_b = +1
+highlight = -1
+shadow = +1
+color = -2
+sharpness = +0
+nr = -2
+dr = 100
+grain = OFF

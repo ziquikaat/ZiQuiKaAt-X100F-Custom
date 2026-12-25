@@ -1,0 +1,12 @@
+name = Vivid Color
+film = VELVIA
+wb = FLUORESCENT_1
+wb_r = -5
+wb_b = +5
+highlight = +1
+shadow = +2
+color = +2
+sharpness = +1
+nr = -2
+dr = 200
+grain = OFF

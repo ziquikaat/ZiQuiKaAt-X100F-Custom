@@ -1,0 +1,12 @@
+name = Kodak Gold 200 Peach
+film = CLASSIC_CHROME
+wb = DAYLIGHT
+wb_r = +6
+wb_b = -3
+highlight = -2
+shadow = +0
+color = +4
+sharpness = -1
+nr = -4
+dr = 200
+grain = STRONG
