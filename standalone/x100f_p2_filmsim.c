@@ -14,42 +14,43 @@ static const uint8_t zqp2_color_gain_q7[9] = {
  * Gamma deltas operate on top of the stock DR/ISO-aware 28-pt 14-bit curve
  * already compiled by 0x014E1388, unlocking independent R/G/B split-toning. */
 static const zqp2_isp_profile g_zqp2_profiles[ZQP2_CUSTOM_SIM_COUNT] = {
-    /* 1: CLASSIC Neg. (tok 0x20)
-     * Hard street S-curve, cool cyan-emerald shadows, warm brick-red mids/highs,
-     * restrained cyans/blues, punchy warm reds. */
+    /* 1: CLASSIC Neg. (tok 0x20) — v2.2 calibrated
+     * Hard Superia-style S-curve, cool cyan-emerald shadows, brick-rust reds,
+     * deep muted olive/emerald greens, restrained clean cyan-blue skies,
+     * gentle highlight chroma roll-off (no orange blowout). */
     {
         /* 3x3 CCM (Q10, row sums = 1024) */
         {
-            1147,  -61,  -62,
-             -46, 1101,  -31,
-              56, -220, 1188
+            1125,  -38,  -63,
+             -26, 1062,  -12,
+              24, -128, 1128
         },
-        /* 2x2 Cb/Cr (Q10): restrained Cb (0.87), rich Cr (1.14), subtle axis twist */
-        891, 56, -67, 1167,
-        /* 5-band Chroma-by-Luma */
+        /* 2x2 Cb/Cr (Q10): restrained Cb (0.84), rich brick Cr (1.11), subtle twist */
+        860, 48, -56, 1135,
+        /* 5-band Chroma-by-Luma: rich mids, smooth highlight desaturation roll-off */
         { 64u, 128u, 192u, 230u },
-        { 96, 32, 0, -64, -192 },
-        { 172u, 215u, 256u, 280u, 340u },
-        /* gamma_luma_delta[28] (x32 in 14-bit): crushed shadows, snappy mid-highs, creamy top */
+        { 80, 24, 0, -48, -160 },
+        { 185u, 225u, 256u, 235u, 190u },
+        /* gamma_luma_delta[28] (x32 in 14-bit): punchy shadows, crisp mid-highs, smooth shoulder */
         {
-              0,  -4, -10, -14, -18, -20, -22, -20,
-            -16, -10,  -4,   4,  12,  18,  22,  24,
-             24,  22,  18,  14,  10,   6,   2,  -2,
+              0,  -4,  -9, -13, -17, -19, -20, -18,
+            -14,  -9,  -3,   4,  11,  17,  20,  22,
+             22,  20,  16,  12,   8,   5,   2,  -2,
              -4,  -4,  -2,   0
         },
-        /* gamma_r_split[28] (x16): cool shadows (-R), warm brick mids/highs (+R) */
+        /* gamma_r_split[28] (x16): cool cyan-emerald shadows (-R), subtle creamy-warm highs (+R) */
         {
-              0,  -8, -18, -26, -30, -30, -26, -20,
-            -14,  -8,  -2,   4,  10,  16,  22,  26,
-             28,  28,  26,  22,  18,  14,  10,   6,
-              4,   2,   1,   0
+              0,  -6, -14, -20, -24, -24, -20, -15,
+            -10,  -5,  -1,   3,   7,  10,  13,  15,
+             16,  16,  14,  12,   9,   7,   5,   3,
+              2,   1,   0,   0
         },
-        /* gamma_b_split[28] (x16): cyan/emerald shadow lift (+B), warm highlight roll (-B) */
+        /* gamma_b_split[28] (x16): cyan/emerald shadow lift (+B), gentle warm highlight roll (-B) */
         {
-              0,   4,  10,  14,  16,  14,  12,   8,
-              4,   0,  -4,  -8, -12, -16, -20, -22,
-            -24, -24, -22, -18, -14, -10,  -8,  -6,
-             -4,  -2,  -1,   0
+              0,   4,   9,  12,  14,  13,  10,   7,
+              4,   1,  -2,  -5,  -8, -11, -13, -15,
+            -15, -14, -12, -10,  -8,  -6,  -4,  -3,
+             -2,  -1,   0,   0
         },
         /* tone22_delta[22] (x8 in Q9): shadow anchor + crisp midtone pop */
         {
@@ -59,85 +60,85 @@ static const zqp2_isp_profile g_zqp2_profiles[ZQP2_CUSTOM_SIM_COUNT] = {
         }
     },
 
-    /* 2: ETERNA/CINEMA (tok 0x21)
-     * Soft wide-DR cinema curve (lifted shadows + rolled highlights), subdued
-     * saturation, gentle teal-blue shadows, creamy skin highlights. */
+    /* 2: ETERNA/CINEMA (tok 0x21) — v2.2 calibrated
+     * Wide-DR cinema curve (open shadows without milky wash, soft rolled highlights),
+     * subdued natural cinema saturation (~78%), clean creamy skin tones, subtle cool shadows. */
     {
         /* 3x3 CCM (Q10, row sums = 1024) */
         {
-             968,   36,   20,
-             -20, 1034,   10,
-              26,  -97, 1095
+             978,   30,   16,
+             -16, 1032,    8,
+              20,  -84, 1088
         },
-        /* 2x2 Cb/Cr (Q10): subdued cinema saturation (~0.72 / ~0.76) */
-        737, -20, 15, 778,
-        /* 5-band Chroma-by-Luma: gentle shadow & highlight desaturation */
+        /* 2x2 Cb/Cr (Q10): refined subdued cinema saturation (~0.77 / ~0.80) */
+        788, -14, 12, 819,
+        /* 5-band Chroma-by-Luma: clean mids, soft shadow & highlight roll-off */
         { 64u, 128u, 192u, 230u },
-        { 64, 16, 0, -48, -160 },
-        { 150u, 195u, 235u, 210u, 175u },
-        /* gamma_luma_delta[28] (x32): lifted open shadows, flat mids, soft rolled highlights */
+        { 48, 12, 0, -40, -144 },
+        { 175u, 215u, 245u, 220u, 180u },
+        /* gamma_luma_delta[28] (x32): open shadows (preserved black floor), flat mids, soft highs */
         {
-              0,   8,  16,  22,  26,  28,  26,  22,
-             18,  12,   6,   0,  -4,  -8, -12, -16,
-            -20, -24, -26, -28, -28, -26, -22, -18,
-            -14,  -9,  -4,   0
+              0,   6,  12,  17,  20,  22,  20,  17,
+             13,   9,   4,   0,  -4,  -8, -11, -14,
+            -18, -21, -23, -24, -24, -22, -19, -15,
+            -11,  -7,  -3,   0
         },
-        /* gamma_r_split[28] (x16): subtle cool teal shadow (-R), clean neutral-warm mids */
+        /* gamma_r_split[28] (x16): very subtle cool-teal shadows (-R), clean neutral-warm mids */
         {
-              0,  -4,  -9, -12, -13, -12, -10,  -7,
-             -4,  -2,   0,   2,   4,   6,   7,   7,
-              6,   5,   4,   3,   2,   1,   0,   0,
+              0,  -3,  -6,  -8,  -8,  -7,  -6,  -4,
+             -2,  -1,   0,   1,   3,   4,   5,   5,
+              4,   4,   3,   2,   1,   1,   0,   0,
               0,   0,   0,   0
         },
-        /* gamma_b_split[28] (x16): gentle blue-teal shadow lift (+B), soft warm roll (-B) */
+        /* gamma_b_split[28] (x16): gentle cool shadow lift (+B), soft warm roll (-B) */
         {
-              0,   5,  10,  13,  14,  12,  10,   8,
-              5,   2,   0,  -2,  -4,  -6,  -7,  -8,
-             -8,  -7,  -6,  -5,  -4,  -3,  -2,  -1,
-             -1,   0,   0,   0
+              0,   3,   6,   8,   9,   8,   6,   5,
+              3,   1,   0,  -1,  -3,  -4,  -5,  -5,
+             -5,  -4,  -4,  -3,  -2,  -2,  -1,  -1,
+              0,   0,   0,   0
         },
-        /* tone22_delta[22] (x8 in Q9): shadow lift + highlight compression */
+        /* tone22_delta[22] (x8 in Q9): controlled shadow lift + smooth highlight compression */
         {
-              8,   8,   7,   6,   5,   4,   2,   1,
-              0,  -1,  -2,  -3,  -3,  -4,  -4,  -4,
+              5,   5,   5,   4,   3,   2,   1,   1,
+              0,  -1,  -2,  -2,  -3,  -3,  -4,  -4,
              -4,  -3,  -3,  -2,  -1,   0
         }
     },
 
-    /* 3: ETERNA BLEACH BYPASS (tok 0x22)
-     * Silver-retention cinema stock: stark high contrast S-curve + ~50% desaturation,
-     * deep metallic shadows, bright steely highlights. */
+    /* 3: ETERNA BLEACH BYPASS (tok 0x22) — v2.2 calibrated
+     * Silver-retention cinema stock: stark high contrast S-curve + true ~50% muted
+     * earthy saturation (fixing v2.1's over-desaturation), deep metallic shadows. */
     {
         /* 3x3 CCM (Q10, row sums = 1024) */
         {
-             942,   61,   21,
-              10, 1004,   10,
-              31,  -41, 1034
+             958,   46,   20,
+               6, 1010,    8,
+              24,  -40, 1040
         },
-        /* 2x2 Cb/Cr (Q10): silver-retention low saturation (~0.48 / ~0.52) */
-        492, -10, 10, 532,
-        /* 5-band Chroma-by-Luma */
+        /* 2x2 Cb/Cr (Q10): authentic ~50% silver-retention saturation (0.57 / 0.61) */
+        584, -10, 12, 625,
+        /* 5-band Chroma-by-Luma: retains earthy midtone color, rolls off extremes */
         { 64u, 128u, 192u, 230u },
-        { 48, 0, 0, -64, -192 },
-        { 120u, 165u, 210u, 180u, 130u },
+        { 40, 0, 0, -56, -176 },
+        { 165u, 205u, 235u, 205u, 160u },
         /* gamma_luma_delta[28] (x32): hard silver-retention S-curve */
         {
-              0,  -6, -14, -22, -28, -32, -32, -28,
-            -22, -14,  -4,   6,  16,  24,  30,  34,
-             36,  34,  30,  26,  20,  14,  10,   6,
+              0,  -6, -13, -20, -26, -30, -30, -26,
+            -20, -13,  -4,   6,  15,  23,  29,  33,
+             34,  32,  28,  24,  19,  14,   9,   6,
               3,   1,   0,   0
         },
         /* gamma_r_split[28] (x16): subtle cool metallic shadow (-R), neutral-crisp highs */
         {
-              0,  -4,  -8, -11, -12, -11,  -9,  -6,
-             -4,  -2,   0,   0,   1,   2,   2,   2,
+              0,  -3,  -6,  -8,  -9,  -8,  -7,  -5,
+             -3,  -1,   0,   0,   1,   2,   2,   2,
               2,   2,   1,   1,   0,   0,   0,   0,
               0,   0,   0,   0
         },
         /* gamma_b_split[28] (x16): cool steely shadows (+B) */
         {
-              0,   4,   8,  10,  11,  10,   8,   6,
-              4,   2,   0,  -1,  -2,  -2,  -2,  -2,
+              0,   3,   6,   8,   9,   8,   6,   4,
+              3,   1,   0,  -1,  -2,  -2,  -2,  -2,
              -2,  -1,  -1,   0,   0,   0,   0,   0,
               0,   0,   0,   0
         },
@@ -149,22 +150,22 @@ static const zqp2_isp_profile g_zqp2_profiles[ZQP2_CUSTOM_SIM_COUNT] = {
         }
     },
 
-    /* 4: NOSTALGIC Neg. (tok 0x23)
-     * 1970s American New Color print aesthetic: warm amber-gold highlights,
-     * rich open shadows with subtle cool depth, warm earthy reds. */
+    /* 4: NOSTALGIC Neg. (tok 0x23) — v2.2 calibrated
+     * 1970s American New Color print aesthetic: refined creamy amber highlights
+     * (without heavy yellow cast), rich open shadows, clean deep blues, earthy reds. */
     {
         /* 3x3 CCM (Q10, row sums = 1024) */
         {
-            1101,   26, -103,
-             -26, 1070,  -20,
-              36, -169, 1157
+            1088,   32,  -96,
+             -24, 1064,  -16,
+              28, -144, 1140
         },
-        /* 2x2 Cb/Cr (Q10): warm rich Cr (1.18), gentler Cb (0.88) */
-        901, -67, 77, 1208,
-        /* 5-band Chroma-by-Luma */
+        /* 2x2 Cb/Cr (Q10): warm rich Cr (1.12), clean deep Cb (0.91) */
+        932, -52, 60, 1147,
+        /* 5-band Chroma-by-Luma: rich shadow/mid color, smooth creamy highlight roll-off */
         { 64u, 128u, 192u, 230u },
-        { 96, 32, 0, -48, -160 },
-        { 190u, 225u, 256u, 275u, 260u },
+        { 80, 24, 0, -48, -160 },
+        { 195u, 230u, 256u, 245u, 210u },
         /* gamma_luma_delta[28] (x32): open rich shadows + smooth tonal roll */
         {
               0,   4,   8,  10,  10,   8,   6,   4,
@@ -172,19 +173,19 @@ static const zqp2_isp_profile g_zqp2_profiles[ZQP2_CUSTOM_SIM_COUNT] = {
               2,   0,  -3,  -6,  -8, -10, -10,  -8,
              -6,  -4,  -2,   0
         },
-        /* gamma_r_split[28] (x16): subtle cool deep shadow, strong amber highlights (+R) */
+        /* gamma_r_split[28] (x16): subtle cool deep shadow, refined amber upper-mids/highs (+R) */
         {
-              0,  -3,  -6,  -6,  -4,   0,   4,   8,
-             12,  16,  20,  24,  28,  32,  34,  36,
-             36,  34,  32,  28,  24,  20,  16,  12,
-              8,   4,   2,   0
+              0,  -2,  -4,  -5,  -4,  -1,   2,   5,
+              8,  11,  14,  17,  20,  22,  24,  24,
+             24,  22,  20,  18,  15,  12,   9,   6,
+              4,   2,   1,   0
         },
-        /* gamma_b_split[28] (x16): cool deep shadow touch (+B), warm amber highlights (-B) */
+        /* gamma_b_split[28] (x16): subtle cool deep shadow (+B), refined amber highs (-B) */
         {
-              0,   3,   5,   4,   2,  -2,  -6, -10,
-            -14, -18, -22, -26, -30, -34, -36, -38,
-            -38, -36, -32, -28, -24, -20, -16, -12,
-             -8,  -4,  -2,   0
+              0,   2,   5,   6,   4,   1,  -2,  -5,
+             -9, -12, -15, -18, -21, -23, -25, -26,
+            -26, -24, -22, -19, -16, -13, -10,  -7,
+             -4,  -2,  -1,   0
         },
         /* tone22_delta[22] (x8 in Q9): gentle shadow openness + soft shoulder */
         {
@@ -194,22 +195,22 @@ static const zqp2_isp_profile g_zqp2_profiles[ZQP2_CUSTOM_SIM_COUNT] = {
         }
     },
 
-    /* 5: REALA ACE (tok 0x24)
-     * Ultra-faithful true-to-life color reproduction paired with crisp, hard
-     * tonality and clean neutral highlights/shadows. */
+    /* 5: REALA ACE (tok 0x24) — v2.2 calibrated
+     * True-to-life faithful color reproduction (neutral reds/greens/blues, accurate skin)
+     * paired with crisp, hard tonality and clean highlight chroma roll-off. */
     {
         /* 3x3 CCM (Q10, row sums = 1024) */
         {
-            1060,  -67,   31,
-             -56, 1131,  -51,
-              41, -225, 1208
+            1045,  -45,   24,
+             -38, 1086,  -24,
+              24, -142, 1142
         },
-        /* 2x2 Cb/Cr (Q10): clean natural fidelity (0.965 / 1.120) */
-        988, -26, 46, 1147,
-        /* 5-band Chroma-by-Luma */
+        /* 2x2 Cb/Cr (Q10): faithful true-to-life saturation (0.95 / 0.99), near-zero twist */
+        973, -10, 15, 1014,
+        /* 5-band Chroma-by-Luma: faithful midtone saturation, clean highlight roll-off */
         { 64u, 128u, 192u, 230u },
-        { 96, 48, 0, -48, -160 },
-        { 195u, 225u, 256u, 270u, 290u },
+        { 80, 32, 0, -48, -160 },
+        { 200u, 232u, 256u, 240u, 200u },
         /* gamma_luma_delta[28] (x32): crisp deeper shadows + clean punchy upper-mids */
         {
               0,  -3,  -8, -12, -14, -15, -14, -12,
@@ -217,17 +218,17 @@ static const zqp2_isp_profile g_zqp2_profiles[ZQP2_CUSTOM_SIM_COUNT] = {
              16,  14,  12,  10,   7,   4,   2,   0,
              -1,  -1,   0,   0
         },
-        /* gamma_r_split[28] (x16): ultra-neutral with subtle clean warmth in skin mids */
+        /* gamma_r_split[28] (x16): virtually neutral (trace skin warmth only) */
         {
-              0,  -1,  -2,  -3,  -2,  -1,   0,   1,
-              2,   3,   4,   4,   4,   4,   3,   2,
-              1,   0,   0,   0,   0,   0,   0,   0,
+              0,   0,  -1,  -1,  -1,   0,   0,   0,
+              1,   1,   2,   2,   2,   2,   1,   1,
+              0,   0,   0,   0,   0,   0,   0,   0,
               0,   0,   0,   0
         },
-        /* gamma_b_split[28] (x16): clean neutral blue */
+        /* gamma_b_split[28] (x16): virtually neutral */
         {
-              0,   1,   2,   2,   1,   0,   0,  -1,
-             -2,  -2,  -3,  -3,  -3,  -2,  -2,  -1,
+              0,   0,   1,   1,   1,   0,   0,   0,
+             -1,  -1,  -2,  -2,  -2,  -1,  -1,   0,
               0,   0,   0,   0,   0,   0,   0,   0,
               0,   0,   0,   0
         },

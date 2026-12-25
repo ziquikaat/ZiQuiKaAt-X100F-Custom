@@ -198,6 +198,9 @@ static void test_all_five_hardware_profiles(void) {
             assert(t >= 64u && t <= 4095u);
         }
 
+        /* Every profile must roll off bright highlight chroma (cl_gain[4] <= 1.0x) */
+        assert(rd_u16(out, ZQP2_ISP_OFF_CL_PAIRS + 4u * 4u + 2u) <= 256u);
+
         /* Signature color-science sanity checks (Still JPEG + Live View) */
         if (id == ZQP2_SIM_CLASSIC_NEG) {
             assert(rd_u16(out, ZQP2_ISP_OFF_GAMMA_R + 4u * 2u) <
@@ -205,12 +208,13 @@ static void test_all_five_hardware_profiles(void) {
             assert(rd_u16(out, ZQP2_ISP_OFF_GAMMA_R + 16u * 2u) >
                    rd_u16(out, ZQP2_ISP_OFF_GAMMA_B + 16u * 2u));
         } else if (id == ZQP2_SIM_ETERNA) {
-            assert(rd_s16(out, ZQP2_ISP_OFF_CBCR_M00) < 800);
-            assert(rd_s16(out, ZQP2_ISP_OFF_CBCR_M11) < 800);
+            assert(rd_s16(out, ZQP2_ISP_OFF_CBCR_M00) < 850);
+            assert(rd_s16(out, ZQP2_ISP_OFF_CBCR_M11) < 850);
             assert(rd_u16(out, ZQP2_ISP_OFF_TONE22 + 0u) > 512u);
             assert(rd_u16(out, ZQP2_ISP_OFF_TONE22 + 14u * 2u) < 512u);
         } else if (id == ZQP2_SIM_BLEACH_BYPASS) {
-            assert(rd_s16(out, ZQP2_ISP_OFF_CBCR_M00) < 550);
+            assert(rd_s16(out, ZQP2_ISP_OFF_CBCR_M00) < 650);
+            assert(rd_s16(out, ZQP2_ISP_OFF_CBCR_M11) < 680);
             assert(rd_u16(out, ZQP2_ISP_OFF_TONE22 + 0u) < 512u);
         } else if (id == ZQP2_SIM_NOSTALGIC_NEG) {
             assert(rd_u16(out, ZQP2_ISP_OFF_GAMMA_R + 15u * 2u) >
