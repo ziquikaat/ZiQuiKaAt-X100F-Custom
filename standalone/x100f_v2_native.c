@@ -69,6 +69,7 @@ static uint8_t g_zqv2_sd_loaded = 0u;
 static uint8_t g_zqv2_in_hook = 0u;
 static uint8_t g_zqv2_previewed = 0u;
 static uint32_t g_zqv2_active_idx = 0u;
+static uint32_t g_zqv2_focused_idx = 0u;
 static zqv2_snapshot_t g_zqv2_saved;
 
 static uint8_t g_zqp2_fs_iq_open = 0u;
@@ -230,7 +231,7 @@ static void restore_snapshot(const zqv2_snapshot_t *s) {
     (void)hw_rec_setparam();
 }
 
-static void apply_recipe_index(uint32_t idx) {
+static void apply_recipe_index(uint32_t idx, uint32_t send_ipc) {
     const zqv2_recipe_t *r = zqv2_get_recipe(idx);
     if (!r || !r->valid) return;
 
@@ -276,7 +277,9 @@ static void apply_recipe_index(uint32_t idx) {
     hw_isp_refresh();
     hw_wb_shift_r((int32_t)r->wb_r);
     hw_wb_shift_b((int32_t)r->wb_b);
-    (void)hw_rec_setparam();
+    if (send_ipc) {
+        (void)hw_rec_setparam();
+    }
     g_zqv2_active_idx = idx;
     g_zqp1_overlay_active = 1u;
 }
@@ -356,6 +359,7 @@ uint32_t zqp1_hook_notify(
         g_zqp1_ui_open = 1u;
         g_zqp1_back_pressed = 0u;
         g_zqv2_previewed = 0u;
+        g_zqv2_focused_idx = g_zqv2_active_idx;
         capture_snapshot(&g_zqv2_saved);
         g_zqv2_in_hook = 0u;
         return 1u;
@@ -381,13 +385,6 @@ uint32_t zqp1_hook_notify(
         return 0u;
     }
 
-    /* 0c) Pre-load A:\RECIPE\ once when entering I.Q. menu (req_id == 0x32) */
-    if (!g_zqv2_sd_loaded && req_id == ZQR_REQ_IQ_MENU) {
-        g_zqv2_in_hook = 1u;
-        ensure_sd_loaded();
-        g_zqv2_in_hook = 0u;
-    }
-
     if (!g_zqp1_ui_open) return 0u;
     if (prop_id != ZQR_PROP_RECIPE_LIB || req_id != ZQR_REQ_IQ_MENU) return 0u;
 
@@ -395,25 +392,24 @@ uint32_t zqp1_hook_notify(
     if (lr == ZQR_LR_NAV_NOTIFY) {
         uint32_t idx = hw_read_focused_index();
         if (idx < zqv2_recipe_count()) {
+            g_zqv2_focused_idx = idx;
             g_zqv2_previewed = 1u;
-            apply_recipe_index(idx);
+            apply_recipe_index(idx, 1u);
         }
         g_zqv2_in_hook = 0u;
         return 1u;
     }
     if ((lr == ZQR_LR_SUBMENU_NOTIFY && cmd == 23u) || lr == ZQR_LR_CLOSE_NOTIFY) {
         uint32_t eff_reason = g_zqp1_back_pressed ? ZQR_CLOSE_BACK_A : reason;
+        uint32_t idx = g_zqv2_focused_idx;
         g_zqp1_ui_open = 0u;
         g_zqp1_back_pressed = 0u;
         if (eff_reason != ZQR_CLOSE_OK_A && eff_reason != ZQR_CLOSE_OK_B) {
             if (g_zqv2_previewed) {
                 restore_snapshot(&g_zqv2_saved);
             }
-        } else if (zqv2_recipe_count() > 0u) {
-            uint32_t idx = hw_read_focused_index();
-            if (idx < zqv2_recipe_count()) {
-                apply_recipe_index(idx);
-            }
+        } else if (idx < zqv2_recipe_count()) {
+            apply_recipe_index(idx, g_zqv2_previewed ? 0u : 1u);
         }
         g_zqv2_previewed = 0u;
         g_zqv2_in_hook = 0u;
@@ -448,9 +444,11 @@ void zqp1_hook_prop_apply(uint32_t prop_id, uint32_t token) {
     if (g_zqv2_in_hook || !g_zqp1_ui_open) return;
     if (prop_id == ZQR_PROP_RECIPE_LIB) {
         if (token >= ZQV2_TOKEN_BASE && token < ZQV2_TOKEN_BASE + zqv2_recipe_count()) {
+            uint32_t idx = token - ZQV2_TOKEN_BASE;
+            g_zqv2_focused_idx = idx;
             g_zqv2_in_hook = 1u;
             g_zqv2_previewed = 1u;
-            apply_recipe_index(token - ZQV2_TOKEN_BASE);
+            apply_recipe_index(idx, 1u);
             g_zqv2_in_hook = 0u;
         }
     }

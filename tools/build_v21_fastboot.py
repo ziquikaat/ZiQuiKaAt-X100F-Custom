@@ -156,8 +156,9 @@ def build_fastboot(baseline_path: Path, v2_full_path: Path, out_path: Path) -> N
             else:
                 s7_pairs.append((addr, new_w))
 
-    if len(s05_pairs) + len(s6_pairs) + len(s7_pairs) != 20:
-        raise RuntimeError("Expected exactly 20 ZiQuiKaAt v2.0 word diffs")
+    total_diffs = len(s05_pairs) + len(s6_pairs) + len(s7_pairs)
+    if total_diffs not in (20, 22):
+        raise RuntimeError(f"Expected 20 or 22 ZiQuiKaAt v2 word diffs, got {total_diffs}")
 
     # Append the 2 tail hooks into s05_pairs (installed in section-5 before section-6/7 load)
     s05_pairs.append((SEC6_EPILOGUE_SITE, enc_b(SEC6_EPILOGUE_SITE, HOOK2_ADDR)))

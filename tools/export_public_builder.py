@@ -64,7 +64,7 @@ X100F_212_BASELINE_SHA256 = (
     "bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358"
 )
 X100F_212_FINAL_V21_SHA256 = (
-    "ff4bd6a2a3537341301509531df7a5a7f479867f78540e862cd25c4efbe03d0d"
+    "826fc555688381b6d8df7d6d53ed5d6e4464aac0f3a9101ea341aeb1ab540275"
 )
 
 X100F_212_REGIONS = [
@@ -107,12 +107,12 @@ SD_BOOT_EDITS = [
 # 6 stock menu table prefixes dynamically copied from user's unpacked FPUPDATE.DAT
 # (so ZERO Fujifilm stock menu bytes are carried in the patch or HTML builder)
 STOCK_MENU_COPY_RUNS = [
-    [0x00105424, 0x00E8A164, 17 * 8],   # g_zqp1_iq_rows prefix
-    [0x001054BC, 0x00E67544, 17 * 48],  # g_zqp1_iq_disp prefix
-    [0x00105844, 0x00E7E9D8, 9 * 8],    # g_zqp2_fn3_fs_rows prefix
-    [0x001058BC, 0x00E67B44, 9 * 48],   # g_zqp2_fn3_fs_disp prefix
-    [0x00105B5C, 0x00E6CE48, 9 * 8],    # g_zqp2_iq_fs_rows prefix
-    [0x00105BD4, 0x00E83FAC, 9 * 48],   # g_zqp2_iq_fs_disp prefix
+    [0x00105438, 0x00E8A164, 17 * 8],   # g_zqp1_iq_rows stock suffix (after row [0] RECIPE LIBRARY)
+    [0x001054F8, 0x00E67544, 17 * 48],  # g_zqp1_iq_disp stock suffix (after row [0] RECIPE LIBRARY)
+    [0x00105850, 0x00E7E9D8, 9 * 8],    # g_zqp2_fn3_fs_rows prefix
+    [0x001058C8, 0x00E67B44, 9 * 48],   # g_zqp2_fn3_fs_disp prefix
+    [0x00105B68, 0x00E6CE48, 9 * 8],    # g_zqp2_iq_fs_rows prefix
+    [0x00105BE0, 0x00E83FAC, 9 * 48],   # g_zqp2_iq_fs_disp prefix
 ]
 
 

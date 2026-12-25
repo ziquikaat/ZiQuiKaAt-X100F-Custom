@@ -21,6 +21,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 import build_p1_active50 as p1  # noqa: E402
+import gvff_icons  # noqa: E402
 
 V2_C_SOURCES = [
     "standalone/x100f_v2_native.c",
@@ -29,6 +30,7 @@ V2_C_SOURCES = [
 ]
 V2_ASM_SOURCES = [
     "standalone/x100f_p1_trampolines.S",
+    "standalone/x100f_v2_icon_tramp.S",
 ]
 
 
@@ -57,21 +59,21 @@ def emit_v2_data_c(out_path: Path) -> None:
         + ", ".join(f"0x{ord(c):04X}u" for c in p1.IQ_RECIPE_LIB_LABEL)
         + ", 0x0000u };",
         "",
-        "/* Extended I.Q. rows (17 stock + [17] RECIPE LIBRARY + sentinel) */",
+        "/* Extended I.Q. rows ([0] RECIPE LIBRARY on Page 1 top + 17 stock + sentinel) */",
         "__attribute__((section(\".rodata.zqv2_desc\"), aligned(4), used))",
         "const uint32_t g_zqp1_iq_rows[] = {",
+        f"    0x{p1.IQ_RECIPE_LIB_TOKEN:08X}u, (uint32_t)(uintptr_t)g_zqp1_ui_desc,",
     ]
     for tok, child in p1.STOCK_IQ_ROWS:
         lines.append(f"    0x{tok:08X}u, 0x{child:08X}u,")
-    lines.append(f"    0x{p1.IQ_RECIPE_LIB_TOKEN:08X}u, (uint32_t)(uintptr_t)g_zqp1_ui_desc,")
     lines.append("    0x7FFFFFFEu, 0x00000000u")
     lines.append("};")
     lines.append("")
     lines.append("__attribute__((section(\".rodata.zqv2_desc\"), aligned(4), used))")
     lines.append("const uint32_t g_zqp1_iq_disp[] = {")
+    lines.append(f"    0x{p1.STOCK_IQ_DISP_ICON:08X}u, 0x{p1.IQ_RECIPE_LIB_STR_ID:08X}u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,")
     for sid in p1.STOCK_IQ_DISP_STR_IDS:
         lines.append(f"    0x{p1.STOCK_IQ_DISP_ICON:08X}u, 0x{sid:08X}u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,")
-    lines.append(f"    0x{p1.STOCK_IQ_DISP_ICON:08X}u, 0x{p1.IQ_RECIPE_LIB_STR_ID:08X}u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u")
     lines.append("};")
     lines.append("")
 
@@ -110,13 +112,30 @@ def emit_v2_data_c(out_path: Path) -> None:
         for icon, th, sid, dsid, bar in p1.STOCK_FS_DISP_5W:
             th_val = th if is_iq else 0
             lines.append(f"    0x{icon:08X}u, 0x{th_val:08X}u, 0x{sid:08X}u, 0x{dsid:08X}u, 0x{bar:08X}u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,")
-        for idx, (_tok, _n, _d, th, bar) in enumerate(p1.P2B_CUSTOM_FILMSIMS):
+        for idx, (_tok, _n, _d, th, _bar) in enumerate(p1.P2B_CUSTOM_FILMSIMS):
             th_val = th if is_iq else 0
+            bar_id = gvff_icons.CUSTOM_ICON_IDS[idx]
             nsid = p1.P2B_FS_STR_NAME_BASE + idx
             dsid = p1.P2B_FS_STR_DESC_BASE + idx
-            lines.append(f"    0x0000044Au, 0x{th_val:08X}u, 0x{nsid:08X}u, 0x{dsid:08X}u, 0x{bar:08X}u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,")
+            lines.append(f"    0x0000044Au, 0x{th_val:08X}u, 0x{nsid:08X}u, 0x{dsid:08X}u, 0x{bar_id:08X}u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,")
         lines.append("};")
         lines.append("")
+
+    # 5 custom open-source 36x36 OpenVG GVFF film canister icons (NC, E, EB, NN, RA)
+    icons = gvff_icons.build_all_5_filmsim_icons()
+    for idx, (lbl, data) in enumerate(icons):
+        lines.append(f"/* Custom 36x36 GVFF icon [{idx}]: {lbl} ({len(data)} B) */")
+        lines.append("__attribute__((section(\".rodata.zqv2_desc\"), aligned(4), used))")
+        lines.append(f"static const uint8_t g_zqp2_gvff_{idx}[{len(data)}] = {{")
+        for off in range(0, len(data), 16):
+            chunk = data[off : off + 16]
+            lines.append("    " + ", ".join(f"0x{b:02X}u" for b in chunk) + ",")
+        lines.append("};")
+    lines.append("__attribute__((section(\".rodata.zqv2_desc\"), aligned(4), used))")
+    lines.append("const uint8_t * const g_zqp2_custom_icon_ptrs[5] = {")
+    lines.append("    " + ", ".join(f"g_zqp2_gvff_{i}" for i in range(5)))
+    lines.append("};")
+    lines.append("")
 
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -135,6 +154,7 @@ SECTIONS {
 
     .region_b_code : {
         KEEP(*(.text.zqp1_trampolines))
+        KEEP(*(.text.zqv2_icon_tramp))
         *(.text*)
         *(.rodata.zqv2_desc)
         *(.rodata*)
@@ -240,8 +260,11 @@ def build_v2(baseline_path: Path, out_path: Path) -> None:
             raise RuntimeError("L2 cap mismatch")
         struct.pack_into("<I", buf, p1.ADDR_L2_CAP, p1.NEW_L2_CAP)
 
-        # 4. Patch all 12 hook sites
-        for sym, site, expect_words, kind in p1.HOOK_SITES:
+        # 4. Patch all 12 base hook sites + Hook 13 (0x025DAD9C get_icon_ptr -> tramp_get_icon_ptr)
+        v2_hooks = list(p1.HOOK_SITES) + [
+            ("tramp_get_icon_ptr", 0x025DAD9C, [0xE52DB004, 0xE28DB000], "ldr_pc"),
+        ]
+        for sym, site, expect_words, kind in v2_hooks:
             for idx, ew in enumerate(expect_words):
                 got = struct.unpack_from("<I", buf, site + idx * 4)[0]
                 if got != ew:

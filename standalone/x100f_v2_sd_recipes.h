@@ -21,8 +21,8 @@
 #define ZQV2_MAX_RECIPES     50u
 #define ZQV2_NAME_MAX        24u   /* ASCII chars (NUL-terminated -> 25 UTF-16LE units) */
 #define ZQV2_DESC_MAX        28u   /* ASCII chars (NUL-terminated -> 29 UTF-16LE units) */
-#define ZQV2_READ_BUF_SIZE   512u
-#define ZQV2_INDEX_BUF_SIZE  2048u
+#define ZQV2_READ_BUF_SIZE   384u
+#define ZQV2_INDEX_BUF_SIZE  768u
 
 #define ZQV2_TOKEN_BASE      0x100u
 #define ZQV2_TOKEN_EMPTY     0x1FFu
