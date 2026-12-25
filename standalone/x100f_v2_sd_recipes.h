@@ -29,22 +29,22 @@
 #define ZQV2_STR_NAME_BASE   0x0475u
 #define ZQV2_STR_DESC_BASE   0x04A7u /* 0x0475 + 50 = 0x04A7 */
 
-/* Film simulation token values (stock 0..15 + v5 custom hardware ISP 0x20..0x24) */
+/* Film simulation storage values (exact X100F 2.12 0x1D6 + v5 custom hardware ISP 0x20..0x24) */
 #define ZQV2_FS_PROVIA         0u
-#define ZQV2_FS_ASTIA          1u
-#define ZQV2_FS_VELVIA         3u
+#define ZQV2_FS_VELVIA         1u
+#define ZQV2_FS_ASTIA          3u
 #define ZQV2_FS_SEPIA          5u
 #define ZQV2_FS_MONO           7u
 #define ZQV2_FS_MONO_YE        8u
 #define ZQV2_FS_MONO_R         9u
 #define ZQV2_FS_MONO_G         10u
-#define ZQV2_FS_PRO_NEG_STD    12u
-#define ZQV2_FS_PRO_NEG_HI     13u
-#define ZQV2_FS_CLASSIC_CHROME 14u
-#define ZQV2_FS_ACROS          15u
-#define ZQV2_FS_ACROS_YE       16u
-#define ZQV2_FS_ACROS_R        17u
-#define ZQV2_FS_ACROS_G        18u
+#define ZQV2_FS_CLASSIC_CHROME 11u
+#define ZQV2_FS_PRO_NEG_HI     12u
+#define ZQV2_FS_PRO_NEG_STD    13u
+#define ZQV2_FS_ACROS          14u
+#define ZQV2_FS_ACROS_YE       15u
+#define ZQV2_FS_ACROS_R        16u
+#define ZQV2_FS_ACROS_G        17u
 #define ZQV2_FS_CLASSIC_NEG    0x20u
 #define ZQV2_FS_ETERNA         0x21u
 #define ZQV2_FS_ETERNA_BLEACH  0x22u

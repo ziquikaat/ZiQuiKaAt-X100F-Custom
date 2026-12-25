@@ -232,10 +232,15 @@ def apply_mod_layer(baseline_ram: bytes, header: dict, blobs: dict[str, bytes]) 
             raise BuildError(f"copy_run destination 0x{dst_addr:08x} is not zero-cleared")
         ram[dst_addr : dst_addr + length] = baseline_ram[src_addr : src_addr + length]
 
-    # 3. Apply the 20 exact ZiQuiKaAt X100F Custom v5 word patches with strict old-word checks.
+    # 3. Apply the exact ZiQuiKaAt X100F Custom word patches with strict old-word checks.
     apply_word_edits(ram, header["mod_word_edits"], "mod_word_edits")
 
-    final_bytes = bytes(ram)
+    # 4. Optional v2.1 Fast-Boot micro-stage truncation (zeroes NOR-loaded gap & slices to 1.03 MB).
+    for z_start, z_end in header.get("zero_ranges", []):
+        ram[z_start:z_end] = b"\x00" * (z_end - z_start)
+    out_size = int(header.get("output_size", len(ram)))
+    final_bytes = bytes(ram[:out_size])
+
     got_final_sha = sha256_hex(final_bytes)
     if got_final_sha != header["final_ffboot_sha256"]:
         raise BuildError(

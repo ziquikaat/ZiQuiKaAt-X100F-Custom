@@ -51,7 +51,7 @@ class TestPublicBuilderPython(unittest.TestCase):
         self.assertEqual(len(header["bss"]), 5)
         self.assertEqual(len(header["sd_boot_edits"]), 9)
         self.assertEqual(len(header["copy_runs"]), 6)
-        self.assertEqual(len(header["mod_word_edits"]), 20)
+        self.assertEqual(len(header["mod_word_edits"]), 5)
         self.assertEqual(len(blobs["xpp_preloaded"]), 80)
         self.assertEqual(len(blobs["early_led"]), 472)
 

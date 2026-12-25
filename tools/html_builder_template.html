@@ -588,12 +588,18 @@
     }
 
     applyWordEdits(ram, PATCH.mod_word_edits, "mod_word_edits");
+    if (PATCH.zero_ranges) {
+      for (const [zs, ze] of PATCH.zero_ranges) {
+        ram.fill(0, zs, ze);
+      }
+    }
+    const outBuf = PATCH.output_size ? ram.subarray(0, PATCH.output_size) : ram;
     log(94, "Verifying final ffboot.bin SHA-256...");
-    const finalSha = await sha256Hex(ram);
+    const finalSha = await sha256Hex(outBuf);
     if (finalSha !== PATCH.final_ffboot_sha256) {
       throw new Error("Final ffboot.bin SHA-256 mismatch: " + finalSha);
     }
-    return { ffboot: ram, ffbootSha: finalSha };
+    return { ffboot: outBuf, ffbootSha: finalSha };
   }
 
   async function buildFromDat(datBytes, onProgress) {

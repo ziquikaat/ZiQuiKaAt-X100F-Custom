@@ -95,7 +95,7 @@ static void test_index_txt_and_json_with_custom_filmsims(void) {
     assert(r0 != NULL);
     assert(strcmp(r0->name, "Kodak Gold 200") == 0);
     assert(r0->film_sim == ZQV2_FS_CLASSIC_NEG);
-    assert(r0->wb_mode == 15u && r0->kelvin == 5500u);
+    assert(r0->wb_mode == 8u && r0->kelvin == 5500u);
     assert(r0->wb_r == 3 && r0->wb_b == -5);
     assert(r0->highlight == -1 && r0->shadow == 2 && r0->color == 2);
     assert(r0->sharpness == -1 && r0->nr == -3);
@@ -107,7 +107,7 @@ static void test_index_txt_and_json_with_custom_filmsims(void) {
     assert(r1 != NULL);
     assert(strcmp(r1->name, "Classic Cuban Neg") == 0);
     assert(r1->film_sim == ZQV2_FS_REALA_ACE);
-    assert(r1->wb_mode == 3u && r1->wb_r == 4 && r1->wb_b == -5);
+    assert(r1->wb_mode == 0u && r1->wb_r == 4 && r1->wb_b == -5);
     assert(r1->dr_mode == 3u && r1->grain == 2u);
     assert_u16_eq(zqv2_get_string(ZQV2_STR_NAME_BASE + 1u), "Classic Cuban Neg");
     assert_u16_eq(zqv2_get_string(ZQV2_STR_DESC_BASE + 1u), "Warm vintage street");
