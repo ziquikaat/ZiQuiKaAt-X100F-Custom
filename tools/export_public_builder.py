@@ -34,7 +34,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 from builder import build_card  # noqa: E402
 
-RELEASE_NAME = "ZiQuiKaAt X100F Custom v2.1 Fast-Boot (X100F 2.12 — ~1.03 MB, Dynamic SD /RECIPE/ + 5 Hardware ISP FilmSims)"
+RELEASE_NAME = "ZiQuiKaAt X100F Custom v2.2 Official (X100F 2.12 — ~1.03 MB Fast-Boot, Calibrated 5 ISP FilmSims + Offline Recipe Editor)"
 RELEASE_ID = "ziquikaat-x100f-212-v2"
 
 # Official Fujifilm X100F Ver. 2.12 layout metadata from openfugaku/openfugaku-tools (GPL-2.0)

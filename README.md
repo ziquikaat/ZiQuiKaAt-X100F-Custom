@@ -15,15 +15,15 @@ Bộ công cụ nguồn mở tạo thẻ SD khởi động vào RAM cho **Fujifi
 - bản sao bảng menu hay dữ liệu trích từ firmware (6 phần tiền tố bảng menu gốc được máy bạn tự sao chép động từ `FPUPDATE.DAT` lúc dựng file);
 - bản sao lưu cá nhân của máy ảnh hay file nhị phân chưa qua kiểm duyệt.
 
-**Tính năng trên X100F (bản v2.1 — Chính thức / Official Release):**
+**Tính năng trên X100F (bản v2.2 — Chính thức / Official Release):**
 
-| Tính năng | Ở đâu trên máy |
+| Tính năng | Ở đâu trên máy / trình duyệt |
 |---|---|
-| **Khởi động siêu nhanh Fast-Boot (~1–1,5 giây)** — giảm kích thước `ffboot.bin` từ ~45 MB xuống chỉ còn **1,03 MB** (chỉ nạp phần vá vào RAM và gọi trực tiếp ảnh firmware sẵn trong Flash; nhanh gấp ~6 lần v2.0) | Khởi động từ thẻ SD (rút gọn từ ~8 giây xuống ~1–1,5 giây) |
-| **5 Film Simulation ISP phần cứng mới + 5 icon cuộn phim OpenVG chuẩn Fujifilm (`NC`, `E`, `EB`, `NN`, `RA`)**: `CLASSIC Neg.`, `ETERNA/CINEMA`, `ETERNA BLEACH`, `NOSTALGIC Neg.`, `REALA ACE` (tự đảo màu trắng/đen khi chọn; Live View + ảnh JPEG gốc đồng bộ) | Nhấn `Fn3` hoặc `MENU/OK → I.Q. → FILM SIMULATION` (nằm ngay dưới `SEPIA`) |
-| **Thư viện tối đa 50 công thức động từ thẻ SD (`/RECIPE/`)** — đưa lên **dòng đầu tiên Trang 1 mục `I.Q.`** để bấm 1 chạm; nạp lười (lazy-load) nên bấm `MENU/OK` tức thì không trễ; hỗ trợ chọn cả 5 FilmSim phần cứng mới; xem trước Live View trực tiếp, bấm `OK` áp chuẩn cả Live View & JPEG, bấm `BACK` hoàn tác sạch | `MENU/OK → I.Q. → Trang 1 → Dòng 1 [RECIPE LIBRARY]` |
-| **Đèn LED xanh báo boot thẻ SD** (nháy xanh lá ngay khi giữ đúng tổ hợp phím khởi động) | Đèn trạng thái phía sau máy ảnh |
-| **0 ghi Flash nội bộ · 0 sửa NVRAM** (chỉ chạy trong RAM; bật máy bình thường hoặc rút thẻ là về 100% firmware gốc) | Khởi động song song an toàn từ thẻ SD |
+| **Khởi động siêu nhanh Fast-Boot (~1–1,5 giây)** — kích thước `ffboot.bin` chỉ **1,03 MB** (chỉ nạp phần vá vào RAM và gọi trực tiếp ảnh firmware sẵn trong Flash; nhanh gấp ~6 lần v2.0) | Khởi động từ thẻ SD (~1–1,5 giây) |
+| **5 Film Simulation ISP phần cứng đã hiệu chỉnh màu chuẩn + 5 icon cuộn phim OpenVG (`NC`, `E`, `EB`, `NN`, `RA`)**: `CLASSIC Neg.`, `ETERNA/CINEMA`, `ETERNA BLEACH`, `NOSTALGIC Neg.`, `REALA ACE` (đồng bộ Live View + ảnh JPEG gốc; tương thích đầy đủ các núm chỉnh Highlight/Shadow/Color/DR/WB/Grain như FilmSim gốc) | Nhấn `Fn3` hoặc `MENU/OK → I.Q. → FILM SIMULATION` (nằm ngay dưới `SEPIA`) |
+| **Thư viện tối đa 50 công thức động từ thẻ SD (`/RECIPE/`)** — nằm ngay **dòng đầu tiên Trang 1 mục `I.Q.`** để bấm 1 chạm; nạp lười (lazy-load) nên bấm `MENU/OK` tức thì không trễ; xem trước Live View trực tiếp, bấm `OK` áp chuẩn cả Live View & JPEG, bấm `BACK` hoàn tác sạch | `MENU/OK → I.Q. → Trang 1 → Dòng 1 [RECIPE LIBRARY]` |
+| **Trình soạn thảo `RECIPE/` 100% Offline ngay trên trình duyệt** — tích hợp sẵn thành Tab thứ 2 trong `ZiQuiKaAt-FujiOS-Builder.html`: tạo mới, kéo-thả sửa nhiều file `.txt`, tự kiểm tra giới hạn 50 file / 383 B / 8.3, xuất từng file `.TXT` hoặc tải trọn gói **`RECIPE.zip`** chép thẳng vào thẻ SD | Mở [`ZiQuiKaAt-FujiOS-Builder.html`](ZiQuiKaAt-FujiOS-Builder.html) → Tab **`Tạo & Sửa Công Thức Màu (RECIPE/)`** |
+| **Đèn LED xanh báo boot thẻ SD & 0 ghi Flash / 0 sửa NVRAM** (chỉ chạy trong RAM; bật máy bình thường hoặc rút thẻ là về 100% firmware gốc) | Khởi động song song an toàn từ thẻ SD |
 
 > **Lưu ý minh bạch phần cứng:** 5 hồ sơ `CLASSIC Neg.`, `ETERNA/CINEMA`, `ETERNA BLEACH`, `NOSTALGIC Neg.`, `REALA ACE` chạy trực tiếp trên phần cứng **X-Processor Pro ISP** của X100F (ma trận 3×3 RGB CCM, đường cong gamma 28 điểm độc lập R/G/B, đường cong tone 22 điểm, ma trận sắc độ 2×2 và chroma-by-luma 5 dải). Đây là các hồ sơ ISP phần cứng lấy cảm hứng từ Film Simulation đời X-Trans IV/V — **không** phải bản sao 3D LUT từng bit của chip X-Processor 4/5. 5 biểu tượng vector `NC / E / EB / NN / RA` được vẽ mới 100% bằng mã nguồn mở OpenVG `GVFF` (`tools/gvff_icons.py`).
 
@@ -41,15 +41,14 @@ Bộ công cụ nguồn mở tạo thẻ SD khởi động vào RAM cho **Fujifi
 
 ---
 
-### Cách tạo file `ffsys.bin` và `ffboot.bin` (chọn 1 trong 2 cách)
+### Cách tạo file `ffsys.bin`, `ffboot.bin` & thư mục `RECIPE/` (chọn 1 trong 2 cách)
 
 #### Cách 1 (Khuyên dùng — 1 file HTML duy nhất, không cần cài Python, chạy mọi hệ điều hành)
 
 1. Tải file [`ZiQuiKaAt-FujiOS-Builder.html`](ZiQuiKaAt-FujiOS-Builder.html) (hoặc tải cả repo bằng *Code → Download ZIP* rồi giải nén).
 2. Nhấp đúp mở **`ZiQuiKaAt-FujiOS-Builder.html`** bằng bất kỳ trình duyệt nào (Chrome, Edge, Safari, Firefox — hoạt động **100% offline**, file không bao giờ rời khỏi máy bạn).
-3. Đánh dấu đồng ý điều khoản ở **Bước 1**.
-4. Kéo thả hoặc chọn file `FPUPDATE.DAT` ở **Bước 2** (file bị trình duyệt đổi tên như `FPUPDATE (1).DAT` vẫn hợp lệ vì kiểm theo SHA-256).
-5. Bấm **Tạo `ffsys.bin` & `ffboot.bin`** → chờ ~3 giây để trình duyệt giải nén, kiểm chứng toàn bộ SHA-256 và bấm tải cả 2 file về máy.
+3. **Tab 1 — Tạo thẻ SD:** Đánh dấu đồng ý điều khoản → kéo thả `FPUPDATE.DAT` → bấm **Tạo `ffsys.bin` & `ffboot.bin`** → tải cả 2 file về máy.
+4. **Tab 2 — Tạo & Sửa `RECIPE/` (Tuỳ chọn):** Tự soạn công thức mới (hỗ trợ đủ cả 5 FilmSim `NC/E/EB/NN/RA` và 15 FilmSim gốc) hoặc kéo thả file `.txt` có sẵn vào để chỉnh sửa → bấm **Tải gói `RECIPE.zip`** rồi giải nén thư mục `RECIPE/` vào gốc thẻ SD.
 
 #### Cách 2 (Windows 10/11 — Nhấp đúp `.bat`, tự tìm file & chép an toàn vào thẻ SD)
 
@@ -68,15 +67,15 @@ Bộ công cụ nguồn mở tạo thẻ SD khởi động vào RAM cho **Fujifi
 | File | Kích thước | SHA-256 |
 |---|---:|---|
 | `ffsys.bin` | 2.048 B | `b1e52216d083b43b430b2abcb880ebf72ca055c0ff9623d23bc03bddcb539351` |
-| `ffboot.bin` | 1.081.344 B | `826fc555688381b6d8df7d6d53ed5d6e4464aac0f3a9101ea341aeb1ab540275` |
+| `ffboot.bin` | 1.081.344 B | `df0e2cef8ba7e2d997e461e7327e4e863c5ad169f4ce8938f9259a57e676792b` |
 
 ---
 
-### Cách dùng trên máy ảnh X100F & thêm công thức vào thư mục `RECIPE/` (v2.1)
+### Cách dùng trên máy ảnh X100F & thêm công thức vào thư mục `RECIPE/` (v2.2)
 
 1. Chép **đúng 2 file** `ffsys.bin` và `ffboot.bin` vào **thư mục gốc** của thẻ SD **FAT32** (cùng cấp thư mục `DCIM`). **KHÔNG** chép `FPUPDATE.DAT` lên thẻ SD.
-2. *(Tuỳ chọn — Thư viện công thức riêng)* Chép thư mục [`RECIPE/`](RECIPE/) (sẵn 50 công thức mẫu + thư mục [`RECIPE/pack-107/`](RECIPE/pack-107/) gồm 107 công thức cộng đồng) vào **thư mục gốc** thẻ SD:
-   - **Cách A (có `RECIPE/INDEX.TXT`)**: ghi tối đa **50 tên file** (mỗi dòng 1 file `.txt` hoặc `.json`, ví dụ `Kodak_Gold.txt`).
+2. *(Tuỳ chọn — Thư viện công thức riêng)* Giải nén gói **`RECIPE.zip`** xuất từ Tab 2 của `ZiQuiKaAt-FujiOS-Builder.html` (hoặc chép thư mục mẫu [`RECIPE/`](RECIPE/) gồm 50 công thức + [`RECIPE/pack-107/`](RECIPE/pack-107/)) vào **thư mục gốc** thẻ SD:
+   - **Cách A (có `RECIPE/INDEX.TXT`)**: ghi tối đa **50 tên file** (mỗi dòng 1 file `.txt` hoặc `.json`, ví dụ `01.TXT`).
    - **Cách B (không cần `INDEX.TXT`)**: đặt tên `01.TXT`..`50.TXT` (hoặc `.JSON`) trong `RECIPE/`.
    - Nếu thẻ chưa có thư mục `RECIPE/` hoặc trống, máy vẫn chạy bình thường (`No recipes in /RECIPE`) và 5 FilmSim mới vẫn hoạt động đầy đủ.
    - **Mẫu 1 file `.txt` công thức** (hỗ trợ cả 5 FilmSim mới `CLASSIC_NEG`, `ETERNA`, `ETERNA_BLEACH`, `NOSTALGIC_NEG`, `REALA_ACE`):
@@ -99,7 +98,7 @@ Bộ công cụ nguồn mở tạo thẻ SD khởi động vào RAM cho **Fujifi
 
 ![Hướng dẫn tổ hợp phím bật thẻ SD trên Fujifilm X100F: (1) Nút Fn + (2) Nhấn bánh xe sau](assets/x100f-boot-combo.png)
 
-5. Gạt **ON** xong có thể **nhả cả hai phím ngay** và đợi khoảng **1–1,5 giây** — đèn LED phía sau nháy **XANH LÁ** rồi máy tự khởi động vào ZiQuiKaAt X100F Custom v2.1.
+5. Gạt **ON** xong có thể **nhả cả hai phím ngay** và đợi khoảng **1–1,5 giây** — đèn LED phía sau nháy **XANH LÁ** rồi máy tự khởi động vào ZiQuiKaAt X100F Custom v2.2.
 6. **Mở tính năng mới:**
    - Bấm `Fn3` (hoặc `MENU/OK → I.Q. → FILM SIMULATION`) → cuộn xuống dưới `SEPIA` để chọn 5 FilmSim phần cứng mới với biểu tượng `NC / E / EB / NN / RA`.
    - Bấm `MENU/OK → I.Q. → Trang 1 → Dòng 1 [RECIPE LIBRARY]` → cuộn xem trước 50 công thức từ `/RECIPE/` trực tiếp trên Live View, bấm `MENU/OK` để áp hoặc `BACK` để hoàn tác.
@@ -113,19 +112,19 @@ Bộ công cụ nguồn mở tạo thẻ SD khởi động vào RAM cho **Fujifi
 
 ### Bản vá chứa gì & bản quyền
 
-- **Gói bản vá (`builder/ziquikaat-x100f-212-v2.zqpatch` — 13 KB & nhúng trong `ZiQuiKaAt-FujiOS-Builder.html` — 204 KB) chỉ chứa mã nguồn mở:**
-  - Mã ARM32/Thumb-2 đã biên dịch của ZiQuiKaAt X100F Custom v2.1 (`standalone/`, `tools/gvff_icons.py`) với toàn bộ 6 tiền tố bảng menu gốc đã được xoá trắng (`0x00`);
-  - Bộ vá runtime Fast-Boot (`524 B`), 5 biểu tượng vector OpenVG `GVFF` nguồn mở (`NC`, `E`, `EB`, `NN`, `RA`), danh sách 6 đoạn sao chép động (`copy_runs`) và các điểm vá để máy bạn tự ghép từ `FPUPDATE.DAT`;
+- **Gói bản vá (`builder/ziquikaat-x100f-212-v2.zqpatch` — 13 KB & nhúng trong `ZiQuiKaAt-FujiOS-Builder.html` — 254 KB) chỉ chứa mã nguồn mở:**
+  - Mã ARM32/Thumb-2 đã biên dịch của ZiQuiKaAt X100F Custom v2.2 (`standalone/`, `tools/gvff_icons.py`) với toàn bộ 6 tiền tố bảng menu gốc đã được xoá trắng (`0x00`);
+  - Bộ vá runtime Fast-Boot (`524 B`), 5 biểu tượng vector OpenVG `GVFF` nguồn mở (`NC`, `E`, `EB`, `NN`, `RA`), trình soạn thảo `RECIPE/` offline thuần JS, danh sách 6 đoạn sao chép động (`copy_runs`) và các điểm vá để máy bạn tự ghép từ `FPUPDATE.DAT`;
   - 2 đoạn mã khởi động SD nguồn mở GPL-2.0 từ **OpenFugaku / FujiMod** (`xpp-preloaded` 80 B & `early-led-arm` 472 B) cùng siêu dữ liệu bố cục giải nén `x100f-212` (chỉ gồm offset/kích thước/SHA-256).
 - **Máy của bạn tự tính lại cục bộ:** `ffsys.bin` (2.048 B), tệp Fast-Boot `ffboot.bin` (1.081.344 B), 6 phần tiền tố bảng menu gốc và kiểm chứng SHA-256 từng chặng trước khi cho lưu file.
 - **Giấy phép & yêu cầu ghi công:** Phát hành theo **GNU GPL v2** ([`LICENSE`](LICENSE)). Bất kỳ ai sử dụng mã nguồn, tài liệu nghiên cứu hoặc fork kho mã nguồn này để nghiên cứu tiếp / phát triển bản phái sinh **bắt buộc phải ghi công tác giả `ziquikaat` (`ZiQuiKaAt X100F Custom`) kèm link về kho mã nguồn gốc**. Ghi công đầy đủ các dự án thượng nguồn: [`CREDITS.md`](CREDITS.md).
 
-### Tình trạng kiểm thử (v2.1 Official — Hardware Verified)
+### Tình trạng kiểm thử (v2.2 Official — Hardware Verified)
 
 - **Trên máy thật Fujifilm X100F fw 2.12 (2026-12-25):**
-  - **Đạt (PASS):** Fast-Boot từ thẻ SD (~1–1,5 giây, `1,03 MB`) với đèn xanh; bật máy bình thường về 100% stock; đủ 5 FilmSim ISP phần cứng mới + 5 icon cuộn phim `NC / E / EB / NN / RA` hiển thị sắc nét và tự đảo màu trong `Fn3` & `I.Q.`, không tràn màu từ `SEPIA`, đồng bộ Live View + JPEG gốc; `MENU/OK` mở tức thì; `I.Q. → Trang 1 → Dòng 1 [RECIPE LIBRARY]` nạp động `/RECIPE/` từ thẻ SD, xem trước Live View, bấm `OK` áp đúng màu Live View + JPEG, bấm `BACK` hoàn tác sạch.
+  - **Đạt (PASS):** Fast-Boot từ thẻ SD (~1–1,5 giây, `1,03 MB`) với đèn xanh; bật máy bình thường về 100% stock; 5 FilmSim ISP phần cứng bản hiệu chỉnh v2.2 (`NC / E / EB / NN / RA`) cùng 5 icon cuộn phim sắc nét, đồng bộ Live View + JPEG gốc; `I.Q. → Trang 1 → Dòng 1 [RECIPE LIBRARY]` nạp đúng gói `RECIPE.zip` xuất từ trình soạn thảo web offline, xem trước Live View, bấm `OK` áp đúng màu Live View + JPEG, bấm `BACK` hoàn tác sạch.
   - **Chưa hoàn tất kiểm thử dài hạn:** chu kỳ tháo lắp pin 50 lần, rút pin chính 24 giờ, kiểm thử suy giảm thẻ khi mất điện đột ngột giữa chừng.
-- **Bộ cài (Python CLI & HTML Offline JS):** kiểm thử tự động trên host (`tests/test_public_builder.py` 7/7 PASS, C99 ASan/UBSan PASS) xác nhận cả Python lẫn JavaScript trong `ZiQuiKaAt-FujiOS-Builder.html` dựng lại **khớp chính xác từng byte** SHA-256 `826fc555…0275`, từ chối fail-closed khi sai file/sai SHA-256, và vượt qua kiểm tra rò rỉ firmware.
+- **Bộ cài & Web Recipe Editor (Python CLI + HTML Offline JS + C99 Parser):** kiểm thử tự động trên host (`tests/test_public_builder.py` 8/8 PASS, C99 ASan/UBSan PASS) xác nhận cả Python lẫn JS dựng lại **khớp chính xác từng byte** SHA-256 `df0e2cef…792b`, file `.TXT` trong `RECIPE.zip` xuất từ trình duyệt được bộ parser C99 thật của máy đọc khớp 100%, 0 CDN và 0 byte firmware độc quyền.
 
 ---
 
@@ -140,15 +139,15 @@ An open-source SD-card RAM-boot builder for the **Fujifilm X100F on firmware 2.1
 - copied stock menu tables or firmware-derived assets (all 6 stock menu table prefixes are copied dynamically from your unpacked `FPUPDATE.DAT` on your own device);
 - private camera backups or unverified binaries.
 
-**Features on X100F (v2.1 — Official Release):**
+**Features on X100F (v2.2 — Official Release):**
 
-| Feature | Where on the camera |
+| Feature | Where on the camera / browser |
 |---|---|
-| **Fast-Boot (~1–1.5 s)** — shrinks `ffboot.bin` from ~45 MB to **1.03 MB** by loading only the runtime patcher + payload into RAM and jumping directly to stock Flash firmware (~6× faster than v2.0) | SD card boot (~1–1.5 s instead of ~8 s) |
-| **5 New Hardware ISP Film Simulations + 5 Open-Source Fujifilm-Style OpenVG Canister Icons (`NC`, `E`, `EB`, `NN`, `RA`)**: `CLASSIC Neg.`, `ETERNA/CINEMA`, `ETERNA BLEACH`, `NOSTALGIC Neg.`, `REALA ACE` (auto-inverting highlight icons; synchronized Live View + SOOC JPEG) | Press `Fn3` or `MENU/OK → I.Q. → FILM SIMULATION` (listed below `SEPIA`) |
-| **Dynamic SD `/RECIPE/` Library (up to 50 recipes)** — promoted to **Page 1, Top Row (`[0]`) of `I.Q.`** for instant 1-click access; lazy-loaded so `MENU/OK` opens instantaneously; supports all 5 new hardware ISP FilmSims; live preview, exact Live View + SOOC JPEG commit, and clean `BACK` revert | `MENU/OK → I.Q. → Page 1 → Top Row [RECIPE LIBRARY]` |
-| **Early Green LED Boot Feedback** (rear status LED flashes green immediately on SD boot entry) | Rear status LED |
-| **ZERO Internal Flash / ZERO NVRAM Writes** (runs purely in volatile RAM; normal power-on or card removal restores 100% stock) | Safe dual-path SD RAM boot |
+| **Fast-Boot (~1–1.5 s)** — `ffboot.bin` is just **1.03 MB** by loading only the runtime patcher + payload into RAM and jumping directly to stock Flash firmware (~6× faster than v2.0) | SD card boot (~1–1.5 s) |
+| **5 Calibrated Hardware ISP Film Simulations + 5 Open-Source Fujifilm-Style OpenVG Canister Icons (`NC`, `E`, `EB`, `NN`, `RA`)**: `CLASSIC Neg.`, `ETERNA/CINEMA`, `ETERNA BLEACH`, `NOSTALGIC Neg.`, `REALA ACE` (synchronized Live View + SOOC JPEG; works natively with all Highlight/Shadow/Color/DR/WB/Grain controls just like stock FilmSims) | Press `Fn3` or `MENU/OK → I.Q. → FILM SIMULATION` (listed below `SEPIA`) |
+| **Dynamic SD `/RECIPE/` Library (up to 50 recipes)** — promoted to **Page 1, Top Row (`[0]`) of `I.Q.`** for instant 1-click access; lazy-loaded so `MENU/OK` opens instantaneously; live preview, exact Live View + SOOC JPEG commit, and clean `BACK` revert | `MENU/OK → I.Q. → Page 1 → Top Row [RECIPE LIBRARY]` |
+| **100% Offline Web `RECIPE/` Editor** — built right into `ZiQuiKaAt-FujiOS-Builder.html` as Tab 2: create, drag-and-drop edit multiple `.txt` files, validate all X100F firmware limits (≤50 files, ≤383 B/file, 8.3 uppercase filenames), download single `.TXT` or export a ready-to-unzip **`RECIPE.zip`** | Open [`ZiQuiKaAt-FujiOS-Builder.html`](ZiQuiKaAt-FujiOS-Builder.html) → Tab **`Offline Recipe Editor (RECIPE/)`** |
+| **Early Green LED & ZERO Internal Flash / NVRAM Writes** (runs purely in volatile RAM; normal power-on or card removal restores 100% stock) | Safe dual-path SD RAM boot |
 
 > **Honest Silicon Note:** The 5 new profiles (`CLASSIC Neg.`, `ETERNA/CINEMA`, `ETERNA BLEACH`, `NOSTALGIC Neg.`, `REALA ACE`) execute directly on the X100F's **X-Processor Pro hardware ISP** (3×3 RGB CCM, independent R/G/B 28-pt 14-bit gamma curves, 22-pt tone curve, 2×2 chroma matrix, and 5-band chroma-by-luma). They are hardware ISP profiles inspired by X-Trans IV/V Film Simulations — **not** bit-identical copies of X-Processor 4/5 3D LUTs. The 5 vector canister icons (`NC / E / EB / NN / RA`) are 100% original open-source OpenVG `GVFF` vector paths (`tools/gvff_icons.py`).
 
@@ -166,15 +165,14 @@ An open-source SD-card RAM-boot builder for the **Fujifilm X100F on firmware 2.1
 
 ---
 
-### How to build `ffsys.bin` & `ffboot.bin` (choose either method)
+### How to build `ffsys.bin`, `ffboot.bin` & `RECIPE/` (choose either method)
 
 #### Method 1 (Recommended — Single Offline `.html` File, Zero Installation, Any OS)
 
 1. Download [`ZiQuiKaAt-FujiOS-Builder.html`](ZiQuiKaAt-FujiOS-Builder.html) (or download the repository ZIP and extract it).
-2. Double-click **`ZiQuiKaAt-FujiOS-Builder.html`** in any modern browser (Chrome, Edge, Safari, Firefox — runs **100% offline**; your file never leaves your device).
-3. Accept the terms in **Step 1**.
-4. Drag & drop or pick `FPUPDATE.DAT` in **Step 2** (browser-renamed files like `FPUPDATE (1).DAT` are fine — verified by SHA-256).
-5. Click **Build `ffsys.bin` & `ffboot.bin`** → wait ~3 seconds for full SHA-256 verification and download both files.
+2. Double-click **`ZiQuiKaAt-FujiOS-Builder.html`** in any modern browser (Chrome, Edge, Safari, Firefox — runs **100% offline**; your files never leave your device).
+3. **Tab 1 — SD Card Builder:** Accept terms → drop `FPUPDATE.DAT` → click **Build `ffsys.bin` & `ffboot.bin`** → download both files.
+4. **Tab 2 — Offline Recipe Editor (Optional):** Create new recipes (supports all 5 custom `NC/E/EB/NN/RA` + 15 stock FilmSims) or drag & drop existing `.txt` files to edit → click **Download `RECIPE.zip`** and extract `RECIPE/` to the root of your SD card.
 
 #### Method 2 (Windows 10/11 `.bat` + Python CLI — Auto-Detect & Safe FAT32 SD Copy)
 
@@ -192,21 +190,21 @@ An open-source SD-card RAM-boot builder for the **Fujifilm X100F on firmware 2.1
 | File | Size | SHA-256 |
 |---|---:|---|
 | `ffsys.bin` | 2,048 B | `b1e52216d083b43b430b2abcb880ebf72ca055c0ff9623d23bc03bddcb539351` |
-| `ffboot.bin` | 1,081,344 B | `826fc555688381b6d8df7d6d53ed5d6e4464aac0f3a9101ea341aeb1ab540275` |
+| `ffboot.bin` | 1,081,344 B | `df0e2cef8ba7e2d997e461e7327e4e863c5ad169f4ce8938f9259a57e676792b` |
 
 ---
 
-### On the camera (v2.1 Fast-Boot & Dynamic `/RECIPE/` Folder)
+### On the camera (v2.2 Fast-Boot & Dynamic `/RECIPE/` Folder)
 
 1. Copy **only** `ffsys.bin` and `ffboot.bin` to the **root directory** of a **FAT32** SD card (alongside `DCIM`). Do **NOT** copy `FPUPDATE.DAT` to the card.
-2. *(Optional — Custom Recipes)* Copy the [`RECIPE/`](RECIPE/) folder (includes 50 ready-to-use `.txt` recipes + [`RECIPE/pack-107/`](RECIPE/pack-107/) with 107 community recipes) to the **root** of your SD card. List up to **50** `.txt`/`.json` filenames in `RECIPE/INDEX.TXT` (or name them `01.TXT`..`50.TXT` without `INDEX.TXT`). Recipes can use both stock FilmSims and all 5 new hardware ISP FilmSims (`CLASSIC_NEG`, `ETERNA`, `ETERNA_BLEACH`, `NOSTALGIC_NEG`, `REALA_ACE`). If `/RECIPE` is missing or empty, the camera runs normally (`No recipes in /RECIPE`).
+2. *(Optional — Custom Recipes)* Extract **`RECIPE.zip`** exported from Tab 2 of `ZiQuiKaAt-FujiOS-Builder.html` (or copy the sample [`RECIPE/`](RECIPE/) folder + [`RECIPE/pack-107/`](RECIPE/pack-107/)) to the **root** of your SD card. List up to **50** `.txt`/`.json` filenames in `RECIPE/INDEX.TXT` (or name them `01.TXT`..`50.TXT` without `INDEX.TXT`). If `/RECIPE` is missing or empty, the camera runs normally (`No recipes in /RECIPE`).
 3. Camera OFF → hold **Rear Command Dial (press inward)** + **Top `Fn` button** → switch **ON**.
 
 ![Fujifilm X100F SD Boot Button Combo: (1) Top Fn Button + (2) Rear Command Dial Press](assets/x100f-boot-combo.png)
 
-4. You can **release both buttons right after switching ON** and wait about **1–1.5 seconds** — the rear LED flashes **GREEN** and the camera boots into ZiQuiKaAt X100F Custom v2.1.
+4. You can **release both buttons right after switching ON** and wait about **1–1.5 seconds** — the rear LED flashes **GREEN** and the camera boots into ZiQuiKaAt X100F Custom v2.2.
 5. **Menu access:**
-   - `Fn3` or `I.Q. → FILM SIMULATION` → 5 new hardware ISP FilmSims below `SEPIA` with custom `NC / E / EB / NN / RA` canister icons.
+   - `Fn3` or `I.Q. → FILM SIMULATION` → 5 calibrated hardware ISP FilmSims below `SEPIA` with custom `NC / E / EB / NN / RA` canister icons.
    - `MENU/OK → I.Q. → Page 1 → Top Row [RECIPE LIBRARY]` → dynamic SD `/RECIPE/` library (up to 50 recipes) with Live View preview, exact JPEG commit, and clean `BACK` revert.
 6. **Safety & instant stock recovery:**
    - **Firmware 2.12 only.**
@@ -219,12 +217,12 @@ An open-source SD-card RAM-boot builder for the **Fujifilm X100F on firmware 2.1
 
 - Released under **GNU GPL v2** ([`LICENSE`](LICENSE)). Anyone using this repository's source code, research notes, or forks for further research or derivative projects **must clearly credit `ziquikaat` (`ZiQuiKaAt X100F Custom`) with a link back to this repository** and preserve GPL-2.0 notices. Full upstream credits: [`CREDITS.md`](CREDITS.md).
 
-### Test Status (v2.1 Official — Hardware Verified)
+### Test Status (v2.2 Official — Hardware Verified)
 
 - **Real X100F fw 2.12 hardware (2026-12-25):**
-  - **PASS:** Fast-Boot SD RAM boot (~1–1.5 s, `1.03 MB`) with early green LED; normal stock boot untouched; all 5 new hardware ISP FilmSims + 5 custom `NC / E / EB / NN / RA` OpenVG icons render crisply and auto-invert in `Fn3` & `I.Q.` with zero `SEPIA` bleed and synchronized Live View + SOOC JPEG; `MENU/OK` opens instantaneously; `I.Q. → Page 1 → Top Row [RECIPE LIBRARY]` dynamically loads `/RECIPE/`, previews in Live View, commits accurately to Live View + JPEG on `OK`, and reverts cleanly on `BACK`.
+  - **PASS:** Fast-Boot SD RAM boot (~1–1.5 s, `1.03 MB`) with early green LED; normal stock boot untouched; all 5 calibrated v2.2 hardware ISP FilmSims + 5 custom `NC / E / EB / NN / RA` OpenVG icons render crisply in `Fn3` & `I.Q.` with synchronized Live View + SOOC JPEG; `I.Q. → Page 1 → Top Row [RECIPE LIBRARY]` loads `RECIPE.zip` exported by the offline web editor, previews in Live View, commits accurately to Live View + JPEG on `OK`, and reverts cleanly on `BACK`.
   - **Not yet completed:** 50× battery-swap endurance, 24 h main-battery removal soak, and mid-save power-loss stress matrix.
-- **Builder verification (Python CLI & Offline HTML JS):** Automated host tests (`tests/test_public_builder.py` 7/7 PASS, C99 ASan/UBSan PASS) confirm both Python and the embedded JS engine inside `ZiQuiKaAt-FujiOS-Builder.html` reproduce the exact hardware-verified `ffboot.bin` SHA-256 (`826fc555…0275`) bit-for-bit, fail closed on wrong inputs, and carry zero proprietary firmware bytes.
+- **Builder & Web Recipe Editor verification (Python CLI + Offline HTML JS + C99 Parser):** Automated host tests (`tests/test_public_builder.py` 8/8 PASS, C99 ASan/UBSan PASS) confirm bit-exact `ffboot.bin` SHA-256 (`df0e2cef…792b`), 100% parity between web-exported `RECIPE.zip` `.TXT` files and the real C99 camera parser, zero external CDN dependencies, and zero proprietary firmware bytes.
 
 ---
 
