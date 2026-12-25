@@ -1,0 +1,12 @@
+name = Vintage Kodacolor
+film = CLASSIC_CHROME
+wb = 9100K
+wb_r = -4
+wb_b = +4
+highlight = +2
+shadow = +0
+color = -4
+sharpness = -1
+nr = -4
+dr = 200
+grain = STRONG

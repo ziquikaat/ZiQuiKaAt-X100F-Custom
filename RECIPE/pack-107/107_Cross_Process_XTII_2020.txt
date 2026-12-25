@@ -1,0 +1,12 @@
+name = Cross Process [XTII 2020
+film = PROVIA
+wb = AUTO
+wb_r = -3
+wb_b = -9
+highlight = +2
+shadow = +2
+color = +2
+sharpness = -1
+nr = -2
+dr = 200
+grain = OFF

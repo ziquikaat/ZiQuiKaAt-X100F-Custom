@@ -1,0 +1,12 @@
+name = Improved Velvia
+film = VELVIA
+wb = AUTO
+wb_r = -1
+wb_b = -2
+highlight = -1
+shadow = +0
+color = +1
+sharpness = +0
+nr = -4
+dr = 200
+grain = WEAK

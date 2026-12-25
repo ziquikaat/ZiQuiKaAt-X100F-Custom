@@ -1,0 +1,12 @@
+name = Kodachrome II
+film = CLASSIC_CHROME
+wb = AUTO
+wb_r = +3
+wb_b = -4
+highlight = +1
+shadow = +2
+color = -1
+sharpness = +1
+nr = -3
+dr = 200
+grain = WEAK

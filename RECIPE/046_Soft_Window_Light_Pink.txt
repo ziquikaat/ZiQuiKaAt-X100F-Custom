@@ -1,0 +1,12 @@
+name = Soft Window Light Pink
+film = PRO_NEG_STD
+wb = 5500K
+wb_r = +3
+wb_b = +2
+highlight = -1
+shadow = -2
+color = +2
+sharpness = -1
+nr = -4
+dr = 200
+grain = OFF

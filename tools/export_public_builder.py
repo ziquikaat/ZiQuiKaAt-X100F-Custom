@@ -34,8 +34,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 from builder import build_card  # noqa: E402
 
-RELEASE_NAME = "ZiQuiKaAt X100F Custom v5 (X100F 2.12 — 5 Hardware ISP FilmSims + 50 Recipes)"
-RELEASE_ID = "ziquikaat-x100f-212-v5"
+RELEASE_NAME = "ZiQuiKaAt X100F Custom v2.0 (X100F 2.12 — Dynamic SD /RECIPE/ + 5 Hardware ISP FilmSims)"
+RELEASE_ID = "ziquikaat-x100f-212-v2"
 
 # Official Fujifilm X100F Ver. 2.12 layout metadata from openfugaku/openfugaku-tools (GPL-2.0)
 # catalog/recovery/recipes.generated.json ("x100f-212"). Pure numeric offsets/sizes/hashes only.
@@ -63,7 +63,7 @@ X100F_212_BASELINE_SHA256 = (
     "bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358"
 )
 X100F_212_FINAL_V5_SHA256 = (
-    "441e663aa48925fd824b61fceb6a5200f6fa177b511ea795e66c272e17f5f671"
+    "82f03baa5c21990e1cc7a8d8835dd14427d3a4d9d4699554259fde5f149ea963"
 )
 
 X100F_212_REGIONS = [
@@ -106,12 +106,12 @@ SD_BOOT_EDITS = [
 # 6 stock menu table prefixes dynamically copied from user's unpacked FPUPDATE.DAT
 # (so ZERO Fujifilm stock menu bytes are carried in the patch or HTML builder)
 STOCK_MENU_COPY_RUNS = [
-    [0x00103618, 0x00E8A164, 17 * 8],   # g_zqp1_iq_rows prefix
-    [0x001036B0, 0x00E67544, 17 * 48],  # g_zqp1_iq_disp prefix
-    [0x00103BC4, 0x00E7E9D8, 9 * 8],    # g_zqp2_fn3_fs_rows prefix
-    [0x00103CB4, 0x00E67B44, 9 * 48],   # g_zqp2_fn3_fs_disp prefix
-    [0x00103C3C, 0x00E6CE48, 9 * 8],    # g_zqp2_iq_fs_rows prefix
-    [0x00103F54, 0x00E83FAC, 9 * 48],   # g_zqp2_iq_fs_disp prefix
+    [0x00105194, 0x00E8A164, 17 * 8],   # g_zqp1_iq_rows prefix
+    [0x0010522C, 0x00E67544, 17 * 48],  # g_zqp1_iq_disp prefix
+    [0x001055B4, 0x00E7E9D8, 9 * 8],    # g_zqp2_fn3_fs_rows prefix
+    [0x0010562C, 0x00E67B44, 9 * 48],   # g_zqp2_fn3_fs_disp prefix
+    [0x001058CC, 0x00E6CE48, 9 * 8],    # g_zqp2_iq_fs_rows prefix
+    [0x00105944, 0x00E83FAC, 9 * 48],   # g_zqp2_iq_fs_disp prefix
 ]
 
 

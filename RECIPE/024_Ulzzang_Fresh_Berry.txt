@@ -1,0 +1,12 @@
+name = Ulzzang Fresh Berry
+film = ASTIA
+wb = AUTO
+wb_r = +3
+wb_b = +1
+highlight = -1
+shadow = -1
+color = +3
+sharpness = +0
+nr = -3
+dr = 200
+grain = OFF

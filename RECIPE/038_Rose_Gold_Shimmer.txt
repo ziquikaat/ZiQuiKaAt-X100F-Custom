@@ -1,0 +1,12 @@
+name = Rose Gold Shimmer
+film = ASTIA
+wb = 5800K
+wb_r = +5
+wb_b = -1
+highlight = -1
+shadow = -1
+color = +2
+sharpness = +0
+nr = -3
+dr = 200
+grain = WEAK

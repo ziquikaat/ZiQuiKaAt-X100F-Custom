@@ -1,0 +1,12 @@
+name = Agfa Vista 400 Pink
+film = ASTIA
+wb = AUTO
+wb_r = +4
+wb_b = -1
+highlight = +0
+shadow = +1
+color = +3
+sharpness = +1
+nr = -3
+dr = 200
+grain = STRONG

@@ -1,0 +1,12 @@
+name = Cross Process [XTIV 2020
+film = CLASSIC_CHROME
+wb = 7700K
+wb_r = -8
+wb_b = -3
+highlight = +4
+shadow = -1
+color = +3
+sharpness = +1
+nr = -4
+dr = 400
+grain = WEAK

@@ -1,0 +1,12 @@
+name = Agfa Optima
+film = PROVIA
+wb = AUTO
+wb_r = -1
+wb_b = -1
+highlight = -2
+shadow = +2
+color = -2
+sharpness = +0
+nr = -3
+dr = 100
+grain = WEAK

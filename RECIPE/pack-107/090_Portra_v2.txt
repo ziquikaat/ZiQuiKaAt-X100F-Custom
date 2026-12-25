@@ -1,0 +1,12 @@
+name = Portra v2
+film = CLASSIC_CHROME
+wb = DAYLIGHT
+wb_r = +4
+wb_b = -4
+highlight = -1
+shadow = -1
+color = +2
+sharpness = -1
+nr = -2
+dr = 200
+grain = OFF

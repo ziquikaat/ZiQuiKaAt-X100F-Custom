@@ -25,7 +25,7 @@ from pathlib import Path
 from builder import build_card
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PATCH_PATH = REPO_ROOT / "builder" / "ziquikaat-x100f-212-v5.zqpatch"
+PATCH_PATH = REPO_ROOT / "builder" / "ziquikaat-x100f-212-v2.zqpatch"
 HTML_PATH = REPO_ROOT / "ZiQuiKaAt-FujiOS-Builder.html"
 
 
@@ -113,7 +113,7 @@ class TestPublicBuilderPython(unittest.TestCase):
         src_txt = (REPO_ROOT / "builder" / "SOURCE.txt").read_text(encoding="utf-8")
         for rel in (
             "builder/build_card.py",
-            "builder/ziquikaat-x100f-212-v5.zqpatch",
+            "builder/ziquikaat-x100f-212-v2.zqpatch",
             "ZiQuiKaAt-FujiOS-Builder.html",
         ):
             digest = hashlib.sha256((REPO_ROOT / rel).read_bytes()).hexdigest()

@@ -1,0 +1,12 @@
+name = Flamingo Summer
+film = ASTIA
+wb = DAYLIGHT
+wb_r = +5
+wb_b = +1
+highlight = -1
+shadow = +0
+color = +3
+sharpness = +0
+nr = -3
+dr = 200
+grain = WEAK

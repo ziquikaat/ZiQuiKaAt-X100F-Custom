@@ -1,0 +1,12 @@
+name = Eterna (X100F look) [XTI
+film = PRO_NEG_STD
+wb = AUTO
+wb_r = +5
+wb_b = -6
+highlight = +2
+shadow = +2
+color = +3
+sharpness = +2
+nr = -4
+dr = 200
+grain = STRONG

@@ -1,0 +1,12 @@
+name = Classic Analog
+film = PROVIA
+wb = DAYLIGHT
+wb_r = +1
+wb_b = -6
+highlight = -2
+shadow = -1
+color = -2
+sharpness = +0
+nr = -2
+dr = 400
+grain = OFF

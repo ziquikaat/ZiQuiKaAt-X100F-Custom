@@ -1,0 +1,12 @@
+name = Blush Portrait Pro
+film = PRO_NEG_HI
+wb = 5500K
+wb_r = +3
+wb_b = +1
+highlight = -1
+shadow = -1
+color = +1
+sharpness = -1
+nr = -3
+dr = 200
+grain = WEAK

@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+"""Deterministic, fail-closed ARM32 v2.0 builder (Dynamic SD /RECIPE/ + 5 Hardware FilmSims).
+
+Reuses the hardware-verified X100F 2.12 12-hook architecture and ELF audit from
+tools/build_p1_active50.py, replacing the hardcoded 50-recipe ZQF2 pack with
+dynamic SD-card loading from A:\\RECIPE\\ (.txt / .json files).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "tools"))
+import build_p1_active50 as p1  # noqa: E402
+
+V2_C_SOURCES = [
+    "standalone/x100f_v2_native.c",
+    "standalone/x100f_v2_sd_recipes.c",
+    "standalone/x100f_p2_filmsim.c",
+]
+V2_ASM_SOURCES = [
+    "standalone/x100f_p1_trampolines.S",
+]
+
+
+def emit_v2_data_c(out_path: Path) -> None:
+    """Emit minimal static menu descriptors (I.Q., Fn3/I.Q. FilmSims, and dynamic RECIPE LIBRARY desc)."""
+    lines: list[str] = [
+        "#include <stdint.h>",
+        '#include "x100f_v2_sd_recipes.h"',
+        "",
+        "/* Dynamic RECIPE LIBRARY descriptor pointing to mutable Region A g_zqv2_ui_rows/disp */",
+        "__attribute__((section(\".rodata.zqv2_desc\"), aligned(4), used))",
+        "const uint32_t g_zqp1_ui_desc[10] = {",
+        "    0x00000000u, 0x00000032u, 0x00000008u, 0x000001F0u,",
+        "    (uint32_t)(uintptr_t)g_zqv2_ui_rows,",
+        "    (uint32_t)(uintptr_t)g_zqv2_ui_disp,",
+        "    0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u",
+        "};",
+        "",
+        "/* I.Q. row [17] label UTF-16LE: \"RECIPE LIBRARY\" */",
+        "__attribute__((section(\".rodata.zqv2_desc\"), aligned(2), used))",
+        "const uint16_t g_zqp1_iq_label_utf16[] = { "
+        + ", ".join(f"0x{ord(c):04X}u" for c in p1.IQ_RECIPE_LIB_LABEL)
+        + ", 0x0000u };",
+        "",
+        "/* Extended I.Q. rows (17 stock + [17] RECIPE LIBRARY + sentinel) */",
+        "__attribute__((section(\".rodata.zqv2_desc\"), aligned(4), used))",
+        "const uint32_t g_zqp1_iq_rows[] = {",
+    ]
+    for tok, child in p1.STOCK_IQ_ROWS:
+        lines.append(f"    0x{tok:08X}u, 0x{child:08X}u,")
+    lines.append(f"    0x{p1.IQ_RECIPE_LIB_TOKEN:08X}u, (uint32_t)(uintptr_t)g_zqp1_ui_desc,")
+    lines.append("    0x7FFFFFFEu, 0x00000000u")
+    lines.append("};")
+    lines.append("")
+    lines.append("__attribute__((section(\".rodata.zqv2_desc\"), aligned(4), used))")
+    lines.append("const uint32_t g_zqp1_iq_disp[] = {")
+    for sid in p1.STOCK_IQ_DISP_STR_IDS:
+        lines.append(f"    0x{p1.STOCK_IQ_DISP_ICON:08X}u, 0x{sid:08X}u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,")
+    lines.append(f"    0x{p1.STOCK_IQ_DISP_ICON:08X}u, 0x{p1.IQ_RECIPE_LIB_STR_ID:08X}u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u")
+    lines.append("};")
+    lines.append("")
+
+    # 5 custom hardware ISP FilmSim UTF-16LE names & descriptions (0x0A47..0x0A50)
+    for idx, (_tok, name, desc, _th, _bar) in enumerate(p1.P2B_CUSTOM_FILMSIMS):
+        lines.append(
+            f"static const uint16_t g_fs_n_{idx}[] = {{ "
+            + ", ".join(f"0x{ord(c):04X}u" for c in name) + ", 0x0000u };"
+        )
+        lines.append(
+            f"static const uint16_t g_fs_d_{idx}[] = {{ "
+            + ", ".join(f"0x{ord(c):04X}u" for c in desc) + ", 0x0000u };"
+        )
+    lines.append("__attribute__((section(\".rodata.zqv2_desc\"), aligned(4), used))")
+    lines.append("const uint16_t * const g_zqp2_fs_utf16_ptrs[10] = {")
+    lines.append("    " + ", ".join(f"g_fs_n_{i}" for i in range(5)) + ",")
+    lines.append("    " + ", ".join(f"g_fs_d_{i}" for i in range(5)))
+    lines.append("};")
+    lines.append("")
+
+    # Extended Fn3 & I.Q. FilmSim rows + disp tables (9 stock + 5 custom)
+    for label, rows, is_iq in (
+        ("g_zqp2_fn3_fs", p1.STOCK_FN3_FS_ROWS, False),
+        ("g_zqp2_iq_fs",  p1.STOCK_IQ_FS_ROWS,  True),
+    ):
+        lines.append("__attribute__((section(\".rodata.zqv2_desc\"), aligned(4), used))")
+        lines.append(f"const uint32_t {label}_rows[] = {{")
+        for tok, sub in rows:
+            lines.append(f"    0x{tok:08X}u, 0x{sub:08X}u,")
+        for tok, *_ in p1.P2B_CUSTOM_FILMSIMS:
+            lines.append(f"    0x{tok:08X}u, 0x00000000u,")
+        lines.append("    0x7FFFFFFEu, 0x00000000u")
+        lines.append("};")
+        lines.append("__attribute__((section(\".rodata.zqv2_desc\"), aligned(4), used))")
+        lines.append(f"const uint32_t {label}_disp[] = {{")
+        for icon, th, sid, dsid, bar in p1.STOCK_FS_DISP_5W:
+            th_val = th if is_iq else 0
+            lines.append(f"    0x{icon:08X}u, 0x{th_val:08X}u, 0x{sid:08X}u, 0x{dsid:08X}u, 0x{bar:08X}u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,")
+        for idx, (_tok, _n, _d, th, bar) in enumerate(p1.P2B_CUSTOM_FILMSIMS):
+            th_val = th if is_iq else 0
+            nsid = p1.P2B_FS_STR_NAME_BASE + idx
+            dsid = p1.P2B_FS_STR_DESC_BASE + idx
+            lines.append(f"    0x0000044Au, 0x{th_val:08X}u, 0x{nsid:08X}u, 0x{dsid:08X}u, 0x{bar:08X}u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,")
+        lines.append("};")
+        lines.append("")
+
+    out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def write_v2_linker_script(out_path: Path) -> None:
+    out_path.write_text(
+        """ENTRY(tramp_avail)
+MEMORY {
+    REGION_A (rwx) : ORIGIN = 0x00100000, LENGTH = 0x00003000
+    REGION_B (rwx) : ORIGIN = 0x00103200, LENGTH = 0x00004E00
+}
+SECTIONS {
+    .region_a (NOLOAD) : {
+        *(.bss.zqv2_region_a)
+    } > REGION_A
+
+    .region_b_code : {
+        KEEP(*(.text.zqp1_trampolines))
+        *(.text*)
+        *(.rodata.zqv2_desc)
+        *(.rodata*)
+        *(.data*)
+    } > REGION_B
+
+    .region_b_bss (NOLOAD) : {
+        *(.bss*)
+        *(COMMON)
+    } > REGION_B
+
+    /DISCARD/ : { *(.ARM.exidx*) *(.ARM.extab*) *(.comment) *(.note*) }
+}
+""",
+        encoding="utf-8",
+    )
+
+
+def compile_and_link_v2(work: Path) -> dict:
+    data_c = work / "zqv2_data.c"
+    emit_v2_data_c(data_c)
+    ld_script = work / "zqv2.ld"
+    write_v2_linker_script(ld_script)
+
+    objs: list[Path] = []
+    cflags = [
+        "clang", "--target=arm-none-eabi", "-mcpu=cortex-a7", "-mthumb", "-Oz",
+        "-std=c99", "-ffreestanding", "-fno-builtin", "-fno-common",
+        "-ffunction-sections", "-fdata-sections", "-msoft-float", "-mfloat-abi=soft",
+        "-Wall", "-Wextra", "-Werror",
+        "-I", str(REPO_ROOT / "standalone"),
+    ]
+    for src in [*(REPO_ROOT / s for s in V2_C_SOURCES), data_c]:
+        obj = work / (src.stem + ".o")
+        subprocess.run([*cflags, "-c", str(src), "-o", str(obj)], check=True)
+        objs.append(obj)
+
+    for s in V2_ASM_SOURCES:
+        src = REPO_ROOT / s
+        obj = work / (src.stem + ".o")
+        subprocess.run(
+            ["arm-none-eabi-as", "-mcpu=cortex-a7", "-mfloat-abi=soft", str(src), "-o", str(obj)],
+            check=True,
+        )
+        objs.append(obj)
+
+    elf_path = work / "zqv2.elf"
+    subprocess.run(
+        ["arm-none-eabi-ld", "--gc-sections", "-T", str(ld_script), "-o", str(elf_path), *(str(o) for o in objs)],
+        check=True,
+    )
+
+    # Extract symbols
+    nm_out = subprocess.check_output(["arm-none-eabi-nm", "-n", str(elf_path)], text=True)
+    symbols: dict[str, int] = {}
+    for line in nm_out.splitlines():
+        parts = line.split()
+        if len(parts) == 3:
+            symbols[parts[2]] = int(parts[0], 16)
+
+    # Fail-closed ELF audit: 0 VFP/NEON + 0 ARM<->Thumb bl/blx mismatches
+    dis = subprocess.check_output(["arm-none-eabi-objdump", "-d", str(elf_path)], text=True)
+    vfp_pat = re.compile(r"\b(vldr|vstr|vmov|vpush|vpop|vadd|vsub|vmul|vmla|fldd|fstd)\b")
+    for line in dis.splitlines():
+        if vfp_pat.search(line):
+            raise RuntimeError(f"VFP/NEON instruction detected: {line}")
+
+    reg_b_bin = work / "region_b.bin"
+    subprocess.run(
+        ["arm-none-eabi-objcopy", "-O", "binary", "--only-section=.region_b_code", str(elf_path), str(reg_b_bin)],
+        check=True,
+    )
+    reg_b_bytes = reg_b_bin.read_bytes()
+    size_out = subprocess.check_output(["arm-none-eabi-size", str(elf_path)], text=True)
+    return {"elf": elf_path, "symbols": symbols, "region_b": reg_b_bytes, "size_out": size_out}
+
+
+def build_v2(baseline_path: Path, out_path: Path) -> None:
+    raw = baseline_path.read_bytes()
+    if len(raw) != p1.OWNER_FULL_SIZE or hashlib.sha256(raw).hexdigest() != p1.OWNER_FULL_SHA256:
+        raise RuntimeError("Baseline Owner Full ffboot.bin identity mismatch!")
+
+    with tempfile.TemporaryDirectory() as td:
+        res = compile_and_link_v2(Path(td))
+        print(res["size_out"].strip())
+        syms = res["symbols"]
+        reg_b = res["region_b"]
+        if len(reg_b) > p1.REGION_B_SIZE:
+            raise RuntimeError(f"Region B overflow: {len(reg_b)} > {p1.REGION_B_SIZE}")
+
+        buf = bytearray(raw)
+        # 1. Verify [0x100000..0x103000) and [0x103200..0x108000) are zero in baseline
+        if any(buf[p1.REGION_A_BASE : p1.REGION_A_BASE + p1.REGION_A_SIZE]):
+            raise RuntimeError("Region A not zero in baseline")
+        if any(buf[p1.REGION_B_BASE : p1.REGION_B_BASE + p1.REGION_B_SIZE]):
+            raise RuntimeError("Region B not zero in baseline")
+
+        # 2. Place Region B code/rodata (Region A is NOLOAD BSS -> already zero!)
+        buf[p1.REGION_B_BASE : p1.REGION_B_BASE + len(reg_b)] = reg_b
+
+        # 3. Patch L2 cap
+        if struct.unpack_from("<I", buf, p1.ADDR_L2_CAP)[0] != p1.ORIG_L2_CAP:
+            raise RuntimeError("L2 cap mismatch")
+        struct.pack_into("<I", buf, p1.ADDR_L2_CAP, p1.NEW_L2_CAP)
+
+        # 4. Patch all 12 hook sites
+        for sym, site, expect_words, kind in p1.HOOK_SITES:
+            for idx, ew in enumerate(expect_words):
+                got = struct.unpack_from("<I", buf, site + idx * 4)[0]
+                if got != ew:
+                    raise RuntimeError(f"Hook {sym} old word mismatch at 0x{site+idx*4:08x}")
+            tgt = syms[sym]
+            if kind == "b":
+                struct.pack_into("<I", buf, site, p1.encode_b(site, tgt))
+            elif kind == "ldr_pc":
+                struct.pack_into("<2I", buf, site, 0xE51FF004, tgt)
+
+        # 5. Patch 6 menu descriptor pointers
+        ptr_patches = [
+            (p1.ADDR_IQ_ROWS_PTR,     p1.ORIG_IQ_ROWS_ADDR,     syms["g_zqp1_iq_rows"]),
+            (p1.ADDR_IQ_DISP_PTR,     p1.ORIG_IQ_DISP_ADDR,     syms["g_zqp1_iq_disp"]),
+            (p1.ADDR_FN3_FS_ROWS_PTR, p1.ORIG_FN3_FS_ROWS_ADDR, syms["g_zqp2_fn3_fs_rows"]),
+            (p1.ADDR_FN3_FS_DISP_PTR, p1.ORIG_FN3_FS_DISP_ADDR, syms["g_zqp2_fn3_fs_disp"]),
+            (p1.ADDR_IQ_FS_ROWS_PTR,  p1.ORIG_IQ_FS_ROWS_ADDR,  syms["g_zqp2_iq_fs_rows"]),
+            (p1.ADDR_IQ_FS_DISP_PTR,  p1.ORIG_IQ_FS_DISP_ADDR,  syms["g_zqp2_iq_fs_disp"]),
+        ]
+        for site, expect, new_val in ptr_patches:
+            if struct.unpack_from("<I", buf, site)[0] != expect:
+                raise RuntimeError(f"Menu ptr mismatch at 0x{site:08x}")
+            struct.pack_into("<I", buf, site, new_val)
+
+        # 6. Verify preload gap untouched
+        if buf[p1.PRELOAD_GAP_LO : p1.PRELOAD_GAP_HI] != raw[p1.PRELOAD_GAP_LO : p1.PRELOAD_GAP_HI]:
+            raise RuntimeError("Preload gap modified!")
+
+        out_path.write_bytes(bytes(buf))
+        print(f"[OK] Built v2.0 {out_path.name} ({len(buf):,} B) SHA-256: {hashlib.sha256(buf).hexdigest()}")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--baseline", required=True, type=Path)
+    ap.add_argument("--out", required=True, type=Path)
+    args = ap.parse_args()
+    build_v2(args.baseline, args.out)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

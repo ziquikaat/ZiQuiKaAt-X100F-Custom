@@ -1,0 +1,12 @@
+name = Kodacolor VR
+film = CLASSIC_CHROME
+wb = 10000K
+wb_r = -7
+wb_b = +8
+highlight = -1
+shadow = +1
+color = +2
+sharpness = -1
+nr = -4
+dr = 400
+grain = WEAK

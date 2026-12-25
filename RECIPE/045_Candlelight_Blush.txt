@@ -1,0 +1,12 @@
+name = Candlelight Blush
+film = ASTIA
+wb = 3600K
+wb_r = +4
+wb_b = +1
+highlight = -2
+shadow = -1
+color = +1
+sharpness = -1
+nr = -4
+dr = 400
+grain = WEAK

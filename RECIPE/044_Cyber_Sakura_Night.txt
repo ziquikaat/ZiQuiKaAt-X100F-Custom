@@ -1,0 +1,12 @@
+name = Cyber Sakura Night
+film = CLASSIC_CHROME
+wb = 3800K
+wb_r = +6
+wb_b = +4
+highlight = -1
+shadow = +1
+color = +3
+sharpness = +1
+nr = -3
+dr = 400
+grain = STRONG

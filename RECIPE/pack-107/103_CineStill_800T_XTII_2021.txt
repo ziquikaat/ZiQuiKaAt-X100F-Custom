@@ -1,0 +1,12 @@
+name = CineStill 800T [XTII 202
+film = PRO_NEG_STD
+wb = 4300K
+wb_r = -3
+wb_b = -3
+highlight = +2
+shadow = +1
+color = -1
+sharpness = +0
+nr = -2
+dr = 200
+grain = OFF

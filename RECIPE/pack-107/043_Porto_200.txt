@@ -1,0 +1,12 @@
+name = Porto 200
+film = PRO_NEG_STD
+wb = SHADE
+wb_r = +0
+wb_b = -4
+highlight = -1
+shadow = +0
+color = +0
+sharpness = +0
+nr = -4
+dr = 200
+grain = WEAK

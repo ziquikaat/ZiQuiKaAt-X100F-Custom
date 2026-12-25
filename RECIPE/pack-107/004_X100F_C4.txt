@@ -1,0 +1,12 @@
+name = X100F C4
+film = CLASSIC_CHROME
+wb = SHADE
+wb_r = +1
+wb_b = -1
+highlight = +0
+shadow = +0
+color = +0
+sharpness = +0
+nr = +0
+dr = 100
+grain = OFF

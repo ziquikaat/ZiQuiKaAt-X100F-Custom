@@ -1,0 +1,12 @@
+name = Jons Classic Chrome
+film = CLASSIC_CHROME
+wb = AUTO
+wb_r = +4
+wb_b = -4
+highlight = +1
+shadow = +2
+color = +1
+sharpness = +0
+nr = -2
+dr = 400
+grain = OFF

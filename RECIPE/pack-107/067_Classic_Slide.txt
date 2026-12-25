@@ -1,0 +1,12 @@
+name = Classic Slide
+film = CLASSIC_CHROME
+wb = DAYLIGHT
+wb_r = -2
+wb_b = +3
+highlight = +1
+shadow = +2
+color = +0
+sharpness = +1
+nr = -4
+dr = 400
+grain = WEAK

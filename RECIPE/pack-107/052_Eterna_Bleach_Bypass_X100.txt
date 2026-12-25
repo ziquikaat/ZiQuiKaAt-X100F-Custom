@@ -1,0 +1,12 @@
+name = Eterna Bleach Bypass (X1
+film = PRO_NEG_STD
+wb = INCANDESCENT
+wb_r = +8
+wb_b = -9
+highlight = +3
+shadow = +3
+color = -4
+sharpness = +0
+nr = -4
+dr = 400
+grain = WEAK

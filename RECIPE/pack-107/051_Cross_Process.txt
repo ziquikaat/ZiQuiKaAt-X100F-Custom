@@ -1,0 +1,12 @@
+name = Cross Process
+film = PROVIA
+wb = AUTO
+wb_r = -3
+wb_b = -8
+highlight = +2
+shadow = +3
+color = +4
+sharpness = +0
+nr = -3
+dr = 200
+grain = STRONG

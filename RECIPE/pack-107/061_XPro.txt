@@ -1,0 +1,12 @@
+name = XPro
+film = CLASSIC_CHROME
+wb = 3400K
+wb_r = -6
+wb_b = -9
+highlight = -1
+shadow = +3
+color = +4
+sharpness = -1
+nr = -4
+dr = 400
+grain = WEAK

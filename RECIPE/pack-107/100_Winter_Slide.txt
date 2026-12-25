@@ -1,0 +1,12 @@
+name = Winter Slide
+film = PROVIA
+wb = 5000K
+wb_r = -1
+wb_b = -3
+highlight = +0
+shadow = +2
+color = -2
+sharpness = -1
+nr = -2
+dr = 200
+grain = OFF

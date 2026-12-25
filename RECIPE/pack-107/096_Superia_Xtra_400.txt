@@ -1,0 +1,12 @@
+name = Superia Xtra 400
+film = ASTIA
+wb = SHADE
+wb_r = +2
+wb_b = +2
+highlight = -2
+shadow = +1
+color = +2
+sharpness = +0
+nr = -2
+dr = 200
+grain = OFF

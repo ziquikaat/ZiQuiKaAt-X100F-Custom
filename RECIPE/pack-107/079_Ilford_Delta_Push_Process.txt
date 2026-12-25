@@ -1,0 +1,12 @@
+name = Ilford Delta Push Proces
+film = MONOCHROME
+wb = AUTO
+wb_r = +0
+wb_b = +0
+highlight = +0
+shadow = +3
+color = +0
+sharpness = -3
+nr = -4
+dr = 400
+grain = STRONG

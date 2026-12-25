@@ -15,12 +15,12 @@ Bộ công cụ nguồn mở tạo thẻ SD khởi động vào RAM cho **Fujifi
 - bản sao bảng menu hay dữ liệu trích từ firmware (6 phần tiền tố bảng menu gốc được máy bạn tự sao chép động từ `FPUPDATE.DAT` lúc dựng file);
 - bản sao lưu cá nhân của máy ảnh hay file nhị phân chưa qua kiểm duyệt.
 
-**Tính năng trên X100F (bản v5 — Beta / Community Preview):**
+**Tính năng trên X100F (bản v2.0 — Beta / Community Preview):**
 
 | Tính năng | Ở đâu trên máy |
 |---|---|
 | **5 Film Simulation ISP phần cứng mới**: `CLASSIC Neg.`, `ETERNA/CINEMA`, `ETERNA BLEACH`, `NOSTALGIC Neg.`, `REALA ACE` (Live View + ảnh JPEG gốc đồng bộ) | Nhấn `Fn3` hoặc `MENU/OK → I.Q. → FILM SIMULATION` (nằm ngay dưới `SEPIA`) |
-| **Thư viện 50 công thức màu** (áp đầy đủ FilmSim, WB/WB Shift, Highlight, Shadow, Color, Sharpness, NR, DR, Grain; xem trước trực tiếp trên Live View; bấm `BACK` hoàn tác sạch) | `MENU/OK → I.Q. → Trang 3 → [17] RECIPE LIBRARY` |
+| **Thư viện tối đa 50 công thức động từ thẻ SD (`/RECIPE/`)** — không còn hardcode! Người dùng tự thả file `.txt` / `.json` vào thư mục `RECIPE/` trên thẻ SD (hỗ trợ chọn luôn cả 5 FilmSim phần cứng mới trong công thức; xem trước Live View trực tiếp; bấm `BACK` hoàn tác sạch) | `MENU/OK → I.Q. → Trang 3 → [17] RECIPE LIBRARY` |
 | **Đèn LED xanh báo boot thẻ SD** (nháy xanh lá ngay khi giữ đúng tổ hợp phím khởi động) | Đèn trạng thái phía sau máy ảnh |
 | **0 ghi Flash nội bộ · 0 sửa NVRAM** (chỉ chạy trong RAM; bật máy bình thường hoặc rút thẻ là về 100% firmware gốc) | Khởi động song song an toàn từ thẻ SD |
 
@@ -67,19 +67,38 @@ Bộ công cụ nguồn mở tạo thẻ SD khởi động vào RAM cho **Fujifi
 | File | Kích thước | SHA-256 |
 |---|---:|---|
 | `ffsys.bin` | 2.048 B | `b1e52216d083b43b430b2abcb880ebf72ca055c0ff9623d23bc03bddcb539351` |
-| `ffboot.bin` | 44.969.984 B | `441e663aa48925fd824b61fceb6a5200f6fa177b511ea795e66c272e17f5f671` |
+| `ffboot.bin` | 44.969.984 B | `82f03baa5c21990e1cc7a8d8835dd14427d3a4d9d4699554259fde5f149ea963` |
 
 ---
 
-### Cách dùng trên máy ảnh X100F
+### Cách dùng trên máy ảnh X100F & thêm công thức vào thư mục `RECIPE/` (v2.0)
 
 1. Chép **đúng 2 file** `ffsys.bin` và `ffboot.bin` vào **thư mục gốc** của thẻ SD **FAT32** (cùng cấp thư mục `DCIM`). **KHÔNG** chép `FPUPDATE.DAT` lên thẻ SD.
-2. Lắp thẻ vào máy X100F đang tắt nguồn.
-3. Giữ đồng thời **Nút bánh xe sau (Rear Command Dial — nhấn thẳng vào)** + **Nút `Fn` (cạnh nút chụp trên đỉnh máy)** rồi gạt nguồn **ON**.
+2. *(Tuỳ chọn — Thư viện công thức riêng)* Chép thư mục [`RECIPE/`](RECIPE/) (sẵn 50 công thức mẫu + thư mục [`RECIPE/pack-107/`](RECIPE/pack-107/) gồm 107 công thức cộng đồng) vào **thư mục gốc** thẻ SD:
+   - **Cách A (có `RECIPE/INDEX.TXT`)**: ghi tối đa **50 tên file** (mỗi dòng 1 file `.txt` hoặc `.json`, ví dụ `Kodak_Gold.txt`).
+   - **Cách B (không cần `INDEX.TXT`)**: đặt tên `01.TXT`..`50.TXT` (hoặc `.JSON`) trong `RECIPE/`.
+   - Nếu thẻ chưa có thư mục `RECIPE/` hoặc trống, máy vẫn chạy bình thường (`No recipes in /RECIPE`) và 5 FilmSim mới vẫn hoạt động đầy đủ.
+   - **Mẫu 1 file `.txt` công thức** (hỗ trợ cả 5 FilmSim mới `CLASSIC_NEG`, `ETERNA`, `ETERNA_BLEACH`, `NOSTALGIC_NEG`, `REALA_ACE`):
+     ```ini
+     name = Kodak Gold 200
+     film = CLASSIC_NEG
+     wb = 5500K
+     wb_r = +3
+     wb_b = -5
+     highlight = -1
+     shadow = +2
+     color = +2
+     sharpness = -1
+     nr = -3
+     dr = 200
+     grain = WEAK
+     ```
+3. Lắp thẻ vào máy X100F đang tắt nguồn.
+4. Giữ đồng thời **Nút bánh xe sau (Rear Command Dial — nhấn thẳng vào)** + **Nút `Fn` (cạnh nút chụp trên đỉnh máy)** rồi gạt nguồn **ON**.
 
 ![Hướng dẫn tổ hợp phím bật thẻ SD trên Fujifilm X100F: (1) Nút Fn + (2) Nhấn bánh xe sau](assets/x100f-boot-combo.png)
 
-4. Gạt **ON** xong có thể **nhả cả hai phím ngay** và đợi khoảng **8 giây** — đèn LED phía sau nháy **XANH LÁ** rồi máy tự khởi động vào ZiQuiKaAt X100F Custom.
+5. Gạt **ON** xong có thể **nhả cả hai phím ngay** và đợi khoảng **8 giây** — đèn LED phía sau nháy **XANH LÁ** rồi máy tự khởi động vào ZiQuiKaAt X100F Custom.
 5. **Mở tính năng mới:**
    - Bấm `Fn3` (hoặc `MENU/OK → I.Q. → FILM SIMULATION`) → cuộn xuống dưới `SEPIA` để chọn 5 FilmSim phần cứng mới.
    - Bấm `MENU/OK → I.Q. → Trang 3 → [17] RECIPE LIBRARY` → cuộn xem trước 50 công thức trực tiếp trên Live View, bấm `MENU/OK` để áp hoặc `BACK` để hoàn tác.
@@ -171,14 +190,15 @@ An open-source SD-card RAM-boot builder for the **Fujifilm X100F on firmware 2.1
 | File | Size | SHA-256 |
 |---|---:|---|
 | `ffsys.bin` | 2,048 B | `b1e52216d083b43b430b2abcb880ebf72ca055c0ff9623d23bc03bddcb539351` |
-| `ffboot.bin` | 44,969,984 B | `441e663aa48925fd824b61fceb6a5200f6fa177b511ea795e66c272e17f5f671` |
+| `ffboot.bin` | 44,969,984 B | `82f03baa5c21990e1cc7a8d8835dd14427d3a4d9d4699554259fde5f149ea963` |
 
 ---
 
-### On the camera
+### On the camera (v2.0 Dynamic `/RECIPE/` Folder)
 
 1. Copy **only** `ffsys.bin` and `ffboot.bin` to the **root directory** of a **FAT32** SD card (alongside `DCIM`). Do **NOT** copy `FPUPDATE.DAT` to the card.
-2. Camera OFF → hold **Rear Command Dial (press inward)** + **Top `Fn` button** → switch **ON**.
+2. *(Optional — Custom Recipes)* Copy the [`RECIPE/`](RECIPE/) folder (includes 50 ready-to-use `.txt` recipes + [`RECIPE/pack-107/`](RECIPE/pack-107/) with 107 community recipes) to the **root** of your SD card. List up to **50** `.txt`/`.json` filenames in `RECIPE/INDEX.TXT` (or name them `01.TXT`..`50.TXT` without `INDEX.TXT`). Recipes can use both stock FilmSims and all 5 new hardware ISP FilmSims (`CLASSIC_NEG`, `ETERNA`, `ETERNA_BLEACH`, `NOSTALGIC_NEG`, `REALA_ACE`). If `/RECIPE` is missing or empty, the camera runs normally (`No recipes in /RECIPE`).
+3. Camera OFF → hold **Rear Command Dial (press inward)** + **Top `Fn` button** → switch **ON**.
 
 ![Fujifilm X100F SD Boot Button Combo: (1) Top Fn Button + (2) Rear Command Dial Press](assets/x100f-boot-combo.png)
 

@@ -1,0 +1,12 @@
+name = Mystery Chrome
+film = CLASSIC_CHROME
+wb = DAYLIGHT
+wb_r = +3
+wb_b = -5
+highlight = +3
+shadow = +4
+color = +0
+sharpness = -4
+nr = +4
+dr = 400
+grain = STRONG

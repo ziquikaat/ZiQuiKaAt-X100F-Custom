@@ -1,0 +1,12 @@
+name = Chrome Bypass
+film = PRO_NEG_STD
+wb = AUTO
+wb_r = +2
+wb_b = -5
+highlight = +3
+shadow = +4
+color = -4
+sharpness = -1
+nr = -4
+dr = 200
+grain = STRONG

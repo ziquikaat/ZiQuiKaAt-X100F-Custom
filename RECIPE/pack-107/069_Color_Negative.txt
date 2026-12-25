@@ -1,0 +1,12 @@
+name = Color Negative
+film = PRO_NEG_HI
+wb = FLUORESCENT_1
+wb_r = -2
+wb_b = +4
+highlight = +2
+shadow = +2
+color = -2
+sharpness = +1
+nr = -4
+dr = 400
+grain = WEAK

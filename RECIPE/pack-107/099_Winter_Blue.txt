@@ -1,0 +1,12 @@
+name = Winter Blue
+film = VELVIA
+wb = DAYLIGHT
+wb_r = +0
+wb_b = +2
+highlight = -1
+shadow = +0
+color = -2
+sharpness = +0
+nr = -2
+dr = 400
+grain = OFF
