@@ -207,6 +207,123 @@
     font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap;
     justify-content: space-between; gap: 10px;
   }
+
+  /* --- Top Tabs --- */
+  .nav-tabs {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px;
+    padding: 6px; background: var(--bg-panel); border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .nav-tab {
+    flex: 1 1 220px; border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-weight: 700; font-size: 14px;
+    padding: 10px 14px; border-radius: 9px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .nav-tab:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+  .nav-tab.active {
+    background: var(--accent-dim); border-color: rgba(216,162,74,0.55); color: #ffd98a;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* --- Recipe Editor --- */
+  .rec-layout {
+    display: grid; grid-template-columns: 270px 1fr; gap: 16px; margin-top: 16px;
+    align-items: start;
+  }
+  @media (max-width: 760px) { .rec-layout { grid-template-columns: 1fr; } }
+  .rec-sidebar {
+    background: var(--bg-panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .rec-head-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .rec-count {
+    font-family: var(--mono); font-size: 12px; font-weight: 700;
+    padding: 2px 8px; border-radius: 999px;
+    background: var(--bg-elev); border: 1px solid var(--border-strong); color: var(--accent);
+  }
+  .rec-count.over { color: var(--red); border-color: rgba(239,91,91,0.5); background: var(--red-dim); }
+  .rec-drop {
+    border: 1.5px dashed var(--border-strong); border-radius: 10px;
+    padding: 12px 10px; text-align: center; font-size: 12.5px; color: var(--muted);
+    background: var(--bg); cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  }
+  .rec-drop:hover, .rec-drop.dragover { border-color: var(--accent); background: var(--accent-dim); color: var(--text); }
+  .rec-drop input { display: none; }
+  .rec-list {
+    display: flex; flex-direction: column; gap: 6px;
+    max-height: 410px; overflow-y: auto; padding-right: 2px;
+  }
+  .rec-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 10px; border-radius: 9px;
+    background: var(--bg); border: 1px solid var(--border);
+    cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  }
+  .rec-item:hover { border-color: var(--border-strong); }
+  .rec-item.active { border-color: var(--accent); background: var(--accent-dim); }
+  .rec-item.invalid { border-color: rgba(239,91,91,0.55); }
+  .rec-item-meta { flex: 1; min-width: 0; }
+  .rec-item-name {
+    font-size: 13px; font-weight: 700; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .rec-item-sub {
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .rec-mini-btns { display: flex; gap: 3px; flex-shrink: 0; }
+  .rec-mini {
+    border: 1px solid var(--border); background: var(--bg-elev); color: var(--muted);
+    border-radius: 5px; font-size: 11px; padding: 2px 5px; cursor: pointer;
+  }
+  .rec-mini:hover { color: var(--text); border-color: var(--border-strong); }
+  .rec-mini.del:hover { color: var(--red); border-color: rgba(239,91,91,0.5); }
+
+  .rec-editor {
+    background: var(--bg-panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px;
+  }
+  .form-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 11px; margin-top: 12px;
+  }
+  .f-group { display: flex; flex-direction: column; gap: 4px; }
+  .f-group.span-2 { grid-column: span 2; }
+  @media (max-width: 560px) { .f-group.span-2 { grid-column: span 1; } }
+  .f-label {
+    font-size: 11.8px; font-weight: 700; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .f-label .hint { font-family: var(--mono); font-weight: 500; font-size: 11px; color: #7c8798; }
+  .f-input, .f-select {
+    width: 100%; padding: 8px 10px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 13.5px; outline: none;
+  }
+  .f-input.mono { font-family: var(--mono); }
+  .f-input:focus, .f-select:focus { border-color: var(--accent); }
+  .f-input:disabled { opacity: 0.45; cursor: not-allowed; }
+  .val-box {
+    margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+    font-size: 12.6px; display: none;
+  }
+  .val-box.show { display: block; }
+  .val-box.err { background: var(--red-dim); border: 1px solid rgba(239,91,91,0.45); color: #ffb3b3; }
+  .val-box.warn { background: var(--amber-dim); border: 1px solid rgba(240,180,41,0.4); color: #f6e3b4; }
+  .val-box.ok { background: var(--green-dim); border: 1px solid rgba(56,193,114,0.4); color: #a7f3c9; }
+  .val-box ul { margin: 4px 0 0; padding-left: 18px; }
+  .preview-pre {
+    margin: 12px 0 0; padding: 11px 13px; border-radius: 10px;
+    background: #0b0d10; border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 12.2px; color: #d6e4f0;
+    white-space: pre-wrap; word-break: break-word; line-height: 1.48;
+  }
+  .btn-sm { padding: 7px 11px; font-size: 12.5px; border-radius: 8px; }
 </style>
 </head>
 <body>
@@ -229,27 +346,33 @@
     </div>
   </header>
 
+  <nav class="nav-tabs" role="tablist">
+    <button type="button" class="nav-tab active" id="tabBtnBuilder" role="tab" aria-selected="true" data-i18n="tabBuilder">⚡ Tạo thẻ SD (ffsys.bin &amp; ffboot.bin)</button>
+    <button type="button" class="nav-tab" id="tabBtnRecipes" role="tab" aria-selected="false" data-i18n="tabRecipes">🎞️ Tạo &amp; Sửa Công Thức Màu (RECIPE/)</button>
+  </nav>
+
+  <div id="tabBuilder" class="tab-panel active">
   <div class="grid-2">
     <div class="feature-box">
       <h3 data-i18n="feat1Title">5 Film Simulation ISP Phần Cứng Mới</h3>
-      <p data-i18n="feat1Desc">Tích hợp trực tiếp trong menu gốc <code>Fn3</code> và <code>I.Q. → FILM SIMULATION</code> (Live View + ảnh JPEG gốc đồng bộ):</p>
+      <p data-i18n="feat1Desc">Tích hợp trực tiếp trong menu gốc <code>Fn3</code> và <code>I.Q. → FILM SIMULATION</code> kèm 5 icon cuộn phim chuẩn Fujifilm (Live View + ảnh JPEG gốc đồng bộ):</p>
       <ul>
-        <li><code>CLASSIC Neg.</code> · <code>ETERNA/CINEMA</code> · <code>ETERNA BLEACH</code></li>
-        <li><code>NOSTALGIC Neg.</code> · <code>REALA ACE</code></li>
+        <li><code>CLASSIC Neg. (NC)</code> · <code>ETERNA (E)</code> · <code>ETERNA BLEACH (EB)</code></li>
+        <li><code>NOSTALGIC Neg. (NN)</code> · <code>REALA ACE (RA)</code></li>
       </ul>
     </div>
     <div class="feature-box">
-      <h3 data-i18n="feat2Title">Thư Viện 50 Công Thức Màu (Recipe Library)</h3>
-      <p data-i18n="feat2Desc">Mở tại <code>MENU/OK → I.Q. → Trang 3 → [17] RECIPE LIBRARY</code>:</p>
+      <h3 data-i18n="feat2Title">Thư Viện 50 Công Thức Động (/RECIPE/)</h3>
+      <p data-i18n="feat2Desc">Mở tại <code>MENU/OK → I.Q. → Trang 1 → Dòng 1 [RECIPE LIBRARY]</code>:</p>
       <ul>
-        <li data-i18n="feat2Li1">50 công thức chân dung &amp; film, xem trước trực tiếp trên Live View.</li>
+        <li data-i18n="feat2Li1">Tự chép tối đa 50 file <code>.txt</code> vào thư mục <code>RECIPE/</code> trên thẻ SD, xem trước trực tiếp trên Live View.</li>
         <li data-i18n="feat2Li2">Áp đầy đủ FilmSim + WB/Shift + Highlight/Shadow/Color/Sharpness/NR/DR/Grain, bấm <code>BACK</code> hoàn tác sạch.</li>
       </ul>
     </div>
   </div>
 
   <div class="notice" data-i18n="honestNote">
-    <strong>Lưu ý minh bạch phần cứng &amp; an toàn:</strong> 5 hồ sơ màu mới chạy trực tiếp trên phần cứng <strong>X-Processor Pro ISP</strong> của X100F (lấy cảm hứng từ X-Trans IV/V, không phải bản sao 3D LUT từng bit của chip X-Processor 4/5). Bản mod chỉ khởi động vào <strong>RAM từ thẻ SD</strong> — <strong>0 ghi Flash nội bộ, 0 sửa NVRAM</strong>. Bật máy bình thường hoặc rút thẻ SD là về 100% firmware gốc.
+    <strong>Lưu ý minh bạch phần cứng &amp; an toàn:</strong> 5 hồ sơ màu mới chạy trực tiếp trên phần cứng <strong>X-Processor Pro ISP</strong> của X100F (lấy cảm hứng từ X-Trans IV/V, không phải bản sao 3D LUT từng bit của chip X-Processor 4/5). Bản mod chỉ khởi động vào <strong>RAM từ thẻ SD</strong> (~1,03 MB Fast-Boot, ~1–1,5 giây) — <strong>0 ghi Flash nội bộ, 0 sửa NVRAM</strong>. Bật máy bình thường hoặc rút thẻ SD là về 100% firmware gốc.
   </div>
 
   <!-- STEP 1 -->
@@ -259,7 +382,7 @@
       <h2 class="step-title" data-i18n="s1Title">Điều khoản sử dụng &amp; quy tắc an toàn</h2>
     </div>
     <ul class="terms-list" data-i18n="s1Terms">
-      <li>Dự án cộng đồng không chính thức, không liên quan đến FUJIFILM Corporation. Sử dụng tự chịu rủi ro (Beta / Community Preview, NO WARRANTY).</li>
+      <li>Dự án cộng đồng không chính thức, không liên quan đến FUJIFILM Corporation. Sử dụng tự chịu rủi ro (NO WARRANTY).</li>
       <li>Chỉ dành cho <strong>Fujifilm X100F đang chạy đúng firmware 2.12</strong>. Bộ cài không chứa firmware gốc; bạn tự tải <code>FPUPDATE.DAT</code> từ trang chính thức của Fujifilm và không phân phối lại <code>FPUPDATE.DAT</code>, <code>ffsys.bin</code> hay <code>ffboot.bin</code>.</li>
       <li><strong>KHÔNG</strong> chạy cập nhật firmware và <strong>KHÔNG</strong> vào service mode khi thẻ SD đang chứa <code>ffboot.bin</code>.</li>
       <li>Luôn sao lưu ảnh trên thẻ SD trước khi chép file. Nếu máy treo: tắt máy, tháo pin/thẻ SD rồi bật lại bình thường để về firmware gốc.</li>
@@ -312,7 +435,7 @@
       <h4 data-i18n="resTitle">Thành công! Cả 2 file đã khớp chính xác SHA-256 từng byte.</h4>
       <div class="btn-row">
         <button type="button" class="btn btn-success" id="btnDlSys" data-i18n="btnDlSys">⬇ Tải ffsys.bin (2,048 B)</button>
-        <button type="button" class="btn btn-success" id="btnDlBoot" data-i18n="btnDlBoot">⬇ Tải ffboot.bin (44.97 MB)</button>
+        <button type="button" class="btn btn-success" id="btnDlBoot" data-i18n="btnDlBoot">⬇ Tải ffboot.bin (1.03 MB Fast-Boot)</button>
       </div>
       <table class="hash-table">
         <thead>
@@ -326,7 +449,7 @@
           </tr>
           <tr>
             <td class="mono">ffboot.bin</td>
-            <td class="mono">44,969,984 B</td>
+            <td class="mono" id="outBootSize">1,081,344 B</td>
             <td class="mono" id="outBootSha">—</td>
           </tr>
         </tbody>
@@ -357,11 +480,11 @@
       </div>
       <div class="g-item">
         <div class="g-idx">03</div>
-        <div data-i18n="g3">Gạt <strong>ON</strong> xong bạn có thể <strong>nhả cả hai phím ngay</strong> và đợi khoảng <strong>8 giây</strong> — đèn LED phía sau nháy <strong>XANH LÁ</strong> rồi máy tự khởi động vào ZiQuiKaAt X100F Custom!</div>
+        <div data-i18n="g3">Gạt <strong>ON</strong> xong bạn có thể <strong>nhả cả hai phím ngay</strong> và đợi khoảng <strong>1–1,5 giây</strong> — đèn LED phía sau nháy <strong>XANH LÁ</strong> rồi máy tự khởi động vào ZiQuiKaAt X100F Custom!</div>
       </div>
       <div class="g-item">
         <div class="g-idx">04</div>
-        <div data-i18n="g4"><strong>Sử dụng:</strong> bấm <code>Fn3</code> (hoặc <code>I.Q. → FILM SIMULATION</code>) để chọn 5 FilmSim phần cứng mới bên dưới <code>SEPIA</code>; bấm <code>MENU/OK → I.Q. → Trang 3 → [17] RECIPE LIBRARY</code> để chọn trong 50 công thức màu.</div>
+        <div data-i18n="g4"><strong>Sử dụng:</strong> bấm <code>Fn3</code> (hoặc <code>I.Q. → FILM SIMULATION</code>) để chọn 5 FilmSim phần cứng mới bên dưới <code>SEPIA</code>; bấm <code>MENU/OK → I.Q. → Trang 1 → Dòng 1 [RECIPE LIBRARY]</code> để chọn trong tối đa 50 công thức màu từ thư mục <code>RECIPE/</code>.</div>
       </div>
       <div class="g-item">
         <div class="g-idx">05</div>
@@ -369,9 +492,198 @@
       </div>
     </div>
   </section>
+  </div><!-- /#tabBuilder -->
+
+  <!-- TAB 2: OFFLINE RECIPE EDITOR -->
+  <div id="tabRecipes" class="tab-panel">
+    <div class="notice" data-i18n="recIntro">
+      <strong>Trình soạn thảo <code>RECIPE/</code> 100% Offline:</strong> Tạo mới, mở sửa nhiều file <code>.txt</code> từ thẻ SD, tự động kiểm tra giới hạn máy X100F (<strong>tối đa 50 file</strong>, mỗi file &le; 383 byte, tên file 8.3 chữ hoa) và xuất thẳng file <code>RECIPE.zip</code> (kèm <code>RECIPE/INDEX.TXT</code>) để giải nén vào thư mục gốc thẻ SD.
+    </div>
+
+    <div class="rec-layout">
+      <!-- Sidebar: recipe list + import/export -->
+      <aside class="rec-sidebar">
+        <div class="rec-head-row">
+          <strong style="font-size:14px" data-i18n="recListTitle">Danh sách công thức</strong>
+          <span class="rec-count" id="recCountBadge">0 / 50</span>
+        </div>
+
+        <div class="rec-drop" id="recDrop" tabindex="0" role="button">
+          <input type="file" id="recFileInput" multiple accept=".txt,.TXT,.json,.JSON">
+          <div data-i18n="recDropText">📂 Kéo thả hoặc bấm để mở nhiều file <code>.txt</code> / <code>.json</code> từ máy hoặc thẻ SD</div>
+        </div>
+
+        <div class="btn-row" style="margin-top:0; gap:6px">
+          <button type="button" class="btn btn-primary btn-sm" id="btnRecNew" data-i18n="recBtnNew">+ Tạo mới</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnRecSamples" data-i18n="recBtnSamples">Nạp 5 mẫu</button>
+        </div>
+
+        <div class="rec-list" id="recList"></div>
+
+        <div style="border-top:1px solid var(--border); padding-top:10px; display:flex; flex-direction:column; gap:7px">
+          <button type="button" class="btn btn-success btn-sm" id="btnRecExportZip" data-i18n="recBtnZip">⬇ Tải gói RECIPE.zip (chép vào SD)</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnRecClearAll" data-i18n="recBtnClear">Xoá toàn bộ danh sách</button>
+        </div>
+      </aside>
+
+      <!-- Main editor form -->
+      <section class="rec-editor">
+        <div class="rec-head-row" style="flex-wrap:wrap">
+          <h2 class="step-title" id="recEditorTitle" data-i18n="recEditTitle">Chỉnh sửa công thức</h2>
+          <div class="btn-row" style="margin-top:0; gap:6px">
+            <button type="button" class="btn btn-ghost btn-sm" id="btnRecDup" data-i18n="recBtnDup">Nhân bản</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnRecDlOne" data-i18n="recBtnDlOne">⬇ Tải file .TXT này</button>
+          </div>
+        </div>
+
+        <div class="form-grid" id="recForm">
+          <div class="f-group">
+            <label class="f-label" for="rfFilename">
+              <span data-i18n="rfFile">Tên file (8.3)</span>
+              <span class="hint">vd: 01.TXT</span>
+            </label>
+            <input class="f-input mono" id="rfFilename" maxlength="12" placeholder="01.TXT">
+          </div>
+
+          <div class="f-group span-2">
+            <label class="f-label" for="rfName">
+              <span data-i18n="rfName">Tên hiển thị trên máy (name)</span>
+              <span class="hint" id="rfNameLen">0 / 24</span>
+            </label>
+            <input class="f-input" id="rfName" maxlength="24" placeholder="Kodak Gold 200">
+          </div>
+
+          <div class="f-group span-2">
+            <label class="f-label" for="rfDesc">
+              <span data-i18n="rfDesc">Mô tả ngắn (desc — bỏ trống máy tự tạo)</span>
+              <span class="hint" id="rfDescLen">0 / 28</span>
+            </label>
+            <input class="f-input" id="rfDesc" maxlength="28" placeholder="Warm golden street film">
+          </div>
+
+          <div class="f-group">
+            <label class="f-label" for="rfFilm">
+              <span data-i18n="rfFilm">Film Simulation (film)</span>
+            </label>
+            <select class="f-select" id="rfFilm">
+              <optgroup label="★ 5 Custom Hardware ISP (X100F v2.1+)">
+                <option value="CLASSIC_NEG">CLASSIC Neg. (NC)</option>
+                <option value="ETERNA">ETERNA/CINEMA (E)</option>
+                <option value="ETERNA_BLEACH">ETERNA BLEACH (EB)</option>
+                <option value="NOSTALGIC_NEG">NOSTALGIC Neg. (NN)</option>
+                <option value="REALA_ACE">REALA ACE (RA)</option>
+              </optgroup>
+              <optgroup label="Stock X100F Film Simulations">
+                <option value="PROVIA">PROVIA / Standard</option>
+                <option value="VELVIA">Velvia / Vivid</option>
+                <option value="ASTIA">ASTIA / Soft</option>
+                <option value="CLASSIC_CHROME">CLASSIC CHROME</option>
+                <option value="PRO_NEG_HI">PRO Neg. Hi</option>
+                <option value="PRO_NEG_STD">PRO Neg. Std</option>
+                <option value="ACROS">ACROS</option>
+                <option value="ACROS+YE">ACROS + Ye Filter</option>
+                <option value="ACROS+R">ACROS + R Filter</option>
+                <option value="ACROS+G">ACROS + G Filter</option>
+                <option value="MONOCHROME">MONOCHROME</option>
+                <option value="MONO+YE">MONOCHROME + Ye</option>
+                <option value="MONO+R">MONOCHROME + R</option>
+                <option value="MONO+G">MONOCHROME + G</option>
+                <option value="SEPIA">SEPIA</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div class="f-group">
+            <label class="f-label" for="rfWb"><span data-i18n="rfWb">Cân bằng trắng (wb)</span></label>
+            <select class="f-select" id="rfWb">
+              <option value="AUTO">AUTO (AWB)</option>
+              <option value="DAYLIGHT">DAYLIGHT (Fine)</option>
+              <option value="SHADE">SHADE</option>
+              <option value="FLUORESCENT1">FLUORESCENT1</option>
+              <option value="FLUORESCENT2">FLUORESCENT2</option>
+              <option value="FLUORESCENT3">FLUORESCENT3</option>
+              <option value="INCANDESCENT">INCANDESCENT</option>
+              <option value="UNDERWATER">UNDERWATER</option>
+              <option value="KELVIN">KELVIN (2500K–10000K)</option>
+            </select>
+          </div>
+
+          <div class="f-group">
+            <label class="f-label" for="rfKelvin">
+              <span>Kelvin (K)</span>
+              <span class="hint">2500–10000</span>
+            </label>
+            <input class="f-input mono" id="rfKelvin" type="number" min="2500" max="10000" step="100" value="5500">
+          </div>
+
+          <div class="f-group">
+            <label class="f-label" for="rfWbR"><span>WB Shift Red (wb_r)</span><span class="hint">-9..+9</span></label>
+            <input class="f-input mono" id="rfWbR" type="number" min="-9" max="9" step="1" value="0">
+          </div>
+
+          <div class="f-group">
+            <label class="f-label" for="rfWbB"><span>WB Shift Blue (wb_b)</span><span class="hint">-9..+9</span></label>
+            <input class="f-input mono" id="rfWbB" type="number" min="-9" max="9" step="1" value="0">
+          </div>
+
+          <div class="f-group">
+            <label class="f-label" for="rfDr"><span data-i18n="rfDr">Dynamic Range (dr)</span></label>
+            <select class="f-select" id="rfDr">
+              <option value="AUTO">DR AUTO</option>
+              <option value="100">DR100</option>
+              <option value="200">DR200</option>
+              <option value="400">DR400</option>
+            </select>
+          </div>
+
+          <div class="f-group">
+            <label class="f-label" for="rfGrain"><span data-i18n="rfGrain">Grain Effect (grain)</span></label>
+            <select class="f-select" id="rfGrain">
+              <option value="OFF">OFF</option>
+              <option value="WEAK">WEAK</option>
+              <option value="STRONG">STRONG</option>
+            </select>
+          </div>
+
+          <div class="f-group">
+            <label class="f-label" for="rfHl"><span>Highlight (highlight)</span><span class="hint">-2..+4</span></label>
+            <input class="f-input mono" id="rfHl" type="number" min="-2" max="4" step="1" value="0">
+          </div>
+
+          <div class="f-group">
+            <label class="f-label" for="rfSh"><span>Shadow (shadow)</span><span class="hint">-2..+4</span></label>
+            <input class="f-input mono" id="rfSh" type="number" min="-2" max="4" step="1" value="0">
+          </div>
+
+          <div class="f-group">
+            <label class="f-label" for="rfColor"><span>Color (color)</span><span class="hint">-4..+4</span></label>
+            <input class="f-input mono" id="rfColor" type="number" min="-4" max="4" step="1" value="0">
+          </div>
+
+          <div class="f-group">
+            <label class="f-label" for="rfSharp"><span>Sharpness (sharpness)</span><span class="hint">-4..+4</span></label>
+            <input class="f-input mono" id="rfSharp" type="number" min="-4" max="4" step="1" value="0">
+          </div>
+
+          <div class="f-group">
+            <label class="f-label" for="rfNr"><span>Noise Reduction (nr)</span><span class="hint">-4..+4</span></label>
+            <input class="f-input mono" id="rfNr" type="number" min="-4" max="4" step="1" value="0">
+          </div>
+        </div>
+
+        <div class="val-box" id="recValBox"></div>
+
+        <div class="rec-head-row" style="margin-top:14px">
+          <span style="font-size:12.5px; font-weight:700; color:var(--muted)" data-i18n="recPreviewLabel">Xem trước nội dung file .TXT (khớp 100% parser X100F)</span>
+          <span class="rec-count" id="recByteBadge">0 / 383 B</span>
+        </div>
+        <pre class="preview-pre" id="recPreview"></pre>
+      </section>
+    </div>
+  </div><!-- /#tabRecipes -->
 
   <footer>
-    <span id="footerMeta">ZiQuiKaAt X100F Custom v5 · X100F 2.12 · GNU GPL v2</span>
+    <span id="footerMeta">ZiQuiKaAt X100F Custom v2.2 · X100F 2.12 · GNU GPL v2</span>
     <span data-i18n="footerCredit">SD-boot layer dựa trên OpenFugaku / FujiMod (GPL-2.0) · 0 byte firmware gốc</span>
   </footer>
 </div>
@@ -671,7 +983,385 @@
     return { ffsys, ffsysSha, ffboot, ffbootSha };
   }
 
-  const Engine = { PATCH, sha256Pure, sha256Hex, decompressMethod4, applyModLayer, buildFromDat };
+  // --- Pure-JS X100F /RECIPE/ Engine (100% parity with standalone/x100f_v2_sd_recipes.c) ---
+  const REC_MAX_FILES = 50;
+  const REC_NAME_MAX = 24;
+  const REC_DESC_MAX = 28;
+  const REC_MAX_BYTES = 383;
+  const REC_INDEX_MAX_BYTES = 767;
+
+  const FILM_ALIAS_MAP = {
+    PROVIA: "PROVIA", STD: "PROVIA", STANDARD: "PROVIA",
+    VELVIA: "VELVIA", VIVID: "VELVIA",
+    ASTIA: "ASTIA", SOFT: "ASTIA",
+    CLASSICCHROME: "CLASSIC_CHROME", CHROME: "CLASSIC_CHROME", CC: "CLASSIC_CHROME",
+    PRONEGHI: "PRO_NEG_HI", PROH: "PRO_NEG_HI",
+    PRONEGSTD: "PRO_NEG_STD", PROS: "PRO_NEG_STD",
+    ACROS: "ACROS",
+    ACROSYE: "ACROS+YE", "ACROS+YE": "ACROS+YE",
+    ACROSR: "ACROS+R", "ACROS+R": "ACROS+R",
+    ACROSG: "ACROS+G", "ACROS+G": "ACROS+G",
+    MONOCHROME: "MONOCHROME", MONO: "MONOCHROME", BW: "MONOCHROME",
+    MONOYE: "MONO+YE", "MONO+YE": "MONO+YE",
+    MONOR: "MONO+R", "MONO+R": "MONO+R",
+    MONOG: "MONO+G", "MONO+G": "MONO+G",
+    SEPIA: "SEPIA",
+    CLASSICNEG: "CLASSIC_NEG", CLASSICNEGATIVE: "CLASSIC_NEG", CN: "CLASSIC_NEG",
+    ETERNA: "ETERNA", ETERNACINEMA: "ETERNA",
+    ETERNABLEACH: "ETERNA_BLEACH", ETERNABLEACHBYPASS: "ETERNA_BLEACH", BLEACH: "ETERNA_BLEACH",
+    NOSTALGICNEG: "NOSTALGIC_NEG", NOSTALGICNEGATIVE: "NOSTALGIC_NEG", NN: "NOSTALGIC_NEG",
+    REALAACE: "REALA_ACE", REALA: "REALA_ACE",
+  };
+  const VALID_FILMS = new Set([
+    "PROVIA","VELVIA","ASTIA","CLASSIC_CHROME","PRO_NEG_HI","PRO_NEG_STD",
+    "ACROS","ACROS+YE","ACROS+R","ACROS+G","MONOCHROME","MONO+YE","MONO+R","MONO+G","SEPIA",
+    "CLASSIC_NEG","ETERNA","ETERNA_BLEACH","NOSTALGIC_NEG","REALA_ACE",
+  ]);
+  const WB_ALIAS_MAP = {
+    AUTO: "AUTO", AWB: "AUTO",
+    DAYLIGHT: "DAYLIGHT", FINE: "DAYLIGHT", SUN: "DAYLIGHT",
+    SHADE: "SHADE", CLOUDY: "SHADE",
+    FLUORESCENT1: "FLUORESCENT1", FL1: "FLUORESCENT1",
+    FLUORESCENT2: "FLUORESCENT2", FL2: "FLUORESCENT2",
+    FLUORESCENT3: "FLUORESCENT3", FL3: "FLUORESCENT3",
+    INCANDESCENT: "INCANDESCENT", TUNGSTEN: "INCANDESCENT",
+    UNDERWATER: "UNDERWATER", UW: "UNDERWATER",
+    KELVIN: "KELVIN", K: "KELVIN",
+  };
+  const VALID_WBS = new Set([
+    "AUTO","DAYLIGHT","SHADE","FLUORESCENT1","FLUORESCENT2","FLUORESCENT3",
+    "INCANDESCENT","UNDERWATER","KELVIN",
+  ]);
+  const VALID_DRS = new Set(["AUTO", "100", "200", "400"]);
+  const VALID_GRAINS = new Set(["OFF", "WEAK", "STRONG"]);
+
+  function normToken(s) {
+    return String(s || "").toUpperCase().replace(/[^A-Z0-9+-]/g, "");
+  }
+
+  function formatSignedInt(n) {
+    const v = parseInt(n, 10) || 0;
+    return v > 0 ? "+" + v : String(v);
+  }
+
+  function sanitizeAscii(s, maxLen) {
+    return String(s || "").replace(/[^\x20-\x7E]/g, " ").trim().slice(0, maxLen);
+  }
+
+  function isValid83Filename(name) {
+    return /^[A-Z0-9_-]{1,8}\.TXT$/.test(String(name || ""));
+  }
+
+  function sanitizeFilename83(raw, fallbackSlot) {
+    let base = String(raw || "").toUpperCase().replace(/^.*[\\/]/, "");
+    base = base.replace(/\.(TXT|JSON)$/i, "");
+    base = base.replace(/[^A-Z0-9_-]/g, "").slice(0, 8);
+    if (!base) {
+      const idx = Math.max(1, Math.min(99, parseInt(fallbackSlot, 10) || 1));
+      base = String(idx).padStart(2, "0");
+    }
+    return base + ".TXT";
+  }
+
+  function defaultRecipe(slotIdx) {
+    const n = String(slotIdx || 1).padStart(2, "0");
+    return {
+      filename: n + ".TXT",
+      name: "Custom Recipe " + n,
+      desc: "",
+      film: "CLASSIC_NEG",
+      wb: "DAYLIGHT",
+      kelvin: 5500,
+      wb_r: 2,
+      wb_b: -2,
+      highlight: 0,
+      shadow: 1,
+      color: 1,
+      sharpness: 0,
+      nr: -2,
+      dr: "200",
+      grain: "WEAK",
+    };
+  }
+
+  function parseRecipeTxt(text, fallbackFilename) {
+    const out = defaultRecipe(1);
+    out.film = "PROVIA";
+    out.wb = "AUTO";
+    out.kelvin = 5500;
+    out.wb_r = 0; out.wb_b = 0;
+    out.highlight = 0; out.shadow = 0;
+    out.color = 0; out.sharpness = 0; out.nr = 0;
+    out.dr = "100"; out.grain = "OFF";
+    out.desc = "";
+    const fbName = String(fallbackFilename || "01.TXT").replace(/^.*[\\/]/, "");
+    out.filename = sanitizeFilename83(fbName, 1);
+    out.name = sanitizeAscii(fbName.replace(/\.(txt|json)$/i, "").replace(/_/g, " "), REC_NAME_MAX) || "Custom Recipe";
+
+    let parsedFields = 0;
+    const lines = String(text || "").split(/\r?\n/);
+    for (const rawLine of lines) {
+      let line = rawLine.trim();
+      if (!line || line.startsWith("#") || line.startsWith("//") || line === "{" || line === "}") continue;
+      line = line.replace(/^\{+/, "").replace(/[\},]+$/, "").trim();
+      const sep = line.search(/[=:]/);
+      if (sep <= 0) continue;
+      const key = line.slice(0, sep).replace(/["']/g, "").trim().toLowerCase();
+      let val = line.slice(sep + 1).trim();
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1);
+      } else {
+        const hashIdx = val.indexOf("#");
+        if (hashIdx >= 0) val = val.slice(0, hashIdx);
+        val = val.replace(/[\},]+$/, "").trim();
+      }
+      if (!key || !val) continue;
+
+      const num = parseInt(val, 10);
+      if (key === "name" || key === "title") {
+        out.name = String(val).slice(0, REC_NAME_MAX);
+        parsedFields++;
+      } else if (key === "desc" || key === "description" || key === "note") {
+        out.desc = String(val).slice(0, REC_DESC_MAX);
+        parsedFields++;
+      } else if (key === "film" || key === "filmsim" || key === "film_simulation") {
+        const mapped = FILM_ALIAS_MAP[normToken(val)];
+        if (mapped) { out.film = mapped; parsedFields++; }
+      } else if (key === "wb" || key === "white_balance" || key === "wb_mode") {
+        const mapped = WB_ALIAS_MAP[normToken(val)];
+        if (mapped) { out.wb = mapped; parsedFields++; }
+        else if (!Number.isNaN(num) && num >= 2500 && num <= 10000) {
+          out.wb = "KELVIN"; out.kelvin = num; parsedFields++;
+        }
+      } else if (key === "kelvin" || key === "wb_k" || key === "k") {
+        if (!Number.isNaN(num) && num >= 2500 && num <= 10000) {
+          out.wb = "KELVIN"; out.kelvin = num; parsedFields++;
+        }
+      } else if (key === "wb_r" || key === "red" || key === "r") {
+        if (!Number.isNaN(num)) { out.wb_r = Math.max(-9, Math.min(9, num)); parsedFields++; }
+      } else if (key === "wb_b" || key === "blue" || key === "b") {
+        if (!Number.isNaN(num)) { out.wb_b = Math.max(-9, Math.min(9, num)); parsedFields++; }
+      } else if (key === "highlight" || key === "hl") {
+        if (!Number.isNaN(num)) { out.highlight = Math.max(-2, Math.min(4, num)); parsedFields++; }
+      } else if (key === "shadow" || key === "sh") {
+        if (!Number.isNaN(num)) { out.shadow = Math.max(-2, Math.min(4, num)); parsedFields++; }
+      } else if (key === "color" || key === "col") {
+        if (!Number.isNaN(num)) { out.color = Math.max(-4, Math.min(4, num)); parsedFields++; }
+      } else if (key === "sharpness" || key === "sharp") {
+        if (!Number.isNaN(num)) { out.sharpness = Math.max(-4, Math.min(4, num)); parsedFields++; }
+      } else if (key === "nr" || key === "noise_reduction") {
+        if (!Number.isNaN(num)) { out.nr = Math.max(-4, Math.min(4, num)); parsedFields++; }
+      } else if (key === "dr" || key === "dynamic_range") {
+        const t = normToken(val);
+        if (t === "AUTO") { out.dr = "AUTO"; parsedFields++; }
+        else if (t === "100" || t === "DR100") { out.dr = "100"; parsedFields++; }
+        else if (t === "200" || t === "DR200") { out.dr = "200"; parsedFields++; }
+        else if (t === "400" || t === "DR400") { out.dr = "400"; parsedFields++; }
+      } else if (key === "grain") {
+        const t = normToken(val);
+        if (t === "OFF" || t === "0") { out.grain = "OFF"; parsedFields++; }
+        else if (t === "WEAK" || t === "1") { out.grain = "WEAK"; parsedFields++; }
+        else if (t === "STRONG" || t === "2") { out.grain = "STRONG"; parsedFields++; }
+      }
+    }
+    return { recipe: out, parsedFields };
+  }
+
+  function formatRecipeTxt(r) {
+    const lines = [
+      "name = " + sanitizeAscii(r.name || "Custom Recipe", REC_NAME_MAX),
+    ];
+    const desc = sanitizeAscii(r.desc || "", REC_DESC_MAX);
+    if (desc) lines.push("desc = " + desc);
+    lines.push("film = " + (VALID_FILMS.has(r.film) ? r.film : "PROVIA"));
+    if (r.wb === "KELVIN") {
+      const k = Math.max(2500, Math.min(10000, parseInt(r.kelvin, 10) || 5500));
+      lines.push("wb = " + k + "K");
+    } else {
+      lines.push("wb = " + (VALID_WBS.has(r.wb) ? r.wb : "AUTO"));
+    }
+    lines.push("wb_r = " + formatSignedInt(r.wb_r));
+    lines.push("wb_b = " + formatSignedInt(r.wb_b));
+    lines.push("highlight = " + formatSignedInt(r.highlight));
+    lines.push("shadow = " + formatSignedInt(r.shadow));
+    lines.push("color = " + formatSignedInt(r.color));
+    lines.push("sharpness = " + formatSignedInt(r.sharpness));
+    lines.push("nr = " + formatSignedInt(r.nr));
+    lines.push("dr = " + (VALID_DRS.has(String(r.dr)) ? String(r.dr) : "100"));
+    lines.push("grain = " + (VALID_GRAINS.has(r.grain) ? r.grain : "OFF"));
+    return lines.join("\n") + "\n";
+  }
+
+  function utf8Bytes(str) {
+    if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(str);
+    const out = new Uint8Array(str.length);
+    for (let i = 0; i < str.length; i++) out[i] = str.charCodeAt(i) & 0xff;
+    return out;
+  }
+
+  function validateRecipe(r, allRecipes, idx) {
+    const errors = [];
+    const warnings = [];
+    const fn = String(r.filename || "").trim();
+    if (!fn) {
+      errors.push("FILE_EMPTY");
+    } else if (!isValid83Filename(fn)) {
+      errors.push("FILE_83");
+    }
+    if (allRecipes && fn) {
+      const upper = fn.toUpperCase();
+      for (let i = 0; i < allRecipes.length; i++) {
+        if (i !== idx && String(allRecipes[i].filename || "").trim().toUpperCase() === upper) {
+          errors.push("FILE_DUP");
+          break;
+        }
+      }
+    }
+    const nameStr = String(r.name || "");
+    if (!nameStr.trim()) errors.push("NAME_EMPTY");
+    if (nameStr.length > REC_NAME_MAX) errors.push("NAME_LEN");
+    if (/[^\x20-\x7E]/.test(nameStr)) warnings.push("NAME_ASCII");
+    const descStr = String(r.desc || "");
+    if (descStr.length > REC_DESC_MAX) errors.push("DESC_LEN");
+    if (/[^\x20-\x7E]/.test(descStr)) warnings.push("DESC_ASCII");
+    if (!VALID_FILMS.has(r.film)) errors.push("FILM_INVALID");
+    if (!VALID_WBS.has(r.wb)) errors.push("WB_INVALID");
+    if (r.wb === "KELVIN") {
+      const k = Number(r.kelvin);
+      if (!Number.isFinite(k) || k < 2500 || k > 10000) errors.push("KELVIN_RANGE");
+    }
+    const checkRange = (v, lo, hi, code) => {
+      const n = Number(v);
+      if (!Number.isInteger(n) || n < lo || n > hi) errors.push(code);
+    };
+    checkRange(r.wb_r, -9, 9, "WBR_RANGE");
+    checkRange(r.wb_b, -9, 9, "WBB_RANGE");
+    checkRange(r.highlight, -2, 4, "HL_RANGE");
+    checkRange(r.shadow, -2, 4, "SH_RANGE");
+    checkRange(r.color, -4, 4, "COL_RANGE");
+    checkRange(r.sharpness, -4, 4, "SHARP_RANGE");
+    checkRange(r.nr, -4, 4, "NR_RANGE");
+    if (!VALID_DRS.has(String(r.dr))) errors.push("DR_INVALID");
+    if (!VALID_GRAINS.has(r.grain)) errors.push("GRAIN_INVALID");
+
+    const txt = formatRecipeTxt(r);
+    const byteLen = utf8Bytes(txt).length;
+    if (byteLen > REC_MAX_BYTES) errors.push("FILE_SIZE");
+    return { ok: errors.length === 0, errors, warnings, byteLen, txt };
+  }
+
+  function buildIndexTxt(recipes) {
+    const lines = ["# ZiQuiKaAt X100F Custom /RECIPE/ INDEX"];
+    for (const r of recipes) {
+      lines.push(String(r.filename || "").trim().toUpperCase());
+    }
+    return lines.join("\n") + "\n";
+  }
+
+  function validateRecipeList(recipes) {
+    const listErrors = [];
+    if (recipes.length === 0) listErrors.push("LIST_EMPTY");
+    if (recipes.length > REC_MAX_FILES) listErrors.push("LIST_MAX50");
+    const indexTxt = buildIndexTxt(recipes);
+    const indexBytes = utf8Bytes(indexTxt).length;
+    if (indexBytes > REC_INDEX_MAX_BYTES) listErrors.push("INDEX_TOO_BIG");
+    const perItem = recipes.map((r, i) => validateRecipe(r, recipes, i));
+    const allOk = listErrors.length === 0 && perItem.every((v) => v.ok);
+    return { ok: allOk, listErrors, perItem, indexTxt, indexBytes };
+  }
+
+  // --- Minimal Pure-JS STORE ZIP Writer (CRC-32 + Local/Central Headers + EOCD) ---
+  const CRC32_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function buildZipStore(entries) {
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+    for (const e of entries) {
+      const nameB = utf8Bytes(e.name);
+      const dataB = e.data instanceof Uint8Array ? e.data : utf8Bytes(String(e.data));
+      const crc = crc32(dataB);
+      const lh = new Uint8Array(30 + nameB.length);
+      const ldv = new DataView(lh.buffer);
+      ldv.setUint32(0, 0x04034B50, true);
+      ldv.setUint16(4, 20, true);
+      ldv.setUint16(8, 0, true); // STORE
+      ldv.setUint32(14, crc, true);
+      ldv.setUint32(18, dataB.length, true);
+      ldv.setUint32(22, dataB.length, true);
+      ldv.setUint16(26, nameB.length, true);
+      lh.set(nameB, 30);
+      localParts.push(lh, dataB);
+
+      const ch = new Uint8Array(46 + nameB.length);
+      const cdv = new DataView(ch.buffer);
+      cdv.setUint32(0, 0x02014B50, true);
+      cdv.setUint16(4, 20, true);
+      cdv.setUint16(6, 20, true);
+      cdv.setUint16(10, 0, true); // STORE
+      cdv.setUint32(16, crc, true);
+      cdv.setUint32(20, dataB.length, true);
+      cdv.setUint32(24, dataB.length, true);
+      cdv.setUint16(28, nameB.length, true);
+      cdv.setUint32(42, offset, true);
+      ch.set(nameB, 46);
+      centralParts.push(ch);
+
+      offset += lh.length + dataB.length;
+    }
+    const cdSize = centralParts.reduce((a, b) => a + b.length, 0);
+    const eocd = new Uint8Array(22);
+    const edv = new DataView(eocd.buffer);
+    edv.setUint32(0, 0x06054B50, true);
+    edv.setUint16(8, entries.length, true);
+    edv.setUint16(10, entries.length, true);
+    edv.setUint32(12, cdSize, true);
+    edv.setUint32(16, offset, true);
+
+    const total = offset + cdSize + eocd.length;
+    const out = new Uint8Array(total);
+    let pos = 0;
+    for (const p of localParts) { out.set(p, pos); pos += p.length; }
+    for (const p of centralParts) { out.set(p, pos); pos += p.length; }
+    out.set(eocd, pos);
+    return out;
+  }
+
+  function buildRecipeZip(recipes) {
+    const check = validateRecipeList(recipes);
+    if (!check.ok) throw new Error("Recipe validation failed: " + check.listErrors.join(","));
+    const entries = [
+      { name: "RECIPE/INDEX.TXT", data: utf8Bytes(check.indexTxt) },
+    ];
+    for (let i = 0; i < recipes.length; i++) {
+      const fn = String(recipes[i].filename).trim().toUpperCase();
+      entries.push({ name: "RECIPE/" + fn, data: utf8Bytes(check.perItem[i].txt) });
+    }
+    return buildZipStore(entries);
+  }
+
+  const RecipeEngine = {
+    REC_MAX_FILES, REC_NAME_MAX, REC_DESC_MAX, REC_MAX_BYTES, REC_INDEX_MAX_BYTES,
+    defaultRecipe, sanitizeFilename83, isValid83Filename,
+    parseRecipeTxt, formatRecipeTxt, validateRecipe, validateRecipeList,
+    buildIndexTxt, buildRecipeZip,
+  };
+
+  const Engine = { PATCH, sha256Pure, sha256Hex, decompressMethod4, applyModLayer, buildFromDat, RecipeEngine };
   if (typeof module !== "undefined" && module.exports) {
     module.exports = Engine;
     return;
@@ -682,16 +1372,18 @@
   const I18N = {
     vi: {
       badgeOffline: "100% Offline · Không gửi file lên mạng",
-      subtitle: "Tạo trực tiếp <code>ffsys.bin</code> và <code>ffboot.bin</code> ngay trên trình duyệt từ file <code>FPUPDATE.DAT</code> gốc của bạn. File HTML này chứa 0 byte firmware độc quyền của Fujifilm.",
+      subtitle: "Tạo trực tiếp <code>ffsys.bin</code> và <code>ffboot.bin</code> ngay trên trình duyệt từ file <code>FPUPDATE.DAT</code> gốc của bạn, hoặc soạn thư mục <code>RECIPE/</code> offline. Chứa 0 byte firmware độc quyền của Fujifilm.",
+      tabBuilder: "⚡ Tạo thẻ SD (ffsys.bin &amp; ffboot.bin)",
+      tabRecipes: "🎞️ Tạo &amp; Sửa Công Thức Màu (RECIPE/)",
       feat1Title: "5 Film Simulation ISP Phần Cứng Mới",
-      feat1Desc: "Tích hợp trực tiếp trong menu gốc <code>Fn3</code> và <code>I.Q. → FILM SIMULATION</code> (Live View + ảnh JPEG gốc đồng bộ):",
-      feat2Title: "Thư Viện 50 Công Thức Màu (Recipe Library)",
-      feat2Desc: "Mở tại <code>MENU/OK → I.Q. → Trang 3 → [17] RECIPE LIBRARY</code>:",
-      feat2Li1: "50 công thức chân dung & film, xem trước trực tiếp trên Live View.",
+      feat1Desc: "Tích hợp trực tiếp trong menu gốc <code>Fn3</code> và <code>I.Q. → FILM SIMULATION</code> kèm 5 icon cuộn phim chuẩn Fujifilm (Live View + ảnh JPEG gốc đồng bộ):",
+      feat2Title: "Thư Viện 50 Công Thức Động (/RECIPE/)",
+      feat2Desc: "Mở tại <code>MENU/OK → I.Q. → Trang 1 → Dòng 1 [RECIPE LIBRARY]</code>:",
+      feat2Li1: "Tự chép tối đa 50 file <code>.txt</code> vào thư mục <code>RECIPE/</code> trên thẻ SD, xem trước trực tiếp trên Live View.",
       feat2Li2: "Áp đầy đủ FilmSim + WB/Shift + Highlight/Shadow/Color/Sharpness/NR/DR/Grain, bấm <code>BACK</code> hoàn tác sạch.",
-      honestNote: "<strong>Lưu ý minh bạch phần cứng &amp; an toàn:</strong> 5 hồ sơ màu mới chạy trực tiếp trên phần cứng <strong>X-Processor Pro ISP</strong> của X100F (lấy cảm hứng từ X-Trans IV/V, không phải bản sao 3D LUT từng bit của chip X-Processor 4/5). Bản mod chỉ khởi động vào <strong>RAM từ thẻ SD</strong> — <strong>0 ghi Flash nội bộ, 0 sửa NVRAM</strong>. Bật máy bình thường hoặc rút thẻ SD là về 100% firmware gốc.",
+      honestNote: "<strong>Lưu ý minh bạch phần cứng &amp; an toàn:</strong> 5 hồ sơ màu mới chạy trực tiếp trên phần cứng <strong>X-Processor Pro ISP</strong> của X100F (lấy cảm hứng từ X-Trans IV/V, không phải bản sao 3D LUT từng bit của chip X-Processor 4/5). Bản mod chỉ khởi động vào <strong>RAM từ thẻ SD</strong> (~1,03 MB Fast-Boot, ~1–1,5 giây) — <strong>0 ghi Flash nội bộ, 0 sửa NVRAM</strong>. Bật máy bình thường hoặc rút thẻ SD là về 100% firmware gốc.",
       s1Title: "Điều khoản sử dụng & quy tắc an toàn",
-      s1Terms: "<li>Dự án cộng đồng không chính thức, không liên quan đến FUJIFILM Corporation. Sử dụng tự chịu rủi ro (Beta / Community Preview, NO WARRANTY).</li><li>Chỉ dành cho <strong>Fujifilm X100F đang chạy đúng firmware 2.12</strong>. Bộ cài không chứa firmware gốc; bạn tự tải <code>FPUPDATE.DAT</code> từ trang chính thức của Fujifilm và không phân phối lại <code>FPUPDATE.DAT</code>, <code>ffsys.bin</code> hay <code>ffboot.bin</code>.</li><li><strong>KHÔNG</strong> chạy cập nhật firmware và <strong>KHÔNG</strong> vào service mode khi thẻ SD đang chứa <code>ffboot.bin</code>.</li><li>Luôn sao lưu ảnh trên thẻ SD trước khi chép file. Nếu máy treo: tắt máy, tháo pin/thẻ SD rồi bật lại bình thường để về firmware gốc.</li>",
+      s1Terms: "<li>Dự án cộng đồng không chính thức, không liên quan đến FUJIFILM Corporation. Sử dụng tự chịu rủi ro (NO WARRANTY).</li><li>Chỉ dành cho <strong>Fujifilm X100F đang chạy đúng firmware 2.12</strong>. Bộ cài không chứa firmware gốc; bạn tự tải <code>FPUPDATE.DAT</code> từ trang chính thức của Fujifilm và không phân phối lại <code>FPUPDATE.DAT</code>, <code>ffsys.bin</code> hay <code>ffboot.bin</code>.</li><li><strong>KHÔNG</strong> chạy cập nhật firmware và <strong>KHÔNG</strong> vào service mode khi thẻ SD đang chứa <code>ffboot.bin</code>.</li><li>Luôn sao lưu ảnh trên thẻ SD trước khi chép file. Nếu máy treo: tắt máy, tháo pin/thẻ SD rồi bật lại bình thường để về firmware gốc.</li>",
       s1Agree: "Tôi đã đọc và đồng ý điều khoản trên (và máy X100F của tôi đang ở firmware 2.12)",
       s2Title: "Chọn file firmware chính thức FPUPDATE.DAT (X100F Ver. 2.12)",
       metaSource: "Trang tải chính thức Fujifilm",
@@ -702,29 +1394,78 @@
       btnDownloadFw: "Mở trang tải Fujifilm X100F ↗",
       resTitle: "Thành công! Cả 2 file đã khớp chính xác SHA-256 từng byte.",
       btnDlSys: "⬇ Tải ffsys.bin (2,048 B)",
-      btnDlBoot: "⬇ Tải ffboot.bin (44.97 MB)",
+      btnDlBoot: "⬇ Tải ffboot.bin (1.03 MB Fast-Boot)",
       thBytes: "Kích thước",
       s3Title: "Cách chép vào thẻ SD và khởi động trên X100F",
       g1: "Chuẩn bị thẻ SD định dạng <strong>FAT32</strong> (thẻ &le; 32 GB có thể format ngay trong máy ảnh; thẻ &gt; 32 GB cần format FAT32 trên máy tính vì <code>exFAT</code> không boot được). Chép <strong>đúng 2 file</strong> <code>ffsys.bin</code> và <code>ffboot.bin</code> vào <strong>thư mục gốc</strong> của thẻ SD (cùng cấp với thư mục <code>DCIM</code>). <strong>KHÔNG</strong> chép <code>FPUPDATE.DAT</code> vào thẻ.",
       g2: "Lắp thẻ vào X100F (đang tắt nguồn). Giữ đồng thời <span class=\"chord\">Nút bánh xe sau (Rear Command Dial)</span> + <span class=\"chord\">Nút Fn</span> rồi gạt công tắc nguồn <strong>ON</strong>.",
       g2Cap: "(1) Giữ nút Fn trên đỉnh máy + (2) Nhấn thẳng bánh xe sau, đồng thời gạt nguồn ON",
-      g3: "Gạt <strong>ON</strong> xong bạn có thể <strong>nhả cả hai phím ngay</strong> và đợi khoảng <strong>8 giây</strong> — đèn LED phía sau nháy <strong>XANH LÁ</strong> rồi máy tự khởi động vào ZiQuiKaAt X100F Custom!",
-      g4: "<strong>Sử dụng:</strong> bấm <code>Fn3</code> (hoặc <code>I.Q. → FILM SIMULATION</code>) để chọn 5 FilmSim phần cứng mới bên dưới <code>SEPIA</code>; bấm <code>MENU/OK → I.Q. → Trang 3 → [17] RECIPE LIBRARY</code> để chọn trong 50 công thức màu.",
+      g3: "Gạt <strong>ON</strong> xong bạn có thể <strong>nhả cả hai phím ngay</strong> và đợi khoảng <strong>1–1,5 giây</strong> — đèn LED phía sau nháy <strong>XANH LÁ</strong> rồi máy tự khởi động vào ZiQuiKaAt X100F Custom!",
+      g4: "<strong>Sử dụng:</strong> bấm <code>Fn3</code> (hoặc <code>I.Q. → FILM SIMULATION</code>) để chọn 5 FilmSim phần cứng mới bên dưới <code>SEPIA</code>; bấm <code>MENU/OK → I.Q. → Trang 1 → Dòng 1 [RECIPE LIBRARY]</code> để chọn trong tối đa 50 công thức màu từ thư mục <code>RECIPE/</code>.",
       g5: "<strong>Về 100% firmware gốc bất cứ lúc nào:</strong> chỉ cần tắt máy và gạt nguồn <strong>ON bình thường</strong> (không giữ tổ hợp phím), hoặc xóa <code>ffsys.bin</code> và <code>ffboot.bin</code> khỏi thẻ SD. (Lưu ý: nếu format thẻ trong máy ảnh thì 2 file này sẽ bị xóa theo — chỉ cần chép lại.)",
-      footerCredit: "SD-boot layer dựa trên OpenFugaku / FujiMod (GPL-2.0) · 0 byte firmware gốc"
+      footerCredit: "SD-boot layer dựa trên OpenFugaku / FujiMod (GPL-2.0) · 0 byte firmware gốc",
+      recIntro: "<strong>Trình soạn thảo <code>RECIPE/</code> 100% Offline:</strong> Tạo mới, mở sửa nhiều file <code>.txt</code> từ thẻ SD, tự động kiểm tra giới hạn máy X100F (<strong>tối đa 50 file</strong>, mỗi file &le; 383 byte, tên file 8.3 chữ hoa) và xuất thẳng file <code>RECIPE.zip</code> (kèm <code>RECIPE/INDEX.TXT</code>) để giải nén vào thư mục gốc thẻ SD.",
+      recListTitle: "Danh sách công thức",
+      recDropText: "📂 Kéo thả hoặc bấm để mở nhiều file <code>.txt</code> / <code>.json</code> từ máy hoặc thẻ SD",
+      recBtnNew: "+ Tạo mới",
+      recBtnSamples: "Nạp 5 mẫu",
+      recBtnZip: "⬇ Tải gói RECIPE.zip (chép vào SD)",
+      recBtnClear: "Xoá toàn bộ danh sách",
+      recEditTitle: "Chỉnh sửa công thức",
+      recBtnDup: "Nhân bản",
+      recBtnDlOne: "⬇ Tải file .TXT này",
+      rfFile: "Tên file (8.3)",
+      rfName: "Tên hiển thị trên máy (name)",
+      rfDesc: "Mô tả ngắn (desc — bỏ trống máy tự tạo)",
+      rfFilm: "Film Simulation (film)",
+      rfWb: "Cân bằng trắng (wb)",
+      rfDr: "Dynamic Range (dr)",
+      rfGrain: "Grain Effect (grain)",
+      recPreviewLabel: "Xem trước nội dung file .TXT (khớp 100% parser X100F)",
+      valOk: "Hợp lệ 100% — khớp chuẩn parser X100F v2.1+.",
+      valWarnTitle: "Hợp lệ (có lưu ý nhỏ):",
+      valErrTitle: "Cần sửa trước khi xuất:",
+      errMap: {
+        FILE_EMPTY: "Tên file không được để trống.",
+        FILE_83: "Tên file phải theo chuẩn FAT32 8.3 chữ hoa không dấu (1–8 ký tự A-Z, 0-9, _, - kèm đuôi .TXT, ví dụ 01.TXT hoặc KODAK200.TXT).",
+        FILE_DUP: "Tên file bị trùng với công thức khác trong danh sách.",
+        NAME_EMPTY: "Tên hiển thị (name) không được để trống.",
+        NAME_LEN: "Tên hiển thị (name) vượt quá 24 ký tự.",
+        NAME_ASCII: "Tên hiển thị có ký tự tiếng Việt có dấu / ngoài ASCII — khi xuất sẽ tự chuyển thành khoảng trắng (nên dùng không dấu).",
+        DESC_LEN: "Mô tả (desc) vượt quá 28 ký tự.",
+        DESC_ASCII: "Mô tả có ký tự ngoài ASCII — khi xuất sẽ tự chuyển thành khoảng trắng.",
+        FILM_INVALID: "Film Simulation không hợp lệ.",
+        WB_INVALID: "Chế độ cân bằng trắng (wb) không hợp lệ.",
+        KELVIN_RANGE: "Nhiệt độ màu Kelvin phải từ 2500 đến 10000.",
+        WBR_RANGE: "WB Shift Red (wb_r) phải là số nguyên từ -9 đến +9.",
+        WBB_RANGE: "WB Shift Blue (wb_b) phải là số nguyên từ -9 đến +9.",
+        HL_RANGE: "Highlight phải là số nguyên từ -2 đến +4.",
+        SH_RANGE: "Shadow phải là số nguyên từ -2 đến +4.",
+        COL_RANGE: "Color phải là số nguyên từ -4 đến +4.",
+        SHARP_RANGE: "Sharpness phải là số nguyên từ -4 đến +4.",
+        NR_RANGE: "Noise Reduction (nr) phải là số nguyên từ -4 đến +4.",
+        DR_INVALID: "Dynamic Range phải là AUTO, 100, 200 hoặc 400.",
+        GRAIN_INVALID: "Grain phải là OFF, WEAK hoặc STRONG.",
+        FILE_SIZE: "Kích thước file vượt quá giới hạn 383 byte của máy X100F.",
+        LIST_EMPTY: "Danh sách đang trống.",
+        LIST_MAX50: "Vượt quá giới hạn tối đa 50 công thức trong thư mục RECIPE/.",
+        INDEX_TOO_BIG: "File INDEX.TXT vượt quá giới hạn 767 byte (hãy rút ngắn tên file).",
+      },
     },
     en: {
       badgeOffline: "100% Offline · Files never leave your device",
-      subtitle: "Build <code>ffsys.bin</code> and <code>ffboot.bin</code> directly inside your browser from your official <code>FPUPDATE.DAT</code>. This HTML file carries ZERO proprietary Fujifilm firmware bytes.",
+      subtitle: "Build <code>ffsys.bin</code> and <code>ffboot.bin</code> directly inside your browser from your official <code>FPUPDATE.DAT</code>, or author your SD <code>RECIPE/</code> folder offline. ZERO proprietary Fujifilm firmware bytes.",
+      tabBuilder: "⚡ SD Card Builder (ffsys.bin &amp; ffboot.bin)",
+      tabRecipes: "🎞️ Offline Recipe Editor (RECIPE/)",
       feat1Title: "5 New Hardware ISP Film Simulations",
-      feat1Desc: "Integrated directly into stock <code>Fn3</code> and <code>I.Q. → FILM SIMULATION</code> menus (Live View + SOOC JPEG in sync):",
-      feat2Title: "50-Recipe Resident Library",
-      feat2Desc: "Open via <code>MENU/OK → I.Q. → Page 3 → [17] RECIPE LIBRARY</code>:",
-      feat2Li1: "50 curated portrait & film recipes with live preview right on Live View.",
+      feat1Desc: "Integrated directly into stock <code>Fn3</code> and <code>I.Q. → FILM SIMULATION</code> with 5 custom Fujifilm-style canister icons (Live View + SOOC JPEG in sync):",
+      feat2Title: "Dynamic SD /RECIPE/ Library (Up to 50)",
+      feat2Desc: "Open via <code>MENU/OK → I.Q. → Page 1 → Top Row [RECIPE LIBRARY]</code>:",
+      feat2Li1: "Drop up to 50 <code>.txt</code> recipes into <code>RECIPE/</code> on your SD card with real-time Live View preview.",
       feat2Li2: "Applies FilmSim + WB/Shift + Highlight/Shadow/Color/Sharpness/NR/DR/Grain; press <code>BACK</code> to cleanly revert.",
-      honestNote: "<strong>Honest Silicon &amp; Safety Note:</strong> The 5 new profiles run natively on the X100F's <strong>X-Processor Pro hardware ISP</strong> (inspired by X-Trans IV/V Film Simulations, not bit-identical copies of X-Processor 4/5 3D LUTs). This mod boots into <strong>volatile RAM from SD only</strong> — <strong>ZERO internal Flash writes, ZERO NVRAM edits</strong>. Normal power-on or removing the SD card returns to 100% stock.",
+      honestNote: "<strong>Honest Silicon &amp; Safety Note:</strong> The 5 new profiles run natively on the X100F's <strong>X-Processor Pro hardware ISP</strong> (inspired by X-Trans IV/V Film Simulations, not bit-identical copies of X-Processor 4/5 3D LUTs). This mod boots into <strong>volatile RAM from SD only</strong> (~1.03 MB Fast-Boot, ~1–1.5 s) — <strong>ZERO internal Flash writes, ZERO NVRAM edits</strong>. Normal power-on or removing the SD card returns to 100% stock.",
       s1Title: "Terms of use & mandatory safety rules",
-      s1Terms: "<li>Unofficial community project, not affiliated with or endorsed by FUJIFILM Corporation. Experimental Beta / Community Preview — use at your own risk (NO WARRANTY).</li><li>Only for a <strong>Fujifilm X100F running firmware 2.12</strong>. No firmware is bundled; download official <code>FPUPDATE.DAT</code> directly from Fujifilm and do not redistribute <code>FPUPDATE.DAT</code>, <code>ffsys.bin</code>, or <code>ffboot.bin</code>.</li><li><strong>NEVER</strong> run a firmware update or enter service mode while an SD card with <code>ffboot.bin</code> is inserted.</li><li>Back up your SD card before copying new files. If the camera ever hangs: power off, remove battery/SD card, and power on normally to boot 100% stock firmware.</li>",
+      s1Terms: "<li>Unofficial community project, not affiliated with or endorsed by FUJIFILM Corporation — use at your own risk (NO WARRANTY).</li><li>Only for a <strong>Fujifilm X100F running firmware 2.12</strong>. No firmware is bundled; download official <code>FPUPDATE.DAT</code> directly from Fujifilm and do not redistribute <code>FPUPDATE.DAT</code>, <code>ffsys.bin</code>, or <code>ffboot.bin</code>.</li><li><strong>NEVER</strong> run a firmware update or enter service mode while an SD card with <code>ffboot.bin</code> is inserted.</li><li>Back up your SD card before copying new files. If the camera ever hangs: power off, remove battery/SD card, and power on normally to boot 100% stock firmware.</li>",
       s1Agree: "I have read and accept the terms above (and my X100F is running firmware 2.12)",
       s2Title: "Select official X100F Ver. 2.12 FPUPDATE.DAT",
       metaSource: "Official Fujifilm download page",
@@ -735,16 +1476,63 @@
       btnDownloadFw: "Open Fujifilm X100F Download Page ↗",
       resTitle: "Success! Both files matched their exact expected SHA-256 hashes.",
       btnDlSys: "⬇ Download ffsys.bin (2,048 B)",
-      btnDlBoot: "⬇ Download ffboot.bin (44.97 MB)",
+      btnDlBoot: "⬇ Download ffboot.bin (1.03 MB Fast-Boot)",
       thBytes: "Size",
       s3Title: "Copy to SD card & boot on your X100F",
       g1: "Prepare a <strong>FAT32</strong> SD card (cards &le; 32 GB can be formatted in-camera; cards &gt; 32 GB must be formatted FAT32 on a computer because <code>exFAT</code> cannot SD-boot). Copy <strong>only</strong> <code>ffsys.bin</code> and <code>ffboot.bin</code> to the <strong>root directory</strong> of the SD card (next to <code>DCIM</code>). Do <strong>NOT</strong> copy <code>FPUPDATE.DAT</code> to the card.",
       g2: "Insert the card into the powered-off X100F. Hold <span class=\"chord\">Rear Command Dial (press inward)</span> + <span class=\"chord\">Top Fn button</span> while switching power <strong>ON</strong>.",
       g2Cap: "(1) Hold top Fn button + (2) Press Rear Command Dial inward while switching power ON",
-      g3: "You can <strong>release both buttons right after switching ON</strong> and wait about <strong>8 seconds</strong> — the rear LED flashes <strong>GREEN</strong> and the camera boots into ZiQuiKaAt X100F Custom!",
-      g4: "<strong>Usage:</strong> press <code>Fn3</code> (or <code>I.Q. → FILM SIMULATION</code>) to pick the 5 new hardware FilmSims below <code>SEPIA</code>; press <code>MENU/OK → I.Q. → Page 3 → [17] RECIPE LIBRARY</code> for all 50 recipes.",
+      g3: "You can <strong>release both buttons right after switching ON</strong> and wait about <strong>1–1.5 seconds</strong> — the rear LED flashes <strong>GREEN</strong> and the camera boots into ZiQuiKaAt X100F Custom!",
+      g4: "<strong>Usage:</strong> press <code>Fn3</code> (or <code>I.Q. → FILM SIMULATION</code>) to pick the 5 new hardware FilmSims below <code>SEPIA</code>; press <code>MENU/OK → I.Q. → Page 1 → Top Row [RECIPE LIBRARY]</code> for up to 50 dynamic recipes from <code>RECIPE/</code>.",
       g5: "<strong>Return to 100% stock anytime:</strong> simply power on normally (without holding the button combo), or delete <code>ffsys.bin</code> and <code>ffboot.bin</code> from the SD card. (Note: formatting the card in-camera erases these 2 files — just copy them back.)",
-      footerCredit: "SD-boot layer based on OpenFugaku / FujiMod (GPL-2.0) · ZERO proprietary firmware bytes"
+      footerCredit: "SD-boot layer based on OpenFugaku / FujiMod (GPL-2.0) · ZERO proprietary firmware bytes",
+      recIntro: "<strong>100% Offline <code>RECIPE/</code> Editor:</strong> Create new recipes, drag &amp; drop multiple <code>.txt</code> files from your PC or SD card to edit, validate against X100F firmware limits (<strong>max 50 files</strong>, &le; 383 B/file, 8.3 uppercase filenames), and export a ready-to-unzip <code>RECIPE.zip</code> (including <code>RECIPE/INDEX.TXT</code>).",
+      recListTitle: "Recipe List",
+      recDropText: "📂 Drag &amp; drop or click to import multiple <code>.txt</code> / <code>.json</code> files",
+      recBtnNew: "+ New",
+      recBtnSamples: "Load 5 Starters",
+      recBtnZip: "⬇ Download RECIPE.zip (for SD root)",
+      recBtnClear: "Clear All",
+      recEditTitle: "Edit Recipe",
+      recBtnDup: "Duplicate",
+      recBtnDlOne: "⬇ Download this .TXT",
+      rfFile: "Filename (8.3)",
+      rfName: "Display Name (name)",
+      rfDesc: "Short Description (desc — optional)",
+      rfFilm: "Film Simulation (film)",
+      rfWb: "White Balance (wb)",
+      rfDr: "Dynamic Range (dr)",
+      rfGrain: "Grain Effect (grain)",
+      recPreviewLabel: "Live .TXT Preview (100% X100F parser compatible)",
+      valOk: "100% valid — matches X100F v2.1+ parser schema.",
+      valWarnTitle: "Valid (with notes):",
+      valErrTitle: "Please fix before exporting:",
+      errMap: {
+        FILE_EMPTY: "Filename cannot be empty.",
+        FILE_83: "Filename must be FAT32 8.3 uppercase ASCII (1–8 chars A-Z, 0-9, _, - plus .TXT, e.g. 01.TXT).",
+        FILE_DUP: "Duplicate filename in the recipe list.",
+        NAME_EMPTY: "Display name cannot be empty.",
+        NAME_LEN: "Display name exceeds 24 characters.",
+        NAME_ASCII: "Display name contains non-ASCII characters (replaced with spaces on export).",
+        DESC_LEN: "Description exceeds 28 characters.",
+        DESC_ASCII: "Description contains non-ASCII characters (replaced with spaces on export).",
+        FILM_INVALID: "Invalid Film Simulation.",
+        WB_INVALID: "Invalid White Balance mode.",
+        KELVIN_RANGE: "Kelvin must be between 2500 and 10000.",
+        WBR_RANGE: "WB Shift Red (wb_r) must be an integer between -9 and +9.",
+        WBB_RANGE: "WB Shift Blue (wb_b) must be an integer between -9 and +9.",
+        HL_RANGE: "Highlight must be an integer between -2 and +4.",
+        SH_RANGE: "Shadow must be an integer between -2 and +4.",
+        COL_RANGE: "Color must be an integer between -4 and +4.",
+        SHARP_RANGE: "Sharpness must be an integer between -4 and +4.",
+        NR_RANGE: "Noise Reduction (nr) must be an integer between -4 and +4.",
+        DR_INVALID: "Dynamic Range must be AUTO, 100, 200, or 400.",
+        GRAIN_INVALID: "Grain must be OFF, WEAK, or STRONG.",
+        FILE_SIZE: "File size exceeds X100F 383-byte limit.",
+        LIST_EMPTY: "Recipe list is empty.",
+        LIST_MAX50: "Exceeds X100F limit of 50 recipes in RECIPE/.",
+        INDEX_TOO_BIG: "INDEX.TXT exceeds 767-byte buffer limit (use shorter filenames).",
+      },
     }
   };
 
@@ -764,7 +1552,21 @@
       const key = el.getAttribute("data-i18n");
       if (dict[key] !== undefined) el.innerHTML = dict[key];
     });
+    if (typeof renderRecipeAll === "function") renderRecipeAll();
   }
+
+  function switchTab(tabName) {
+    const isBuilder = tabName === "builder";
+    $("tabBtnBuilder").classList.toggle("active", isBuilder);
+    $("tabBtnRecipes").classList.toggle("active", !isBuilder);
+    $("tabBtnBuilder").setAttribute("aria-selected", String(isBuilder));
+    $("tabBtnRecipes").setAttribute("aria-selected", String(!isBuilder));
+    $("tabBuilder").classList.toggle("active", isBuilder);
+    $("tabRecipes").classList.toggle("active", !isBuilder);
+  }
+
+  $("tabBtnBuilder").addEventListener("click", () => switchTab("builder"));
+  $("tabBtnRecipes").addEventListener("click", () => switchTab("recipes"));
 
   function updateControls() {
     const agreed = $("chkTerms").checked;
@@ -851,6 +1653,7 @@
       builtResult = res;
       $("outSysSha").textContent = res.ffsysSha;
       $("outBootSha").textContent = res.ffbootSha;
+      if ($("outBootSize")) $("outBootSize").textContent = res.ffboot.length.toLocaleString() + " B";
       $("resultBox").classList.add("show");
     } catch (err) {
       $("barFill").style.width = "100%";
@@ -867,9 +1670,283 @@
     if (builtResult) triggerDownload(builtResult.ffboot, "ffboot.bin");
   });
 
+  // --- Offline Recipe Editor Controller ---
+  const STARTER_RECIPES = [
+    { filename: "01.TXT", name: "Classic Neg Street", desc: "NC crisp street film", film: "CLASSIC_NEG", wb: "DAYLIGHT", kelvin: 5500, wb_r: 2, wb_b: -2, highlight: -1, shadow: 1, color: 1, sharpness: 0, nr: -2, dr: "200", grain: "WEAK" },
+    { filename: "02.TXT", name: "Eterna Cinema 24p", desc: "Soft cinema wide DR", film: "ETERNA", wb: "KELVIN", kelvin: 5400, wb_r: 1, wb_b: 1, highlight: -2, shadow: -1, color: 0, sharpness: -1, nr: -3, dr: "400", grain: "WEAK" },
+    { filename: "03.TXT", name: "Bleach Silver Grit", desc: "EB high contrast grit", film: "ETERNA_BLEACH", wb: "DAYLIGHT", kelvin: 5500, wb_r: 0, wb_b: 1, highlight: 1, shadow: 2, color: 0, sharpness: 1, nr: -2, dr: "200", grain: "STRONG" },
+    { filename: "04.TXT", name: "Nostalgic 70s Gold", desc: "NN warm amber print", film: "NOSTALGIC_NEG", wb: "SHADE", kelvin: 5500, wb_r: 3, wb_b: -3, highlight: -1, shadow: 0, color: 1, sharpness: -1, nr: -3, dr: "200", grain: "WEAK" },
+    { filename: "05.TXT", name: "Reala Ace Everyday", desc: "RA true-to-life color", film: "REALA_ACE", wb: "AUTO", kelvin: 5500, wb_r: 0, wb_b: 0, highlight: 0, shadow: 0, color: 0, sharpness: 1, nr: -2, dr: "200", grain: "OFF" },
+  ];
+
+  let recipes = STARTER_RECIPES.map((r) => Object.assign({}, r));
+  let activeRecIdx = 0;
+
+  function nextFreeFilename() {
+    const used = new Set(recipes.map((r) => String(r.filename || "").trim().toUpperCase()));
+    for (let i = 1; i <= 99; i++) {
+      const cand = String(i).padStart(2, "0") + ".TXT";
+      if (!used.has(cand)) return cand;
+    }
+    return "NEW.TXT";
+  }
+
+  function loadActiveIntoForm() {
+    const r = recipes[activeRecIdx];
+    const has = Boolean(r);
+    $("recForm").style.opacity = has ? "1" : "0.4";
+    $("btnRecDup").disabled = !has || recipes.length >= REC_MAX_FILES;
+    if (!has) {
+      $("recPreview").textContent = "";
+      $("recByteBadge").textContent = "0 / 383 B";
+      $("btnRecDlOne").disabled = true;
+      return;
+    }
+    $("rfFilename").value = r.filename;
+    $("rfName").value = r.name;
+    $("rfDesc").value = r.desc || "";
+    $("rfFilm").value = r.film;
+    $("rfWb").value = r.wb;
+    $("rfKelvin").value = r.kelvin;
+    $("rfKelvin").disabled = (r.wb !== "KELVIN");
+    $("rfWbR").value = r.wb_r;
+    $("rfWbB").value = r.wb_b;
+    $("rfDr").value = r.dr;
+    $("rfGrain").value = r.grain;
+    $("rfHl").value = r.highlight;
+    $("rfSh").value = r.shadow;
+    $("rfColor").value = r.color;
+    $("rfSharp").value = r.sharpness;
+    $("rfNr").value = r.nr;
+  }
+
+  function renderRecipeAll() {
+    const check = validateRecipeList(recipes);
+    const dict = I18N[curLang];
+    const emap = dict.errMap;
+
+    $("recCountBadge").textContent = recipes.length + " / " + REC_MAX_FILES;
+    $("recCountBadge").classList.toggle("over", recipes.length > REC_MAX_FILES);
+
+    // Render sidebar list
+    const listEl = $("recList");
+    listEl.innerHTML = "";
+    recipes.forEach((r, idx) => {
+      const itemVal = check.perItem[idx];
+      const row = document.createElement("div");
+      row.className = "rec-item" + (idx === activeRecIdx ? " active" : "") + (!itemVal.ok ? " invalid" : "");
+      row.addEventListener("click", () => {
+        activeRecIdx = idx;
+        loadActiveIntoForm();
+        renderRecipeAll();
+      });
+
+      const meta = document.createElement("div");
+      meta.className = "rec-item-meta";
+      const nm = document.createElement("div");
+      nm.className = "rec-item-name";
+      nm.textContent = (idx + 1) + ". " + (r.name || "(untitled)");
+      const sub = document.createElement("div");
+      sub.className = "rec-item-sub";
+      sub.textContent = r.filename + " · " + r.film + (!itemVal.ok ? " ⚠" : "");
+      meta.appendChild(nm);
+      meta.appendChild(sub);
+
+      const btns = document.createElement("div");
+      btns.className = "rec-mini-btns";
+      const mkBtn = (label, cls, fn) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "rec-mini " + cls;
+        b.textContent = label;
+        b.addEventListener("click", (ev) => { ev.stopPropagation(); fn(); });
+        return b;
+      };
+      btns.appendChild(mkBtn("↑", "", () => {
+        if (idx <= 0) return;
+        const t = recipes[idx - 1]; recipes[idx - 1] = recipes[idx]; recipes[idx] = t;
+        if (activeRecIdx === idx) activeRecIdx = idx - 1;
+        else if (activeRecIdx === idx - 1) activeRecIdx = idx;
+        renderRecipeAll();
+      }));
+      btns.appendChild(mkBtn("↓", "", () => {
+        if (idx >= recipes.length - 1) return;
+        const t = recipes[idx + 1]; recipes[idx + 1] = recipes[idx]; recipes[idx] = t;
+        if (activeRecIdx === idx) activeRecIdx = idx + 1;
+        else if (activeRecIdx === idx + 1) activeRecIdx = idx;
+        renderRecipeAll();
+      }));
+      btns.appendChild(mkBtn("✕", "del", () => {
+        recipes.splice(idx, 1);
+        if (activeRecIdx >= recipes.length) activeRecIdx = Math.max(0, recipes.length - 1);
+        loadActiveIntoForm();
+        renderRecipeAll();
+      }));
+
+      row.appendChild(meta);
+      row.appendChild(btns);
+      listEl.appendChild(row);
+    });
+
+    // Render active recipe preview & validation
+    const cur = recipes[activeRecIdx];
+    const vBox = $("recValBox");
+    if (!cur) {
+      $("rfNameLen").textContent = "0 / 24";
+      $("rfDescLen").textContent = "0 / 28";
+      $("recPreview").textContent = "";
+      $("recByteBadge").textContent = "0 / 383 B";
+      $("btnRecDlOne").disabled = true;
+      $("btnRecExportZip").disabled = true;
+      vBox.className = "val-box show warn";
+      vBox.textContent = emap.LIST_EMPTY;
+      return;
+    }
+
+    const cv = check.perItem[activeRecIdx];
+    $("rfNameLen").textContent = String(cur.name || "").length + " / " + REC_NAME_MAX;
+    $("rfDescLen").textContent = String(cur.desc || "").length + " / " + REC_DESC_MAX;
+    $("recPreview").textContent = cv.txt;
+    $("recByteBadge").textContent = cv.byteLen + " / " + REC_MAX_BYTES + " B";
+    $("recByteBadge").classList.toggle("over", cv.byteLen > REC_MAX_BYTES);
+    $("btnRecDlOne").disabled = !cv.ok;
+    $("btnRecExportZip").disabled = !check.ok;
+
+    const allErrs = [...check.listErrors, ...cv.errors];
+    if (allErrs.length > 0) {
+      vBox.className = "val-box show err";
+      vBox.innerHTML = "<strong>" + dict.valErrTitle + "</strong><ul>" +
+        allErrs.map((c) => "<li>" + (emap[c] || c) + "</li>").join("") + "</ul>";
+    } else if (cv.warnings.length > 0) {
+      vBox.className = "val-box show warn";
+      vBox.innerHTML = "<strong>" + dict.valWarnTitle + "</strong><ul>" +
+        cv.warnings.map((c) => "<li>" + (emap[c] || c) + "</li>").join("") + "</ul>";
+    } else {
+      vBox.className = "val-box show ok";
+      vBox.textContent = "✓ " + dict.valOk + " (INDEX.TXT: " + check.indexBytes + " / " + REC_INDEX_MAX_BYTES + " B)";
+    }
+  }
+
+  function syncFormToActive() {
+    const r = recipes[activeRecIdx];
+    if (!r) return;
+    r.filename = $("rfFilename").value.toUpperCase().trim();
+    r.name = $("rfName").value;
+    r.desc = $("rfDesc").value;
+    r.film = $("rfFilm").value;
+    r.wb = $("rfWb").value;
+    $("rfKelvin").disabled = (r.wb !== "KELVIN");
+    r.kelvin = parseInt($("rfKelvin").value, 10);
+    r.wb_r = parseInt($("rfWbR").value, 10);
+    r.wb_b = parseInt($("rfWbB").value, 10);
+    r.dr = $("rfDr").value;
+    r.grain = $("rfGrain").value;
+    r.highlight = parseInt($("rfHl").value, 10);
+    r.shadow = parseInt($("rfSh").value, 10);
+    r.color = parseInt($("rfColor").value, 10);
+    r.sharpness = parseInt($("rfSharp").value, 10);
+    r.nr = parseInt($("rfNr").value, 10);
+    renderRecipeAll();
+  }
+
+  ["rfFilename","rfName","rfDesc","rfFilm","rfWb","rfKelvin","rfWbR","rfWbB","rfDr","rfGrain","rfHl","rfSh","rfColor","rfSharp","rfNr"].forEach((id) => {
+    $(id).addEventListener("input", syncFormToActive);
+    $(id).addEventListener("change", syncFormToActive);
+  });
+
+  $("btnRecNew").addEventListener("click", () => {
+    const nr = defaultRecipe(recipes.length + 1);
+    nr.filename = nextFreeFilename();
+    recipes.push(nr);
+    activeRecIdx = recipes.length - 1;
+    loadActiveIntoForm();
+    renderRecipeAll();
+  });
+
+  $("btnRecSamples").addEventListener("click", () => {
+    recipes = STARTER_RECIPES.map((r) => Object.assign({}, r));
+    activeRecIdx = 0;
+    loadActiveIntoForm();
+    renderRecipeAll();
+  });
+
+  $("btnRecDup").addEventListener("click", () => {
+    const cur = recipes[activeRecIdx];
+    if (!cur) return;
+    const copy = Object.assign({}, cur, {
+      filename: nextFreeFilename(),
+      name: sanitizeAscii((cur.name || "Recipe") + " 2", REC_NAME_MAX),
+    });
+    recipes.push(copy);
+    activeRecIdx = recipes.length - 1;
+    loadActiveIntoForm();
+    renderRecipeAll();
+  });
+
+  $("btnRecClearAll").addEventListener("click", () => {
+    recipes = [];
+    activeRecIdx = 0;
+    loadActiveIntoForm();
+    renderRecipeAll();
+  });
+
+  $("btnRecDlOne").addEventListener("click", () => {
+    const cur = recipes[activeRecIdx];
+    if (!cur) return;
+    const v = validateRecipe(cur, recipes, activeRecIdx);
+    if (!v.ok) return;
+    triggerDownload(utf8Bytes(v.txt), cur.filename.trim().toUpperCase());
+  });
+
+  $("btnRecExportZip").addEventListener("click", () => {
+    try {
+      const zipBytes = buildRecipeZip(recipes);
+      triggerDownload(zipBytes, "RECIPE.zip");
+    } catch (e) {
+      renderRecipeAll();
+    }
+  });
+
+  async function importRecipeFiles(fileList) {
+    const files = Array.from(fileList || []).filter((f) => !/^index\.txt$/i.test(f.name));
+    if (!files.length) return;
+    files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    for (const f of files) {
+      const text = await f.text();
+      const { recipe, parsedFields } = parseRecipeTxt(text, f.name);
+      if (parsedFields <= 0) continue;
+      // Ensure unique filename if colliding with existing
+      const used = new Set(recipes.map((r) => r.filename.toUpperCase()));
+      if (used.has(recipe.filename.toUpperCase())) {
+        recipe.filename = nextFreeFilename();
+      }
+      recipes.push(recipe);
+    }
+    if (recipes.length > 0) activeRecIdx = recipes.length - 1;
+    loadActiveIntoForm();
+    renderRecipeAll();
+  }
+
+  $("recDrop").addEventListener("click", () => $("recFileInput").click());
+  $("recDrop").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("recFileInput").click(); }
+  });
+  $("recFileInput").addEventListener("change", (e) => {
+    importRecipeFiles(e.target.files);
+    e.target.value = "";
+  });
+  $("recDrop").addEventListener("dragover", (e) => { e.preventDefault(); $("recDrop").classList.add("dragover"); });
+  $("recDrop").addEventListener("dragleave", () => $("recDrop").classList.remove("dragover"));
+  $("recDrop").addEventListener("drop", (e) => {
+    e.preventDefault();
+    $("recDrop").classList.remove("dragover");
+    if (e.dataTransfer.files.length) importRecipeFiles(e.dataTransfer.files);
+  });
+
   if (PATCH && PATCH.name) {
     $("footerMeta").textContent = PATCH.name + " · GNU GPL v2";
   }
+  loadActiveIntoForm();
   setLang("vi");
   updateControls();
 })(typeof window !== "undefined" ? window : globalThis);

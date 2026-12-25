@@ -193,6 +193,169 @@ const eng = require(process.argv[1]);
             self.assertEqual(res.returncode, 0, f"Node harness failed:\n{res.stderr}\n{res.stdout}")
             self.assertIn("JS_TESTS_PASS", res.stdout)
 
+    def test_recipe_editor_js_zip_and_c99_parser_parity(self) -> None:
+        if not shutil.which("node") or not shutil.which("gcc"):
+            self.skipTest("node or gcc not installed")
+        import zipfile
+
+        script = extract_html_script(HTML_PATH)
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            eng_path = td_path / "engine.js"
+            zip_path = td_path / "RECIPE.zip"
+            eng_path.write_text(script, encoding="utf-8")
+
+            harness = r"""
+const assert = require('assert');
+const fs = require('fs');
+const eng = require(process.argv[1]);
+const R = eng.RecipeEngine;
+assert.ok(R, 'RecipeEngine must be exported');
+
+// 1. Validation checks: bad 8.3 filename, duplicate, >50 files, out-of-range values
+const bad = Object.assign(R.defaultRecipe(1), { filename: 'too long name!.txt', wb_r: 12, kelvin: 1000, wb: 'KELVIN' });
+const bv = R.validateRecipe(bad, [bad], 0);
+assert.strictEqual(bv.ok, false);
+assert.ok(bv.errors.includes('FILE_83'));
+assert.ok(bv.errors.includes('WBR_RANGE'));
+assert.ok(bv.errors.includes('KELVIN_RANGE'));
+
+const over50 = Array.from({ length: 51 }, (_, i) => R.defaultRecipe(i + 1));
+const ov = R.validateRecipeList(over50);
+assert.strictEqual(ov.ok, false);
+assert.ok(ov.listErrors.includes('LIST_MAX50'));
+
+// 2. Build 5 valid recipes covering all 5 custom FilmSims + Kelvin + stock WB + edge bounds
+const recs = [
+  { filename: '01.TXT', name: 'Classic Neg Street', desc: 'NC street test', film: 'CLASSIC_NEG', wb: 'DAYLIGHT', kelvin: 5500, wb_r: 3, wb_b: -4, highlight: -2, shadow: 4, color: 2, sharpness: -1, nr: -4, dr: '200', grain: 'WEAK' },
+  { filename: '02.TXT', name: 'Eterna Cinema', desc: '', film: 'ETERNA', wb: 'KELVIN', kelvin: 5400, wb_r: -2, wb_b: 2, highlight: -1, shadow: -2, color: -3, sharpness: -2, nr: 4, dr: '400', grain: 'OFF' },
+  { filename: '03.TXT', name: 'Bleach Grit', desc: 'EB silver grit', film: 'ETERNA_BLEACH', wb: 'SHADE', kelvin: 5500, wb_r: 9, wb_b: -9, highlight: 4, shadow: 3, color: -4, sharpness: 4, nr: 0, dr: '100', grain: 'STRONG' },
+  { filename: '04.TXT', name: 'Nostalgic 70s', desc: 'NN warm amber', film: 'NOSTALGIC_NEG', wb: 'INCANDESCENT', kelvin: 5500, wb_r: 4, wb_b: -5, highlight: 0, shadow: 1, color: 3, sharpness: 0, nr: -2, dr: 'AUTO', grain: 'WEAK' },
+  { filename: '05.TXT', name: 'Reala Ace True', desc: 'RA true color', film: 'REALA_ACE', wb: 'AUTO', kelvin: 5500, wb_r: 0, wb_b: 0, highlight: 1, shadow: -1, color: 0, sharpness: 2, nr: -1, dr: '200', grain: 'OFF' },
+];
+const lv = R.validateRecipeList(recs);
+assert.strictEqual(lv.ok, true, 'Valid 5 recipes failed: ' + JSON.stringify(lv));
+
+// Round-trip JS format -> JS parse
+for (const r of recs) {
+  const txt = R.formatRecipeTxt(r);
+  const { recipe: p, parsedFields } = R.parseRecipeTxt(txt, r.filename);
+  assert.ok(parsedFields >= 10);
+  assert.strictEqual(p.name, r.name);
+  assert.strictEqual(p.film, r.film);
+  assert.strictEqual(p.wb, r.wb);
+  assert.strictEqual(p.wb_r, r.wb_r);
+  assert.strictEqual(p.wb_b, r.wb_b);
+  assert.strictEqual(p.highlight, r.highlight);
+  assert.strictEqual(p.shadow, r.shadow);
+  assert.strictEqual(p.color, r.color);
+  assert.strictEqual(p.sharpness, r.sharpness);
+  assert.strictEqual(p.nr, r.nr);
+  assert.strictEqual(p.dr, r.dr);
+  assert.strictEqual(p.grain, r.grain);
+}
+
+const zipBytes = R.buildRecipeZip(recs);
+fs.writeFileSync(process.argv[2], Buffer.from(zipBytes));
+console.log('RECIPE_JS_ZIP_PASS');
+"""
+            res = subprocess.run(
+                ["node", "-e", harness, str(eng_path), str(zip_path)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(res.returncode, 0, f"Recipe JS failed:\n{res.stderr}\n{res.stdout}")
+            self.assertIn("RECIPE_JS_ZIP_PASS", res.stdout)
+
+            # 3. Verify ZIP archive via Python stdlib zipfile
+            with zipfile.ZipFile(zip_path, "r") as zf:
+                self.assertIsNone(zf.testzip(), "Corrupt ZIP CRC-32")
+                names = zf.namelist()
+                self.assertEqual(
+                    names,
+                    ["RECIPE/INDEX.TXT", "RECIPE/01.TXT", "RECIPE/02.TXT", "RECIPE/03.TXT", "RECIPE/04.TXT", "RECIPE/05.TXT"],
+                )
+                zf.extractall(td_path)
+
+            # 4. Feed exact unzipped .TXT files into the REAL C99 camera firmware parser!
+            c_harness = td_path / "check_c99.c"
+            c_harness.write_text(
+                """
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "x100f_v2_sd_recipes.h"
+
+static void load_file(const char *path, char *buf, size_t max_len) {
+    FILE *f = fopen(path, "rb");
+    assert(f != NULL);
+    size_t n = fread(buf, 1, max_len - 1, f);
+    fclose(f);
+    buf[n] = '\\0';
+    assert(n < ZQV2_READ_BUF_SIZE);
+}
+
+int main(int argc, char **argv) {
+    char buf[ZQV2_READ_BUF_SIZE];
+    zqv2_recipe_t r;
+    assert(argc == 6);
+
+    load_file(argv[1], buf, sizeof(buf));
+    assert(zqv2_parse_recipe_text(buf, "01", &r) == 1);
+    assert(strcmp(r.name, "Classic Neg Street") == 0);
+    assert(r.film_sim == ZQV2_FS_CLASSIC_NEG);
+    assert(r.wb_mode == 1u && r.wb_r == 3 && r.wb_b == -4);
+    assert(r.highlight == -2 && r.shadow == 4 && r.color == 2 && r.sharpness == -1 && r.nr == -4);
+    assert(r.dr_mode == 2u && r.grain == 1u);
+
+    load_file(argv[2], buf, sizeof(buf));
+    assert(zqv2_parse_recipe_text(buf, "02", &r) == 1);
+    assert(r.film_sim == ZQV2_FS_ETERNA);
+    assert(r.wb_mode == 8u && r.kelvin == 5400u && r.wb_r == -2 && r.wb_b == 2);
+    assert(r.dr_mode == 3u && r.grain == 0u);
+
+    load_file(argv[3], buf, sizeof(buf));
+    assert(zqv2_parse_recipe_text(buf, "03", &r) == 1);
+    assert(r.film_sim == ZQV2_FS_ETERNA_BLEACH);
+    assert(r.wb_mode == 2u && r.wb_r == 9 && r.wb_b == -9 && r.grain == 2u);
+
+    load_file(argv[4], buf, sizeof(buf));
+    assert(zqv2_parse_recipe_text(buf, "04", &r) == 1);
+    assert(r.film_sim == ZQV2_FS_NOSTALGIC_NEG);
+    assert(r.wb_mode == 6u && r.dr_mode == 0u);
+
+    load_file(argv[5], buf, sizeof(buf));
+    assert(zqv2_parse_recipe_text(buf, "05", &r) == 1);
+    assert(r.film_sim == ZQV2_FS_REALA_ACE);
+    assert(r.wb_mode == 0u && r.sharpness == 2 && r.nr == -1);
+
+    puts("C99_RECIPE_PARITY_PASS");
+    return 0;
+}
+""",
+                encoding="utf-8",
+            )
+            c_bin = td_path / "check_c99"
+            comp = subprocess.run(
+                [
+                    "gcc", "-std=c99", "-Wall", "-Wextra", "-Werror",
+                    "-I", str(REPO_ROOT / "standalone"),
+                    str(REPO_ROOT / "standalone" / "x100f_v2_sd_recipes.c"),
+                    str(c_harness),
+                    "-o", str(c_bin),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(comp.returncode, 0, f"gcc failed:\n{comp.stderr}")
+            run_c = subprocess.run(
+                [str(c_bin)] + [str(td_path / "RECIPE" / f"0{i}.TXT") for i in range(1, 6)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(run_c.returncode, 0, f"C99 parity failed:\n{run_c.stderr}\n{run_c.stdout}")
+            self.assertIn("C99_RECIPE_PARITY_PASS", run_c.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
