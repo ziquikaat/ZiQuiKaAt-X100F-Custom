@@ -34,7 +34,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 from builder import build_card  # noqa: E402
 
-RELEASE_NAME = "ZiQuiKaAt X100F Custom v2.0 (X100F 2.12 — Dynamic SD /RECIPE/ + 5 Hardware ISP FilmSims)"
+RELEASE_NAME = "ZiQuiKaAt X100F Custom v2.1 Fast-Boot (X100F 2.12 — ~1.03 MB, Dynamic SD /RECIPE/ + 5 Hardware ISP FilmSims)"
 RELEASE_ID = "ziquikaat-x100f-212-v2"
 
 # Official Fujifilm X100F Ver. 2.12 layout metadata from openfugaku/openfugaku-tools (GPL-2.0)
@@ -56,14 +56,15 @@ X100F_212_FFSYS = {
     ],
 }
 X100F_212_RAM_SIZE = 44_969_984
+X100F_212_FASTBOOT_SIZE = 1_081_344  # 0x00108000 (~1.03 MB)
 X100F_212_STOCK_RAM_SHA256 = (
     "0c7cd9050b67807796c9f195453dc439f2ef470a77254fb670b96d6048eb2ae5"
 )
 X100F_212_BASELINE_SHA256 = (
     "bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358"
 )
-X100F_212_FINAL_V5_SHA256 = (
-    "82f03baa5c21990e1cc7a8d8835dd14427d3a4d9d4699554259fde5f149ea963"
+X100F_212_FINAL_V21_SHA256 = (
+    "ff4bd6a2a3537341301509531df7a5a7f479867f78540e862cd25c4efbe03d0d"
 )
 
 X100F_212_REGIONS = [
@@ -106,12 +107,12 @@ SD_BOOT_EDITS = [
 # 6 stock menu table prefixes dynamically copied from user's unpacked FPUPDATE.DAT
 # (so ZERO Fujifilm stock menu bytes are carried in the patch or HTML builder)
 STOCK_MENU_COPY_RUNS = [
-    [0x00105194, 0x00E8A164, 17 * 8],   # g_zqp1_iq_rows prefix
-    [0x0010522C, 0x00E67544, 17 * 48],  # g_zqp1_iq_disp prefix
-    [0x001055B4, 0x00E7E9D8, 9 * 8],    # g_zqp2_fn3_fs_rows prefix
-    [0x0010562C, 0x00E67B44, 9 * 48],   # g_zqp2_fn3_fs_disp prefix
-    [0x001058CC, 0x00E6CE48, 9 * 8],    # g_zqp2_iq_fs_rows prefix
-    [0x00105944, 0x00E83FAC, 9 * 48],   # g_zqp2_iq_fs_disp prefix
+    [0x00105424, 0x00E8A164, 17 * 8],   # g_zqp1_iq_rows prefix
+    [0x001054BC, 0x00E67544, 17 * 48],  # g_zqp1_iq_disp prefix
+    [0x00105844, 0x00E7E9D8, 9 * 8],    # g_zqp2_fn3_fs_rows prefix
+    [0x001058BC, 0x00E67B44, 9 * 48],   # g_zqp2_fn3_fs_disp prefix
+    [0x00105B5C, 0x00E6CE48, 9 * 8],    # g_zqp2_iq_fs_rows prefix
+    [0x00105BD4, 0x00E83FAC, 9 * 48],   # g_zqp2_iq_fs_disp prefix
 ]
 
 
@@ -128,43 +129,41 @@ def git_head_short() -> str:
         return "unknown"
 
 
-def export_all(baseline_path: Path, v5_path: Path) -> None:
+def export_all(baseline_path: Path, v21_path: Path) -> None:
     baseline = baseline_path.read_bytes()
-    v5 = v5_path.read_bytes()
+    v21 = v21_path.read_bytes()
     if len(baseline) != X100F_212_RAM_SIZE or sha256_hex(baseline) != X100F_212_BASELINE_SHA256:
         raise RuntimeError("Baseline ffboot.bin identity mismatch")
-    if len(v5) != X100F_212_RAM_SIZE or sha256_hex(v5) != X100F_212_FINAL_V5_SHA256:
-        raise RuntimeError("ZiQuiKaAt v5 ffboot.bin identity mismatch")
+    if len(v21) != X100F_212_FASTBOOT_SIZE or sha256_hex(v21) != X100F_212_FINAL_V21_SHA256:
+        raise RuntimeError(f"ZiQuiKaAt v2.1 Fast-Boot ffboot.bin identity mismatch: got {sha256_hex(v21)}")
 
     # Extract open-source GPL-2.0 stubs from verified baseline
     xpp_preloaded = baseline[0x00CC17A8 : 0x00CC17A8 + 80]
     early_led = baseline[0x00103000 : 0x00103000 + 472]
 
-    # Extract open-source Region A & Region B from verified v5
-    reg_a = bytearray(v5[0x00100000:0x00103000].rstrip(b"\x00"))
-    reg_b = bytearray(v5[0x00103200:0x00108000].rstrip(b"\x00"))
+    # Extract open-source Region A (empty in v2.1) & Region B + Fast-Boot patcher [0x103200..0x108000)
+    reg_a = bytearray(v21[0x00100000:0x00103000].rstrip(b"\x00"))
+    reg_b = bytearray(v21[0x00103200:0x00108000].rstrip(b"\x00"))
 
     # Strip all 6 stock menu table prefixes from Region B -> replaced at user build time via copy_runs
     for dst, src, ln in STOCK_MENU_COPY_RUNS:
-        if v5[dst : dst + ln] != baseline[src : src + ln]:
+        if v21[dst : dst + ln] != baseline[src : src + ln]:
             raise RuntimeError(f"Stock menu copy_run mismatch at 0x{dst:08x} <- 0x{src:08x}")
         off = dst - 0x00103200
         reg_b[off : off + ln] = b"\x00" * ln
 
-    # Collect exact word diffs outside [0x00100000, 0x00108000)
+    # Collect exact loader word diffs in [0x00000000..0x00040000) (4 NOR-load restores + 1 BL hook at 0x698)
     mod_word_edits: list[list[int]] = []
-    for addr in range(0, X100F_212_RAM_SIZE, 4):
-        if 0x00100000 <= addr < 0x00108000:
-            continue
-        if baseline[addr : addr + 4] != v5[addr : addr + 4]:
+    for addr in range(0, 0x00040000, 4):
+        if baseline[addr : addr + 4] != v21[addr : addr + 4]:
             old_w = struct.unpack_from("<I", baseline, addr)[0]
-            new_w = struct.unpack_from("<I", v5, addr)[0]
+            new_w = struct.unpack_from("<I", v21, addr)[0]
             mod_word_edits.append([addr, old_w, new_w])
-    if len(mod_word_edits) != 20:
-        raise RuntimeError(f"Expected exactly 20 mod word edits outside [0x100000..0x108000), got {len(mod_word_edits)}")
+    if len(mod_word_edits) != 5:
+        raise RuntimeError(f"Expected exactly 5 loader word edits for v2.1 Fast-Boot, got {len(mod_word_edits)}")
 
-    # Verify early-led preload gap [0x103000..0x103200) untouched in v5
-    if baseline[0x00103000:0x00103200] != v5[0x00103000:0x00103200]:
+    # Verify early-led preload gap [0x103000..0x103200) untouched
+    if baseline[0x00103000:0x00103200] != v21[0x00103000:0x00103200]:
         raise RuntimeError("Preload gap [0x103000..0x103200) was modified!")
 
     raw_blobs = {
@@ -203,9 +202,11 @@ def export_all(baseline_path: Path, v5_path: Path) -> None:
         "source": X100F_212_SOURCE,
         "ffsys": X100F_212_FFSYS,
         "ram_size": X100F_212_RAM_SIZE,
+        "output_size": X100F_212_FASTBOOT_SIZE,
+        "zero_ranges": [[0x00040000, 0x00100000]],
         "stock_ram_sha256": X100F_212_STOCK_RAM_SHA256,
         "baseline_sha256": X100F_212_BASELINE_SHA256,
-        "final_ffboot_sha256": X100F_212_FINAL_V5_SHA256,
+        "final_ffboot_sha256": X100F_212_FINAL_V21_SHA256,
         "regions": X100F_212_REGIONS,
         "bss": X100F_212_BSS,
         "sd_boot_edits": SD_BOOT_EDITS,
@@ -231,9 +232,9 @@ def export_all(baseline_path: Path, v5_path: Path) -> None:
 
     # Round-trip self-test via builder/build_card.py
     loaded_hdr, loaded_blobs = build_card.load_patch(patch_out)
-    rebuilt_v5 = build_card.apply_mod_layer(baseline, loaded_hdr, loaded_blobs)
-    if rebuilt_v5 != v5:
-        raise RuntimeError("Round-trip rebuild mismatch against hardware-verified v5!")
+    rebuilt_v21 = build_card.apply_mod_layer(baseline, loaded_hdr, loaded_blobs)
+    if rebuilt_v21 != v21:
+        raise RuntimeError("Round-trip rebuild mismatch against hardware-verified v2.1 Fast-Boot!")
 
     # Generate standalone offline HTML builder
     tpl_path = REPO_ROOT / "tools" / "html_builder_template.html"
@@ -260,7 +261,7 @@ def export_all(baseline_path: Path, v5_path: Path) -> None:
     card_sums.parent.mkdir(parents=True, exist_ok=True)
     card_sums.write_text(
         f"{X100F_212_FFSYS['sha256']}  ffsys.bin\n"
-        f"{X100F_212_FINAL_V5_SHA256}  ffboot.bin\n",
+        f"{X100F_212_FINAL_V21_SHA256}  ffboot.bin\n",
         encoding="utf-8",
     )
 
@@ -286,7 +287,7 @@ def export_all(baseline_path: Path, v5_path: Path) -> None:
     print(f"[OK] Wrote {patch_out.relative_to(REPO_ROOT)} ({len(patch_bytes):,} B)")
     print(f"[OK] Wrote {html_out.relative_to(REPO_ROOT)} ({len(html_text.encode('utf-8')):,} B)")
     print(f"[OK] Wrote card/SHA256SUMS & builder/SOURCE.txt")
-    print(f"[OK] Round-trip verified exact ffboot.bin SHA-256: {sha256_hex(rebuilt_v5)}")
+    print(f"[OK] Round-trip verified exact ffboot.bin SHA-256: {sha256_hex(rebuilt_v21)}")
 
 
 def main() -> int:

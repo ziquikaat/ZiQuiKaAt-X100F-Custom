@@ -161,17 +161,17 @@ static int parse_film_sim(const char *val, uint8_t *out) {
 
 static int parse_wb(const char *val, uint8_t *wb_mode, uint16_t *kelvin) {
     int k = 0;
-    if (eq_norm(val, "AUTO") || eq_norm(val, "AWB")) { *wb_mode = 3u; return 1; }
-    if (eq_norm(val, "DAYLIGHT") || eq_norm(val, "FINE") || eq_norm(val, "SUN")) { *wb_mode = 6u; return 1; }
-    if (eq_norm(val, "SHADE") || eq_norm(val, "CLOUDY")) { *wb_mode = 7u; return 1; }
-    if (eq_norm(val, "FLUORESCENT1") || eq_norm(val, "FL1")) { *wb_mode = 8u; return 1; }
-    if (eq_norm(val, "FLUORESCENT2") || eq_norm(val, "FL2")) { *wb_mode = 9u; return 1; }
-    if (eq_norm(val, "FLUORESCENT3") || eq_norm(val, "FL3")) { *wb_mode = 10u; return 1; }
-    if (eq_norm(val, "INCANDESCENT") || eq_norm(val, "TUNGSTEN")) { *wb_mode = 11u; return 1; }
-    if (eq_norm(val, "UNDERWATER") || eq_norm(val, "UW")) { *wb_mode = 12u; return 1; }
-    if (eq_norm(val, "KELVIN") || eq_norm(val, "K")) { *wb_mode = 15u; return 1; }
+    if (eq_norm(val, "AUTO") || eq_norm(val, "AWB")) { *wb_mode = 0u; return 1; }
+    if (eq_norm(val, "DAYLIGHT") || eq_norm(val, "FINE") || eq_norm(val, "SUN")) { *wb_mode = 1u; return 1; }
+    if (eq_norm(val, "SHADE") || eq_norm(val, "CLOUDY")) { *wb_mode = 2u; return 1; }
+    if (eq_norm(val, "FLUORESCENT1") || eq_norm(val, "FL1")) { *wb_mode = 3u; return 1; }
+    if (eq_norm(val, "FLUORESCENT2") || eq_norm(val, "FL2")) { *wb_mode = 4u; return 1; }
+    if (eq_norm(val, "FLUORESCENT3") || eq_norm(val, "FL3")) { *wb_mode = 5u; return 1; }
+    if (eq_norm(val, "INCANDESCENT") || eq_norm(val, "TUNGSTEN")) { *wb_mode = 6u; return 1; }
+    if (eq_norm(val, "UNDERWATER") || eq_norm(val, "UW")) { *wb_mode = 7u; return 1; }
+    if (eq_norm(val, "KELVIN") || eq_norm(val, "K")) { *wb_mode = 8u; return 1; }
     if (parse_signed_int(val, &k) && k >= 2500 && k <= 10000) {
-        *wb_mode = 15u;
+        *wb_mode = 8u;
         *kelvin = (uint16_t)k;
         return 1;
     }
@@ -237,7 +237,7 @@ int zqv2_parse_recipe_text(const char *text,
         for (uint32_t i = 0u; i < sizeof(*out); i++) b[i] = 0u;
     }
     out->film_sim = ZQV2_FS_PROVIA;
-    out->wb_mode = 3u; /* AUTO */
+    out->wb_mode = 0u; /* AUTO */
     out->dr_mode = 1u; /* DR100 */
     out->grain = 0u;   /* OFF */
     out->kelvin = 5500u;
@@ -311,7 +311,7 @@ int zqv2_parse_recipe_text(const char *text,
             int k = 0;
             if (parse_signed_int(val, &k) && k >= 2500 && k <= 10000) {
                 out->kelvin = (uint16_t)k;
-                out->wb_mode = 15u;
+                out->wb_mode = 8u;
                 parsed_fields++;
             }
         } else if (eq_ci(key, "wb_r") || eq_ci(key, "red") || eq_ci(key, "r")) {

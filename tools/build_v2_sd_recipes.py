@@ -41,10 +41,14 @@ def emit_v2_data_c(out_path: Path) -> None:
         "/* Dynamic RECIPE LIBRARY descriptor pointing to mutable Region A g_zqv2_ui_rows/disp */",
         "__attribute__((section(\".rodata.zqv2_desc\"), aligned(4), used))",
         "const uint32_t g_zqp1_ui_desc[10] = {",
-        "    0x00000000u, 0x00000032u, 0x00000008u, 0x000001F0u,",
-        "    (uint32_t)(uintptr_t)g_zqv2_ui_rows,",
-        "    (uint32_t)(uintptr_t)g_zqv2_ui_disp,",
-        "    0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u",
+        "    0x07FE0332u, /* req=0x32, style=0x03 (2-line title+desc), prop=0x07FE */",
+        "    0x00000008u, /* page_size = 8 */",
+        "    0x00000000u,",
+        f"    0x{p1.ADDR_IQ_DESC:08X}u, /* parent = stock I.Q. menu descriptor */",
+        "    (uint32_t)(uintptr_t)&g_zqv2_ui_rows[0],",
+        "    (uint32_t)(uintptr_t)&g_zqv2_ui_disp[0],",
+        "    0x00000032u, /* screen ID */",
+        "    0x00000000u, 0x00000000u, 0x00000000u",
         "};",
         "",
         "/* I.Q. row [17] label UTF-16LE: \"RECIPE LIBRARY\" */",
@@ -122,7 +126,7 @@ def write_v2_linker_script(out_path: Path) -> None:
         """ENTRY(tramp_avail)
 MEMORY {
     REGION_A (rwx) : ORIGIN = 0x00100000, LENGTH = 0x00003000
-    REGION_B (rwx) : ORIGIN = 0x00103200, LENGTH = 0x00004E00
+    REGION_B (rwx) : ORIGIN = 0x00103200, LENGTH = 0x00004A00
 }
 SECTIONS {
     .region_a (NOLOAD) : {
