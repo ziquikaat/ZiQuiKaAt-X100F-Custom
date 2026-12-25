@@ -27,12 +27,10 @@ def to_ascii(s: str, max_len: int = 24) -> str:
     return s[:max_len]
 
 
-def safe_filename(idx: int, name: str) -> str:
-    slug = to_ascii(name, 26)
-    slug = re.sub(r"[^A-Za-z0-9]+", "_", slug).strip("_")
-    if not slug:
-        slug = f"Recipe_{idx:03d}"
-    return f"{idx:03d}_{slug}.txt"
+def safe_filename(idx: int, _name: str, prefix: str = "") -> str:
+    if prefix:
+        return f"{prefix}{idx:03d}.TXT"
+    return f"{idx:02d}.TXT"
 
 
 def norm_film(val: str) -> str:
