@@ -41,22 +41,30 @@ Bộ công cụ nguồn mở tạo thẻ SD khởi động vào RAM cho **Fujifi
 
 ---
 
-### Cách tạo file `ffsys.bin`, `ffboot.bin` & thư mục `RECIPE/` (chọn 1 trong 2 cách)
+### Cách cài đặt nhanh cho X100F (chọn 1 trong 3 cách)
 
-#### Cách 1 (Khuyên dùng — 1 file HTML duy nhất, không cần cài Python, chạy mọi hệ điều hành)
+#### Cách 1 (Nhanh nhất — Tải sẵn từ trang Release v2.2, chép vào thẻ dùng ngay)
 
-1. Tải file [`ZiQuiKaAt-FujiOS-Builder.html`](ZiQuiKaAt-FujiOS-Builder.html) (hoặc tải cả repo bằng *Code → Download ZIP* rồi giải nén).
+1. Mở trang **[Release v2.2](https://github.com/ziquikaat/ZiQuiKaAt-X100F-Custom/releases/tag/v2.2)** → kéo xuống mục **Assets** và tải 3 file:
+   - `ffsys.bin` (2.048 B)
+   - `ffboot.bin` (1,03 MB Fast-Boot)
+   - `RECIPE.zip` *(bộ 50 công thức màu tone hồng / chân dung sẵn dùng)*
+2. Chép `ffsys.bin`, `ffboot.bin` và giải nén `RECIPE.zip` (để có thư mục `RECIPE/`) vào **thư mục gốc** của thẻ SD **FAT32** (cùng cấp `DCIM`), rồi bật máy theo hướng dẫn bên dưới.
+
+#### Cách 2 (Tự tạo/sửa công thức màu riêng hoặc tự build từ `FPUPDATE.DAT` — 1 file HTML offline)
+
+1. Tải file [`ZiQuiKaAt-FujiOS-Builder.html`](ZiQuiKaAt-FujiOS-Builder.html) (từ repo hoặc mục Assets của Release v2.2).
 2. Nhấp đúp mở **`ZiQuiKaAt-FujiOS-Builder.html`** bằng bất kỳ trình duyệt nào (Chrome, Edge, Safari, Firefox — hoạt động **100% offline**, file không bao giờ rời khỏi máy bạn).
-3. **Tab 1 — Tạo thẻ SD:** Đánh dấu đồng ý điều khoản → kéo thả `FPUPDATE.DAT` → bấm **Tạo `ffsys.bin` & `ffboot.bin`** → tải cả 2 file về máy.
-4. **Tab 2 — Tạo & Sửa `RECIPE/` (Tuỳ chọn):** Tự soạn công thức mới (hỗ trợ đủ cả 5 FilmSim `NC/E/EB/NN/RA` và 15 FilmSim gốc) hoặc kéo thả file `.txt` có sẵn vào để chỉnh sửa → bấm **Tải gói `RECIPE.zip`** rồi giải nén thư mục `RECIPE/` vào gốc thẻ SD.
+3. **Tab 1 — Tạo thẻ SD:** Đánh dấu đồng ý điều khoản → kéo thả `FPUPDATE.DAT` → bấm **Tạo `ffsys.bin` & `ffboot.bin`** → tải cả 2 file về máy (dành cho ai muốn tự kiểm chứng & tự dựng từ firmware gốc).
+4. **Tab 2 — Tạo & Sửa `RECIPE/`:** Tự soạn công thức mới (hỗ trợ đủ cả 5 FilmSim `NC/E/EB/NN/RA` và 15 FilmSim gốc) hoặc kéo thả các file `.txt` có sẵn vào để chỉnh sửa → bấm **Tải gói `RECIPE.zip`** rồi giải nén thư mục `RECIPE/` vào gốc thẻ SD.
 
-#### Cách 2 (Windows 10/11 — Nhấp đúp `.bat`, tự tìm file & chép an toàn vào thẻ SD)
+#### Cách 3 (Windows 10/11 — Nhấp đúp `.bat`, tự tìm file & chép an toàn vào thẻ SD)
 
 1. Tải repo về máy (giải nén ZIP) và nhấp đúp **`TaoThe-CreateCard.bat`**.
 2. Đọc điều khoản, gõ **`yes`** rồi Enter.
 3. Công cụ hiện link tải chính thức Fujifilm X100F (gõ `open` để mở trang tải). Tải `FPUPDATE.DAT` vào `Downloads`.
 4. Nhấn Enter để tự tìm trong `Downloads`, `Desktop` và thư mục công cụ (hoặc kéo thả thư mục chứa file). Công cụ tự kiểm SHA-256.
-5. Nếu chưa có Python 3.8+, file `.bat` sẽ đề nghị cài Python 3.12 qua `winget` (hoặc bạn có thể dùng Cách 1 không cần Python).
+5. Nếu chưa có Python 3.8+, file `.bat` sẽ đề nghị cài Python 3.12 qua `winget` (hoặc bạn có thể dùng Cách 1/Cách 2 không cần Python).
 6. Gõ **`yes`** để dựng file vào `out\card\`.
 7. *(Tuỳ chọn)* Nhập ký tự ổ thẻ SD (ví dụ `E`) để chép an toàn vào thẻ **FAT32** — file cũ (nếu có) được sao lưu trước vào `out\sd-backup-…`, **không định dạng và không xoá ảnh**.
 
@@ -165,16 +173,24 @@ An open-source SD-card RAM-boot builder for the **Fujifilm X100F on firmware 2.1
 
 ---
 
-### How to build `ffsys.bin`, `ffboot.bin` & `RECIPE/` (choose either method)
+### How to install on X100F (choose 1 of 3 methods)
 
-#### Method 1 (Recommended — Single Offline `.html` File, Zero Installation, Any OS)
+#### Method 1 (Fastest — Plug & Play from Release v2.2 Assets, No Build Needed)
 
-1. Download [`ZiQuiKaAt-FujiOS-Builder.html`](ZiQuiKaAt-FujiOS-Builder.html) (or download the repository ZIP and extract it).
+1. Open **[Release v2.2](https://github.com/ziquikaat/ZiQuiKaAt-X100F-Custom/releases/tag/v2.2)** → scroll to **Assets** and download 3 files:
+   - `ffsys.bin` (2,048 B)
+   - `ffboot.bin` (1.03 MB Fast-Boot)
+   - `RECIPE.zip` *(50 ready-to-use pink-tone portrait recipes)*
+2. Copy `ffsys.bin`, `ffboot.bin`, and extract `RECIPE.zip` (so `RECIPE/` is at root) to the **root directory** of a **FAT32** SD card (alongside `DCIM`), then boot your X100F using the combo below.
+
+#### Method 2 (Customize Recipes or Self-Build from `FPUPDATE.DAT` — Single Offline `.html` File)
+
+1. Download [`ZiQuiKaAt-FujiOS-Builder.html`](ZiQuiKaAt-FujiOS-Builder.html) (from the repo or Release v2.2 Assets).
 2. Double-click **`ZiQuiKaAt-FujiOS-Builder.html`** in any modern browser (Chrome, Edge, Safari, Firefox — runs **100% offline**; your files never leave your device).
-3. **Tab 1 — SD Card Builder:** Accept terms → drop `FPUPDATE.DAT` → click **Build `ffsys.bin` & `ffboot.bin`** → download both files.
-4. **Tab 2 — Offline Recipe Editor (Optional):** Create new recipes (supports all 5 custom `NC/E/EB/NN/RA` + 15 stock FilmSims) or drag & drop existing `.txt` files to edit → click **Download `RECIPE.zip`** and extract `RECIPE/` to the root of your SD card.
+3. **Tab 1 — SD Card Builder:** Accept terms → drop `FPUPDATE.DAT` → click **Build `ffsys.bin` & `ffboot.bin`** → download both files (for self-verification / research).
+4. **Tab 2 — Offline Recipe Editor:** Create new recipes (supports all 5 custom `NC/E/EB/NN/RA` + 15 stock FilmSims) or drag & drop existing `.txt` files to edit → click **Download `RECIPE.zip`** and extract `RECIPE/` to the root of your SD card.
 
-#### Method 2 (Windows 10/11 `.bat` + Python CLI — Auto-Detect & Safe FAT32 SD Copy)
+#### Method 3 (Windows 10/11 `.bat` + Python CLI — Auto-Detect & Safe FAT32 SD Copy)
 
 1. Download and extract the repository, then double-click **`TaoThe-CreateCard.bat`**.
 2. Read the terms and type **`yes`**.
