@@ -19,17 +19,29 @@
        code in the camera's volatile RAM. Misuse can cause hangs or SD data loss.
        Provided AS-IS with NO WARRANTY of any kind.
 
-3. Firmware của Fujifilm / Fujifilm firmware
-   VI: Kho mã nguồn và bộ cài KHÔNG chứa bất kỳ byte firmware gốc nào của Fujifilm.
-       Bạn tự tải file FPUPDATE.DAT (X100F Ver. 2.12) từ trang chính thức của
-       Fujifilm và tuân theo điều khoản của Fujifilm. File chỉ được đọc cục bộ
-       ngay trên máy tính/trình duyệt của bạn để tạo ffsys.bin và ffboot.bin;
-       KHÔNG chia sẻ lại file firmware gốc hay file ffboot.bin / ffsys.bin đã tạo.
-   EN: This repository and builder contain ZERO Fujifilm proprietary firmware bytes.
-       You download official FPUPDATE.DAT (X100F Ver. 2.12) directly from Fujifilm
-       under Fujifilm's terms. It is read locally on your own device to generate
-       ffsys.bin and ffboot.bin; do NOT redistribute FPUPDATE.DAT, ffboot.bin, or
-       ffsys.bin.
+3. Firmware Fujifilm & phân phối file SD / Fujifilm firmware & SD file distribution
+   VI: Bản phát hành v2.2 của dự án cung cấp sẵn ffsys.bin và ffboot.bin
+       trong mục Assets; người dùng có thể tải cặp file này trực tiếp,
+       không cần tự build. RECIPE.zip là gói công thức tùy chọn.
+       Link: https://github.com/ziquikaat/ZiQuiKaAt-X100F-Custom/releases/tag/v2.2
+       Nếu muốn tự build/đối chiếu SHA-256, tải FPUPDATE.DAT (X100F 2.12)
+       từ Fujifilm và dùng công cụ offline. Hai file SD được tạo từ dữ liệu
+       firmware và bản vá của dự án; chúng không phải bản cập nhật firmware
+       của Fujifilm. Không phân phối lại FPUPDATE.DAT. Việc phân phối lại
+       dữ liệu có nguồn gốc firmware phải tuân thủ quyền và điều khoản của
+       các bên sở hữu tương ứng; giấy phép mã nguồn dự án không cấp quyền
+       đối với firmware độc quyền của Fujifilm.
+   EN: The project's v2.2 Release Assets provide prebuilt ffsys.bin and
+       ffboot.bin for direct download; a local build is not required.
+       RECIPE.zip is an optional recipe pack.
+       Link: https://github.com/ziquikaat/ZiQuiKaAt-X100F-Custom/releases/tag/v2.2
+       To build locally or verify SHA-256, download official X100F 2.12
+       FPUPDATE.DAT from Fujifilm and use the offline builder. The SD files
+       are generated from firmware-derived data and the project patch; they
+       are not Fujifilm firmware updates. Do not redistribute FPUPDATE.DAT.
+       Redistribution of firmware-derived data remains subject to the rights
+       and terms of the relevant owners; the project's source-code license
+       does not grant rights to Fujifilm proprietary firmware.
 
 4. Bản quyền mã nguồn mở & yêu cầu ghi công / Open-source license & mandatory attribution
    VI: Mã nguồn ZiQuiKaAt X100F Custom và tầng khởi động thẻ SD (dựa trên

@@ -10,10 +10,9 @@
 
 Bộ công cụ nguồn mở tạo thẻ SD khởi động vào RAM cho **Fujifilm X100F chạy firmware 2.12**, sinh ra đúng 2 file `ffsys.bin` (2.048 byte) và `ffboot.bin` (**1.081.344 byte ~ 1,03 MB** — kiến trúc **Fast-Boot** siêu gọn) ngay trên máy tính hoặc trình duyệt của bạn từ file firmware chính thức `FPUPDATE.DAT`. Mất khoảng **3–5 giây**.
 
-**Kho mã nguồn này KHÔNG chứa:**
-- bất kỳ byte firmware độc quyền nào của Fujifilm (`FPUPDATE.DAT`, `ffsys.bin`, `ffboot.bin`);
-- bản sao bảng menu hay dữ liệu trích từ firmware (6 phần tiền tố bảng menu gốc được máy bạn tự sao chép động từ `FPUPDATE.DAT` lúc dựng file);
-- bản sao lưu cá nhân của máy ảnh hay file nhị phân chưa qua kiểm duyệt.
+**Tải sẵn:** [Release v2.2](https://github.com/ziquikaat/ZiQuiKaAt-X100F-Custom/releases/tag/v2.2) cung cấp hai file SD `ffsys.bin` và `ffboot.bin` có sẵn; tự build là tùy chọn. Gói `RECIPE.zip` tải riêng nếu cần.
+
+Kho mã nguồn không kèm file cập nhật gốc `FPUPDATE.DAT` hay bản sao lưu cá nhân. Hai file SD được tạo từ dữ liệu firmware và bản vá dự án, không phải bản cập nhật firmware của Fujifilm. Xem [điều khoản phân phối](TERMS.txt#L25).
 
 **Tính năng trên X100F (bản v2.2 — Chính thức / Official Release):**
 
@@ -33,7 +32,7 @@ Bộ công cụ nguồn mở tạo thẻ SD khởi động vào RAM cho **Fujifi
 
 1. **Fujifilm X100F đang chạy đúng firmware `2.12`.**
 2. **Thẻ SD định dạng `FAT32`** (thẻ ≤ 32 GB có thể format ngay trong máy ảnh; thẻ > 32 GB cần format FAT32 trên máy tính vì `exFAT` không khởi động bằng tổ hợp phím được).
-3. **1 file firmware chính thức** tự tải từ trang Fujifilm (mã kiểm tra trong [`firmware.tsv`](firmware.tsv)):
+3. **Chỉ nếu tự build (Cách 2/3):** file firmware chính thức tự tải từ trang Fujifilm (mã kiểm tra trong [`firmware.tsv`](firmware.tsv)):
 
 | Máy | Phiên bản | File | Kích thước | SHA-256 | Trang tải chính thức |
 |---|---|---|---:|---|---|
@@ -45,11 +44,11 @@ Bộ công cụ nguồn mở tạo thẻ SD khởi động vào RAM cho **Fujifi
 
 #### Cách 1 (Nhanh nhất — Tải sẵn từ trang Release v2.2, chép vào thẻ dùng ngay)
 
-1. Mở trang **[Release v2.2](https://github.com/ziquikaat/ZiQuiKaAt-X100F-Custom/releases/tag/v2.2)** → kéo xuống mục **Assets** và tải 3 file:
+1. Mở trang **[Release v2.2](https://github.com/ziquikaat/ZiQuiKaAt-X100F-Custom/releases/tag/v2.2)** → kéo xuống mục **Assets** và tải 2 file bắt buộc (gói recipe tùy chọn):
    - `ffsys.bin` (2.048 B)
    - `ffboot.bin` (1,03 MB Fast-Boot)
-   - `RECIPE.zip` *(bộ 50 công thức màu tone hồng / chân dung sẵn dùng)*
-2. Chép `ffsys.bin`, `ffboot.bin` và giải nén `RECIPE.zip` (để có thư mục `RECIPE/`) vào **thư mục gốc** của thẻ SD **FAT32** (cùng cấp `DCIM`), rồi bật máy theo hướng dẫn bên dưới.
+   - `RECIPE.zip` *(tùy chọn: bộ 50 công thức màu tone hồng / chân dung sẵn dùng)*
+2. Chép `ffsys.bin`, `ffboot.bin` và, nếu tải gói recipe, giải nén `RECIPE.zip` (để có thư mục `RECIPE/`) vào **thư mục gốc** của thẻ SD **FAT32** (cùng cấp `DCIM`), rồi bật máy theo hướng dẫn bên dưới.
 
 #### Cách 2 (Tự tạo/sửa công thức màu riêng hoặc tự build từ `FPUPDATE.DAT` — 1 file HTML offline)
 
@@ -142,10 +141,9 @@ Bộ công cụ nguồn mở tạo thẻ SD khởi động vào RAM cho **Fujifi
 
 An open-source SD-card RAM-boot builder for the **Fujifilm X100F on firmware 2.12** that generates `ffsys.bin` (2,048 B) and `ffboot.bin` (**1,081,344 B ~ 1.03 MB** — **Fast-Boot** micro-stage) locally on your computer or browser from your own official `FPUPDATE.DAT` in ~3–5 seconds.
 
-**This repository contains ZERO:**
-- Fujifilm proprietary firmware bytes (`FPUPDATE.DAT`, `ffsys.bin`, or `ffboot.bin`);
-- copied stock menu tables or firmware-derived assets (all 6 stock menu table prefixes are copied dynamically from your unpacked `FPUPDATE.DAT` on your own device);
-- private camera backups or unverified binaries.
+**Prebuilt downloads:** [Release v2.2](https://github.com/ziquikaat/ZiQuiKaAt-X100F-Custom/releases/tag/v2.2) provides the two SD files `ffsys.bin` and `ffboot.bin`; building locally is optional. Download `RECIPE.zip` separately if desired.
+
+The source tree does not include the original `FPUPDATE.DAT` update file or private camera backups. The two SD files are generated from firmware-derived data and the project patch; they are not Fujifilm firmware updates. See the [distribution terms](TERMS.txt#L25).
 
 **Features on X100F (v2.2 — Official Release):**
 
@@ -165,7 +163,7 @@ An open-source SD-card RAM-boot builder for the **Fujifilm X100F on firmware 2.1
 
 1. **Fujifilm X100F running firmware `2.12`.**
 2. **A `FAT32` SD card** (cards ≤ 32 GB can be formatted in-camera; larger cards must be formatted FAT32 on a computer because button SD boot cannot read `exFAT`).
-3. **Official X100F Ver. 2.12 `FPUPDATE.DAT`** downloaded directly from Fujifilm ([`firmware.tsv`](firmware.tsv)):
+3. **Only for local builds (Methods 2/3):** official X100F Ver. 2.12 `FPUPDATE.DAT` downloaded directly from Fujifilm ([`firmware.tsv`](firmware.tsv)):
 
 | Camera | Version | File | Size | SHA-256 | Official Download |
 |---|---|---|---:|---|---|
@@ -177,11 +175,11 @@ An open-source SD-card RAM-boot builder for the **Fujifilm X100F on firmware 2.1
 
 #### Method 1 (Fastest — Plug & Play from Release v2.2 Assets, No Build Needed)
 
-1. Open **[Release v2.2](https://github.com/ziquikaat/ZiQuiKaAt-X100F-Custom/releases/tag/v2.2)** → scroll to **Assets** and download 3 files:
+1. Open **[Release v2.2](https://github.com/ziquikaat/ZiQuiKaAt-X100F-Custom/releases/tag/v2.2)** → scroll to **Assets** and download the two required files (recipe pack optional):
    - `ffsys.bin` (2,048 B)
    - `ffboot.bin` (1.03 MB Fast-Boot)
-   - `RECIPE.zip` *(50 ready-to-use pink-tone portrait recipes)*
-2. Copy `ffsys.bin`, `ffboot.bin`, and extract `RECIPE.zip` (so `RECIPE/` is at root) to the **root directory** of a **FAT32** SD card (alongside `DCIM`), then boot your X100F using the combo below.
+   - `RECIPE.zip` *(optional: 50 ready-to-use pink-tone portrait recipes)*
+2. Copy `ffsys.bin` and `ffboot.bin`, and optionally extract `RECIPE.zip` (so `RECIPE/` is at root) to the **root directory** of a **FAT32** SD card (alongside `DCIM`), then boot your X100F using the combo below.
 
 #### Method 2 (Customize Recipes or Self-Build from `FPUPDATE.DAT` — Single Offline `.html` File)
 

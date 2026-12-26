@@ -34,13 +34,15 @@ OFFICIAL_PAGE = "https://www.fujifilm-x.com/global/support/download/firmware/cam
 NOTICE = """======================================================================
   ZiQuiKaAt X100F Custom — X100F Ver. 2.12 SD Card Builder (GPL-2.0)
 ======================================================================
-KHÔNG KÈM FIRMWARE / NO FIRMWARE INCLUDED
-  VI: Bộ cài này KHÔNG chứa byte firmware nào của Fujifilm. File
-      FPUPDATE.DAT chỉ được đọc cục bộ trên máy bạn. Không chia sẻ lại
-      FPUPDATE.DAT, ffsys.bin hay ffboot.bin.
-  EN: This builder contains ZERO Fujifilm firmware bytes. FPUPDATE.DAT
-      is read locally on your computer only. Do not redistribute
-      FPUPDATE.DAT, ffsys.bin, or ffboot.bin.
+FILE SD CÓ SẴN / PREBUILT SD FILES
+  VI: Hai file ffsys.bin và ffboot.bin có sẵn tại Release v2.2.
+      Tự build là tùy chọn; FPUPDATE.DAT chỉ được đọc cục bộ trên máy bạn.
+      Không phân phối lại FPUPDATE.DAT. Dữ liệu có nguồn gốc firmware
+      phải tuân thủ quyền và điều khoản của chủ sở hữu.
+  EN: Prebuilt ffsys.bin and ffboot.bin are available in Release v2.2.
+      Local building is optional; FPUPDATE.DAT is read on your device only.
+      Do not redistribute FPUPDATE.DAT. Firmware-derived data remains
+      subject to the relevant owners' rights and terms.
 
 MIỄN TRỪ TRÁCH NHIỆM / DISCLAIMER (BETA / COMMUNITY PREVIEW)
   VI: Bản mod thử nghiệm, miễn phí, KHÔNG có bảo hành. Không phải sản
