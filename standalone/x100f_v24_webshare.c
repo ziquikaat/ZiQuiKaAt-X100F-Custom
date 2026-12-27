@@ -443,6 +443,70 @@ static void handle_get_all_zip(
     (void)io->sock_send_all(sock, eocd, 22u);
 }
 
+static void handle_get_thumb(
+    int sock,
+    const zqv24_share_file_t *f,
+    const zqv24_io_t *io
+) {
+    void *fh;
+    int n;
+    uint32_t i, soi = 0u, eoi = 0u;
+    char hdr[192];
+    uint32_t hpos = 0u;
+
+    if (!f) {
+        send_404(sock, io);
+        return;
+    }
+    fh = io->fs_open_rb(f->path);
+    if (!fh) {
+        send_404(sock, io);
+        return;
+    }
+    /* Read first 32 KB: Fujifilm X100F embeds the 160x120 EXIF JPEG thumbnail inside APP1 */
+    n = io->fs_read(fh, g_zqv24_io_buf, ZQV24_CHUNK_SIZE);
+    io->fs_close(fh);
+
+    if (n > 64) {
+        uint32_t len = (uint32_t)n;
+        /* Skip outer SOI at offset 0; locate embedded EXIF SOI (FF D8 FF) */
+        for (i = 16u; i + 3u < len; i++) {
+            if (g_zqv24_io_buf[i] == 0xFFu &&
+                g_zqv24_io_buf[i + 1u] == 0xD8u &&
+                g_zqv24_io_buf[i + 2u] == 0xFFu) {
+                soi = i;
+                break;
+            }
+        }
+        if (soi > 0u) {
+            for (i = soi + 3u; i + 1u < len; i++) {
+                if (g_zqv24_io_buf[i] == 0xFFu && g_zqv24_io_buf[i + 1u] == 0xD9u) {
+                    eoi = i + 2u;
+                    break;
+                }
+            }
+        }
+    }
+
+    if (soi > 0u && eoi > soi + 32u) {
+        uint32_t tlen = eoi - soi;
+        buf_append_str(hdr, sizeof(hdr), &hpos,
+            "HTTP/1.1 200 OK\r\n"
+            "Content-Type: image/jpeg\r\n"
+            "Cache-Control: max-age=3600\r\n"
+            "Content-Length: ");
+        buf_append_u32(hdr, sizeof(hdr), &hpos, tlen);
+        buf_append_str(hdr, sizeof(hdr), &hpos, "\r\nConnection: close\r\n\r\n");
+        if (io->sock_send_all(sock, hdr, hpos) >= 0) {
+            (void)io->sock_send_all(sock, g_zqv24_io_buf + soi, tlen);
+        }
+        return;
+    }
+
+    /* Fallback if no EXIF thumbnail found in first 32 KB */
+    handle_get_file(sock, f, 0, io);
+}
+
 void zqv24_handle_http_request(
     int sock,
     const char *req_buf,
@@ -480,6 +544,10 @@ void zqv24_handle_http_request(
         handle_get_index(sock, io);
     } else if (zq_streq(target, "/list.json")) {
         handle_get_list_json(sock, files, file_count, io);
+    } else if (zq_startswith(target, "/thumb/")) {
+        char fname[36];
+        (void)url_decode(target + 7, zq_strlen(target + 7), fname, sizeof(fname));
+        handle_get_thumb(sock, find_file_by_name(files, file_count, fname), io);
     } else if (zq_startswith(target, "/img/")) {
         char fname[36];
         (void)url_decode(target + 5, zq_strlen(target + 5), fname, sizeof(fname));

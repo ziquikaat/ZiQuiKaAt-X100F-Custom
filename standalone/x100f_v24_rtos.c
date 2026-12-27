@@ -385,10 +385,11 @@ static void refresh_share_list(void) {
 }
 
 static int req_needs_share_list(const char *req) {
-    /* Only load photo list for /list.json, /img/, /dl/, /all.zip (never on / or Captive Portal) */
+    /* Only load photo list for /list.json, /thumb/, /img/, /dl/, /all.zip */
     if (req[0] != 'G' || req[1] != 'E' || req[2] != 'T' || req[3] != ' ') return 0;
     if (req[4] != '/') return 0;
     if (req[5] == 'l' && req[6] == 'i' && req[7] == 's' && req[8] == 't') return 1;
+    if (req[5] == 't' && req[6] == 'h' && req[7] == 'u' && req[8] == 'm') return 1;
     if (req[5] == 'i' && req[6] == 'm' && req[7] == 'g' && req[8] == '/') return 1;
     if (req[5] == 'd' && req[6] == 'l' && req[7] == '/') return 1;
     if (req[5] == 'a' && req[6] == 'l' && req[7] == 'l' && req[8] == '.') return 1;

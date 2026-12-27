@@ -52,11 +52,11 @@ function render(){
     const tot=F.reduce((a,f)=>a+(f.size||0),0);
     let h='<div class="grid'+(F.length>1?" c":"")+'">';
     for(const f of F){
-      const n=encodeURIComponent(f.name);
-      h+='<div class="card"><img src="/img/'+n+'" alt="'+f.name+'" loading="lazy"><div class="meta"><span>'+f.name+' · '+mb(f.size)+'</span><a class="act" href="/dl/'+n+'" download="'+f.name+'">Tải</a></div></div>';
+      const n=encodeURIComponent(f.name),sz=f.size?" · "+mb(f.size):"";
+      h+='<div class="card"><a href="/img/'+n+'" target="_blank"><img src="/thumb/'+n+'" alt="'+f.name+'" loading="lazy"></a><div class="meta"><span>'+f.name+sz+'</span><a class="act" href="/dl/'+n+'" download="'+f.name+'">Tải</a></div></div>';
     }
     h+='</div>';
-    if(F.length>1)h+='<a class="btn btn-s" style="margin-top:14px" href="/all.zip">Tải tất cả (.zip · '+mb(tot)+')</a>';
+    if(F.length>1)h+='<a class="btn btn-s" style="margin-top:14px" href="/all.zip">Tải tất cả (.zip'+(tot?' · '+mb(tot):'')+')</a>';
     app.innerHTML=h;
   }else{
     const sel=F.filter(f=>S.has(f.name)),tot=sel.reduce((a,f)=>a+(f.size||0),0);

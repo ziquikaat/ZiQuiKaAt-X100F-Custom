@@ -18,7 +18,7 @@ extern "C" {
  */
 
 #define ZQV24_MAX_SHARE_FILES  64u
-#define ZQV24_CHUNK_SIZE       8192u
+#define ZQV24_CHUNK_SIZE       32768u
 #define ZQV24_QR_SIZE          29u   /* QR Version 3-L: 29x29 modules, up to 53 bytes */
 #define ZQV24_QR_BUF_BYTES     106u  /* ceil(29*29 / 8) = 106 bytes */
 
