@@ -241,10 +241,74 @@ static void test_all_five_hardware_profiles(void) {
     g_zqp2_custom_sim = ZQP2_SIM_NONE;
 }
 
+static uint16_t test_crc16(const uint8_t *d, uint32_t len) {
+    uint16_t c = 0xFFFFu;
+    uint32_t i;
+    for (i = 0u; i < len; i++) {
+        uint8_t b;
+        c ^= (uint16_t)((uint16_t)d[i] << 8);
+        for (b = 0u; b < 8u; b++) c = (c & 0x8000u) ? (uint16_t)((c << 1) ^ 0x1021u) : (uint16_t)(c << 1);
+    }
+    return c;
+}
+
+static void test_isp_blob_loader_and_color_chrome(void) {
+    uint8_t blob[ZQP2_ISP_BLOB_SIZE];
+    const zqp2_isp_profile *orig = zqp2_get_profile(ZQP2_SIM_CLASSIC_NEG);
+    uint32_t i, off = 8u;
+    assert(orig != NULL);
+
+    /* Pack current Classic Neg profile into valid ZQI1 blob with modified cbcr_m00 = 850 */
+    memset(blob, 0, sizeof(blob));
+    blob[0] = 'Z'; blob[1] = 'Q'; blob[2] = 'I'; blob[3] = '1';
+    wr_u16(blob, 4u, 1u);
+    for (i = 0u; i < 9u; i++, off += 2u) wr_u16(blob, off, (uint16_t)orig->ccm[i]);
+    wr_u16(blob, off, (uint16_t)850); off += 2u;
+    wr_u16(blob, off, (uint16_t)orig->cbcr_m01); off += 2u;
+    wr_u16(blob, off, (uint16_t)orig->cbcr_m10); off += 2u;
+    wr_u16(blob, off, (uint16_t)orig->cbcr_m11); off += 2u;
+    for (i = 0u; i < 4u; i++, off++) blob[off] = orig->cl_knees[i];
+    for (i = 0u; i < 5u; i++, off += 2u) wr_u16(blob, off, (uint16_t)orig->cl_off[i]);
+    for (i = 0u; i < 5u; i++, off += 2u) wr_u16(blob, off, orig->cl_gain[i]);
+    for (i = 0u; i < 28u; i++, off++) blob[off] = (uint8_t)orig->gamma_luma_delta[i];
+    for (i = 0u; i < 28u; i++, off++) blob[off] = (uint8_t)orig->gamma_r_split[i];
+    for (i = 0u; i < 28u; i++, off++) blob[off] = (uint8_t)orig->gamma_b_split[i];
+    for (i = 0u; i < 22u; i++, off++) blob[off] = (uint8_t)orig->tone22_delta[i];
+    assert(off == ZQP2_ISP_BLOB_SIZE);
+    wr_u16(blob, 6u, test_crc16(blob + 8u, ZQP2_ISP_BLOB_SIZE - 8u));
+
+    /* Corrupt CRC must be rejected */
+    blob[6] ^= 0xFFu;
+    assert(zqp2_load_isp_blob(ZQP2_SIM_CLASSIC_NEG, blob, sizeof(blob)) == 0);
+    blob[6] ^= 0xFFu;
+
+    /* Valid blob loads cleanly */
+    assert(zqp2_load_isp_blob(ZQP2_SIM_CLASSIC_NEG, blob, sizeof(blob)) == 1);
+    assert(zqp2_get_profile(ZQP2_SIM_CLASSIC_NEG)->cbcr_m00 == 850);
+
+    /* Color Chrome Blue/Red deepens CCM while keeping row sums == 1024 and LV == Still parity */
+    {
+        uint8_t out[0x1674], in[0x180];
+        init_mock_isp(out, in);
+        g_zqp2_custom_sim = ZQP2_SIM_NONE;
+        g_zqp2_chrome_blue = 2u;
+        g_zqp2_chrome_red = 1u;
+        zqp2_apply_still_isp(out, in);
+        zqp2_apply_lv_isp(out, in, 0x045Cu);
+        assert(rd_s16(out, ZQP2_ISP_OFF_CCM + 0u) + rd_s16(out, ZQP2_ISP_OFF_CCM + 2u) + rd_s16(out, ZQP2_ISP_OFF_CCM + 4u) == 1024);
+        assert(rd_s16(out, ZQP2_ISP_OFF_CCM + 12u) + rd_s16(out, ZQP2_ISP_OFF_CCM + 14u) + rd_s16(out, ZQP2_ISP_OFF_CCM + 16u) == 1024);
+        assert(memcmp(out + ZQP2_ISP_OFF_CCM, out + ZQP2_LV_OFF_CCM, 18u) == 0);
+        assert(rd_u16(out, ZQP2_ISP_OFF_CL_PAIRS + 4u * 4u + 2u) < 256u);
+        g_zqp2_chrome_blue = 0u;
+        g_zqp2_chrome_red = 0u;
+    }
+}
+
 int main(void) {
     test_profiles_math_invariants();
     test_stock_noop_and_non_provia_guard();
     test_all_five_hardware_profiles();
+    test_isp_blob_loader_and_color_chrome();
     puts("test_x100f_p2_filmsim: ALL PASS");
     return 0;
 }

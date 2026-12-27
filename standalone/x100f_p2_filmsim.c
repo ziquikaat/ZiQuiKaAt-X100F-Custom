@@ -2,6 +2,8 @@
 
 volatile uint8_t g_zqp2_custom_sim = ZQP2_SIM_NONE;
 volatile uint8_t g_zqp2_lv_dirty = 0u;
+volatile uint8_t g_zqp2_chrome_blue = 0u;
+volatile uint8_t g_zqp2_chrome_red = 0u;
 
 /* Verified stock Color (-4..+4 -> idx 0..8) gain curve from ZQP2IQ.BIN
  * (0x01896FD4 -> 0x9FC6..0x9FCE), Q7 where 128 = 1.000x. */
@@ -9,11 +11,10 @@ static const uint8_t zqp2_color_gain_q7[9] = {
     102u, 109u, 115u, 122u, 128u, 134u, 141u, 147u, 154u
 };
 
-/* Five genuine X-Processor Pro hardware ISP Film Simulation profiles.
- * Every 3x3 CCM row sums to exact 1024 (neutral gray preserved).
- * Gamma deltas operate on top of the stock DR/ISO-aware 28-pt 14-bit curve
- * already compiled by 0x014E1388, unlocking independent R/G/B split-toning. */
-static const zqp2_isp_profile g_zqp2_profiles[ZQP2_CUSTOM_SIM_COUNT] = {
+/* Five genuine X-Processor Pro hardware ISP Film Simulation profiles (mutable RAM,
+ * pre-initialized to hardware-verified v2.2 defaults; optionally overridden from
+ * A:\FILMSIM\{NC,E,EB,NN,RA}.ISP at runtime). Every 3x3 CCM row sums to exact 1024. */
+static zqp2_isp_profile g_zqp2_profiles[ZQP2_CUSTOM_SIM_COUNT] = {
     /* 1: CLASSIC Neg. (tok 0x20) — v2.2 calibrated
      * Hard Superia-style S-curve, cool cyan-emerald shadows, brick-rust reds,
      * deep muted olive/emerald greens, restrained clean cyan-blue skies,
@@ -346,6 +347,112 @@ static void apply_cl(
     }
 }
 
+static uint16_t crc16_ccitt(const uint8_t *data, uint32_t len) {
+    uint16_t crc = 0xFFFFu;
+    uint32_t i;
+    for (i = 0u; i < len; i++) {
+        uint8_t b;
+        crc ^= (uint16_t)((uint16_t)data[i] << 8);
+        for (b = 0u; b < 8u; b++) {
+            crc = (crc & 0x8000u) ? (uint16_t)((crc << 1) ^ 0x1021u) : (uint16_t)(crc << 1);
+        }
+    }
+    return crc;
+}
+
+int zqp2_load_isp_blob(uint8_t custom_sim_id, const uint8_t *buf, uint32_t len) {
+    zqp2_isp_profile tmp;
+    uint32_t i, off = 8u;
+    if (custom_sim_id == 0u || custom_sim_id > ZQP2_CUSTOM_SIM_COUNT) return 0;
+    if (!buf || len < ZQP2_ISP_BLOB_SIZE) return 0;
+    if (buf[0] != 'Z' || buf[1] != 'Q' || buf[2] != 'I' || buf[3] != '1') return 0;
+    if (rd_u16(buf, 4u) != 1u) return 0;
+    if (rd_u16(buf, 6u) != crc16_ccitt(buf + 8u, ZQP2_ISP_BLOB_SIZE - 8u)) return 0;
+
+    for (i = 0u; i < 9u; i++, off += 2u) tmp.ccm[i] = (int16_t)rd_u16(buf, off);
+    tmp.cbcr_m00 = (int16_t)rd_u16(buf, off); off += 2u;
+    tmp.cbcr_m01 = (int16_t)rd_u16(buf, off); off += 2u;
+    tmp.cbcr_m10 = (int16_t)rd_u16(buf, off); off += 2u;
+    tmp.cbcr_m11 = (int16_t)rd_u16(buf, off); off += 2u;
+    for (i = 0u; i < 4u; i++, off++) tmp.cl_knees[i] = buf[off];
+    for (i = 0u; i < 5u; i++, off += 2u) tmp.cl_off[i] = (int16_t)rd_u16(buf, off);
+    for (i = 0u; i < 5u; i++, off += 2u) tmp.cl_gain[i] = rd_u16(buf, off);
+    for (i = 0u; i < 28u; i++, off++) tmp.gamma_luma_delta[i] = (int8_t)buf[off];
+    for (i = 0u; i < 28u; i++, off++) tmp.gamma_r_split[i] = (int8_t)buf[off];
+    for (i = 0u; i < 28u; i++, off++) tmp.gamma_b_split[i] = (int8_t)buf[off];
+    for (i = 0u; i < 22u; i++, off++) tmp.tone22_delta[i] = (int8_t)buf[off];
+
+    /* Enforce hardware ISP safety invariants before committing to RAM */
+    for (i = 0u; i < 3u; i++) {
+        int32_t s = (int32_t)tmp.ccm[i * 3u] + (int32_t)tmp.ccm[i * 3u + 1u] + (int32_t)tmp.ccm[i * 3u + 2u];
+        if (s != 1024) return 0;
+    }
+    if (tmp.gamma_luma_delta[0] != 0 || tmp.gamma_luma_delta[27] != 0 ||
+        tmp.gamma_r_split[0] != 0    || tmp.gamma_r_split[27] != 0    ||
+        tmp.gamma_b_split[0] != 0    || tmp.gamma_b_split[27] != 0) {
+        return 0;
+    }
+    if (!(tmp.cl_knees[0] < tmp.cl_knees[1] &&
+          tmp.cl_knees[1] < tmp.cl_knees[2] &&
+          tmp.cl_knees[2] < tmp.cl_knees[3])) {
+        return 0;
+    }
+    for (i = 0u; i < 5u; i++) {
+        if (tmp.cl_gain[i] > 512u) return 0;
+    }
+
+    g_zqp2_profiles[custom_sim_id - 1u] = tmp;
+    return 1;
+}
+
+static int is_color_filmsim(uint8_t fs) {
+    /* Exclude Mono/Sepia (1..3) and ACROS (10..13) in in_params[0x52] */
+    return (fs == 0u || (fs >= 4u && fs <= 9u));
+}
+
+static void apply_color_chrome_overlay(
+    uint8_t *out,
+    uint32_t off_ccm,
+    uint32_t off_cl_pairs,
+    int do_ccm,
+    int do_cl
+) {
+    uint8_t cb = g_zqp2_chrome_blue;
+    uint8_t cr = g_zqp2_chrome_red;
+    if (cb > 2u) cb = 2u;
+    if (cr > 2u) cr = 2u;
+    if (cb == 0u && cr == 0u) return;
+
+    if (do_ccm) {
+        if (cb > 0u) {
+            int32_t lv = (int32_t)cb;
+            int32_t b0 = (int16_t)rd_u16(out, off_ccm + 12u) + 10 * lv;
+            int32_t b1 = (int16_t)rd_u16(out, off_ccm + 14u) + 18 * lv;
+            int32_t b2 = (int16_t)rd_u16(out, off_ccm + 16u) - 28 * lv;
+            wr_u16(out, off_ccm + 12u, (uint16_t)(int16_t)b0);
+            wr_u16(out, off_ccm + 14u, (uint16_t)(int16_t)b1);
+            wr_u16(out, off_ccm + 16u, (uint16_t)(int16_t)b2);
+        }
+        if (cr > 0u) {
+            int32_t lv = (int32_t)cr;
+            int32_t r0 = (int16_t)rd_u16(out, off_ccm + 0u) - 22 * lv;
+            int32_t r1 = (int16_t)rd_u16(out, off_ccm + 2u) + 14 * lv;
+            int32_t r2 = (int16_t)rd_u16(out, off_ccm + 4u) + 8 * lv;
+            wr_u16(out, off_ccm + 0u, (uint16_t)(int16_t)r0);
+            wr_u16(out, off_ccm + 2u, (uint16_t)(int16_t)r1);
+            wr_u16(out, off_ccm + 4u, (uint16_t)(int16_t)r2);
+        }
+    }
+    if (do_cl) {
+        int32_t d3 = (int32_t)cb * 12 + (int32_t)cr * 14;
+        int32_t d4 = (int32_t)cb * 18 + (int32_t)cr * 22;
+        int32_t g3 = (int32_t)rd_u16(out, off_cl_pairs + 3u * 4u + 2u) - d3;
+        int32_t g4 = (int32_t)rd_u16(out, off_cl_pairs + 4u * 4u + 2u) - d4;
+        wr_u16(out, off_cl_pairs + 3u * 4u + 2u, clamp_u16(g3, 96, 512));
+        wr_u16(out, off_cl_pairs + 4u * 4u + 2u, clamp_u16(g4, 80, 512));
+    }
+}
+
 const zqp2_isp_profile *zqp2_get_profile(uint8_t custom_sim_id) {
     if (custom_sim_id == 0u || custom_sim_id > ZQP2_CUSTOM_SIM_COUNT) {
         return (const zqp2_isp_profile *)0;
@@ -375,35 +482,44 @@ static const zqp2_isp_profile *resolve_active_profile(
 void zqp2_apply_still_isp(uint8_t *out_isp_regs, const uint8_t *in_params) {
     int32_t gain_q7 = 128;
     const zqp2_isp_profile *p = resolve_active_profile(out_isp_regs, in_params, &gain_q7);
-    if (!p) return;
-
-    /* Still JPEG / Burst / RAW Convert block (out_isp_regs + 0x008A..0x032C) */
-    if (out_isp_regs[ZQP2_ISP_OFF_CCM_EN] != 0u) {
-        apply_ccm(out_isp_regs, ZQP2_ISP_OFF_CCM, p);
-    }
-    apply_gamma(
-        out_isp_regs,
-        ZQP2_ISP_OFF_GAMMA_R,
-        ZQP2_ISP_OFF_GAMMA_G,
-        ZQP2_ISP_OFF_GAMMA_B,
-        p
-    );
-    if (out_isp_regs[ZQP2_ISP_OFF_TONE22_EN] != 0u) {
-        apply_tone22(out_isp_regs, ZQP2_ISP_OFF_TONE22, p);
-    }
-    if (out_isp_regs[ZQP2_ISP_OFF_CBCR_EN] != 0u) {
-        apply_cbcr(
+    if (p) {
+        /* Still JPEG / Burst / RAW Convert block (out_isp_regs + 0x008A..0x032C) */
+        if (out_isp_regs[ZQP2_ISP_OFF_CCM_EN] != 0u) {
+            apply_ccm(out_isp_regs, ZQP2_ISP_OFF_CCM, p);
+        }
+        apply_gamma(
             out_isp_regs,
-            ZQP2_ISP_OFF_CBCR_M00,
-            ZQP2_ISP_OFF_CBCR_M01,
-            ZQP2_ISP_OFF_CBCR_M11,
-            ZQP2_ISP_OFF_CBCR_M10,
-            p,
-            gain_q7
+            ZQP2_ISP_OFF_GAMMA_R,
+            ZQP2_ISP_OFF_GAMMA_G,
+            ZQP2_ISP_OFF_GAMMA_B,
+            p
         );
+        if (out_isp_regs[ZQP2_ISP_OFF_TONE22_EN] != 0u) {
+            apply_tone22(out_isp_regs, ZQP2_ISP_OFF_TONE22, p);
+        }
+        if (out_isp_regs[ZQP2_ISP_OFF_CBCR_EN] != 0u) {
+            apply_cbcr(
+                out_isp_regs,
+                ZQP2_ISP_OFF_CBCR_M00,
+                ZQP2_ISP_OFF_CBCR_M01,
+                ZQP2_ISP_OFF_CBCR_M11,
+                ZQP2_ISP_OFF_CBCR_M10,
+                p,
+                gain_q7
+            );
+        }
+        if (out_isp_regs[ZQP2_ISP_OFF_CL_EN] != 0u) {
+            apply_cl(out_isp_regs, ZQP2_ISP_OFF_CL_KNEES, ZQP2_ISP_OFF_CL_PAIRS, p);
+        }
     }
-    if (out_isp_regs[ZQP2_ISP_OFF_CL_EN] != 0u) {
-        apply_cl(out_isp_regs, ZQP2_ISP_OFF_CL_KNEES, ZQP2_ISP_OFF_CL_PAIRS, p);
+    if (out_isp_regs && in_params && is_color_filmsim(in_params[ZQP2_IN_OFF_FILMSIM])) {
+        apply_color_chrome_overlay(
+            out_isp_regs,
+            ZQP2_ISP_OFF_CCM,
+            ZQP2_ISP_OFF_CL_PAIRS,
+            out_isp_regs[ZQP2_ISP_OFF_CCM_EN] != 0u,
+            out_isp_regs[ZQP2_ISP_OFF_CL_EN] != 0u
+        );
     }
 }
 
@@ -414,40 +530,44 @@ void zqp2_apply_lv_isp(
 ) {
     int32_t gain_q7 = 128;
     const zqp2_isp_profile *p = resolve_active_profile(out_isp_regs, in_params, &gain_q7);
-    if (!p) return;
-
-    /* Live View / Video block (out_isp_regs + 0x1338..0x14A8) right before
-     * 0x014D859C -> 0x0152FBA8 uploads it to X-Processor Pro ISP hardware.
-     * Guarded by compiled lv_mask bits set by 0x014D7860 (init) & 0x01658640 (live update):
-     *   bit 2 (0x0004) = Tone22, bit 3 (0x0008) = CCM, bit 4 (0x0010) = Gamma,
-     *   bit 6 (0x0040) = CbCr,   bit 10 (0x0400) = Chroma-by-Luma. */
-    if ((lv_mask & 0x0008u) != 0u && out_isp_regs[ZQP2_LV_OFF_CCM_EN] != 0u) {
-        apply_ccm(out_isp_regs, ZQP2_LV_OFF_CCM, p);
+    if (p) {
+        if ((lv_mask & 0x0008u) != 0u && out_isp_regs[ZQP2_LV_OFF_CCM_EN] != 0u) {
+            apply_ccm(out_isp_regs, ZQP2_LV_OFF_CCM, p);
+        }
+        if ((lv_mask & 0x0010u) != 0u) {
+            apply_gamma(
+                out_isp_regs,
+                ZQP2_LV_OFF_GAMMA_R,
+                ZQP2_LV_OFF_GAMMA_G,
+                ZQP2_LV_OFF_GAMMA_B,
+                p
+            );
+        }
+        if ((lv_mask & 0x0004u) != 0u) {
+            apply_tone22(out_isp_regs, ZQP2_LV_OFF_TONE22, p);
+        }
+        if ((lv_mask & 0x0040u) != 0u && out_isp_regs[ZQP2_LV_OFF_CBCR_EN] != 0u) {
+            apply_cbcr(
+                out_isp_regs,
+                ZQP2_LV_OFF_CBCR_M00,
+                ZQP2_LV_OFF_CBCR_M01,
+                ZQP2_LV_OFF_CBCR_M11,
+                ZQP2_LV_OFF_CBCR_M10,
+                p,
+                gain_q7
+            );
+        }
+        if ((lv_mask & 0x0400u) != 0u && out_isp_regs[ZQP2_LV_OFF_CL_EN] != 0u) {
+            apply_cl(out_isp_regs, ZQP2_LV_OFF_CL_KNEES, ZQP2_LV_OFF_CL_PAIRS, p);
+        }
     }
-    if ((lv_mask & 0x0010u) != 0u) {
-        apply_gamma(
+    if (out_isp_regs && in_params && is_color_filmsim(in_params[ZQP2_IN_OFF_FILMSIM])) {
+        apply_color_chrome_overlay(
             out_isp_regs,
-            ZQP2_LV_OFF_GAMMA_R,
-            ZQP2_LV_OFF_GAMMA_G,
-            ZQP2_LV_OFF_GAMMA_B,
-            p
+            ZQP2_LV_OFF_CCM,
+            ZQP2_LV_OFF_CL_PAIRS,
+            ((lv_mask & 0x0008u) != 0u && out_isp_regs[ZQP2_LV_OFF_CCM_EN] != 0u),
+            ((lv_mask & 0x0400u) != 0u && out_isp_regs[ZQP2_LV_OFF_CL_EN] != 0u)
         );
-    }
-    if ((lv_mask & 0x0004u) != 0u) {
-        apply_tone22(out_isp_regs, ZQP2_LV_OFF_TONE22, p);
-    }
-    if ((lv_mask & 0x0040u) != 0u && out_isp_regs[ZQP2_LV_OFF_CBCR_EN] != 0u) {
-        apply_cbcr(
-            out_isp_regs,
-            ZQP2_LV_OFF_CBCR_M00,
-            ZQP2_LV_OFF_CBCR_M01,
-            ZQP2_LV_OFF_CBCR_M11,
-            ZQP2_LV_OFF_CBCR_M10,
-            p,
-            gain_q7
-        );
-    }
-    if ((lv_mask & 0x0400u) != 0u && out_isp_regs[ZQP2_LV_OFF_CL_EN] != 0u) {
-        apply_cl(out_isp_regs, ZQP2_LV_OFF_CL_KNEES, ZQP2_LV_OFF_CL_PAIRS, p);
     }
 }

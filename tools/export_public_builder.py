@@ -34,7 +34,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 from builder import build_card  # noqa: E402
 
-RELEASE_NAME = "ZiQuiKaAt X100F Custom v2.2 Official (X100F 2.12 — ~1.03 MB Fast-Boot, Calibrated 5 ISP FilmSims + Offline Recipe Editor)"
+RELEASE_NAME = "ZiQuiKaAt X100F Custom v2.3 (X100F 2.12 — ~1.03 MB Fast-Boot, /FILMSIM/*.ISP + Color Chrome + ISP Color Lab)"
 RELEASE_ID = "ziquikaat-x100f-212-v2"
 
 # Official Fujifilm X100F Ver. 2.12 layout metadata from openfugaku/openfugaku-tools (GPL-2.0)
@@ -64,7 +64,7 @@ X100F_212_BASELINE_SHA256 = (
     "bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358"
 )
 X100F_212_FINAL_V21_SHA256 = (
-    "df0e2cef8ba7e2d997e461e7327e4e863c5ad169f4ce8938f9259a57e676792b"
+    "99ca8ee9419b487af5bee6f8f1cf77e668c6d607f362a49de3d967ae1b31075d"
 )
 
 X100F_212_REGIONS = [
@@ -107,12 +107,12 @@ SD_BOOT_EDITS = [
 # 6 stock menu table prefixes dynamically copied from user's unpacked FPUPDATE.DAT
 # (so ZERO Fujifilm stock menu bytes are carried in the patch or HTML builder)
 STOCK_MENU_COPY_RUNS = [
-    [0x00105438, 0x00E8A164, 17 * 8],   # g_zqp1_iq_rows stock suffix (after row [0] RECIPE LIBRARY)
-    [0x001054F8, 0x00E67544, 17 * 48],  # g_zqp1_iq_disp stock suffix (after row [0] RECIPE LIBRARY)
-    [0x00105850, 0x00E7E9D8, 9 * 8],    # g_zqp2_fn3_fs_rows prefix
-    [0x001058C8, 0x00E67B44, 9 * 48],   # g_zqp2_fn3_fs_disp prefix
-    [0x00105B68, 0x00E6CE48, 9 * 8],    # g_zqp2_iq_fs_rows prefix
-    [0x00105BE0, 0x00E83FAC, 9 * 48],   # g_zqp2_iq_fs_disp prefix
+    [0x00105608, 0x00E8A164, 17 * 8],   # g_zqp1_iq_rows stock suffix (after row [0] RECIPE LIBRARY)
+    [0x001056C8, 0x00E67544, 17 * 48],  # g_zqp1_iq_disp stock suffix (after row [0] RECIPE LIBRARY)
+    [0x00105A20, 0x00E7E9D8, 9 * 8],    # g_zqp2_fn3_fs_rows prefix
+    [0x00105A98, 0x00E67B44, 9 * 48],   # g_zqp2_fn3_fs_disp prefix
+    [0x00105D38, 0x00E6CE48, 9 * 8],    # g_zqp2_iq_fs_rows prefix
+    [0x00105DB0, 0x00E83FAC, 9 * 48],   # g_zqp2_iq_fs_disp prefix
 ]
 
 

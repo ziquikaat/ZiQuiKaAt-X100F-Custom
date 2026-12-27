@@ -86,21 +86,28 @@ typedef struct {
     int8_t tone22_delta[22];     /* x8 in Q9 tone gain space (512 = 1.0x) */
 } zqp2_isp_profile;
 
+#define ZQP2_ISP_BLOB_SIZE       164u /* "ZQI1" (4) + ver (2) + crc16 (2) + packed profile (156) */
+
 /* Active custom hardware Film Simulation ID (0 = stock/off, 1..5 = custom). */
 extern volatile uint8_t g_zqp2_custom_sim;
-/* Latched to 1 on any custom FilmSim transition so Task 3 (0x0165F5C0) forces
- * a Live View 0x014D7860 recompile even when base Bank0[0x1D6] stays PROVIA (0). */
+/* Latched to 1 on any custom FilmSim/Color Chrome transition so Task 3 forces
+ * a Live View 0x014D7860 recompile even when base Bank0[0x1D6] stays unchanged. */
 extern volatile uint8_t g_zqp2_lv_dirty;
+/* Hardware ISP Color Chrome approximations (0 = OFF, 1 = WEAK, 2 = STRONG).
+ * Applied on both Live View and Still JPEG across stock & custom color FilmSims. */
+extern volatile uint8_t g_zqp2_chrome_blue;
+extern volatile uint8_t g_zqp2_chrome_red;
 
-/* Apply active custom Film Simulation to Still JPEG / Burst / RAW Convert
- * block (0x008A..0x032C) at Hook 9 (0x014D81A0, exit of 0x014D7860).
- * Safe no-op if g_zqp2_custom_sim == 0 or > 5, or if in_params FilmSim != 0. */
+/* Validate & load a 160-byte ZQI1 binary .ISP profile into RAM slot (1..5).
+ * Returns 1 on success, 0 on any magic/CRC/invariant failure (keeping default). */
+int zqp2_load_isp_blob(uint8_t custom_sim_id, const uint8_t *buf, uint32_t len);
+
+/* Apply active custom Film Simulation (and Color Chrome overlay) to Still JPEG /
+ * Burst / RAW Convert block (0x008A..0x032C) at Hook 9 (0x014D81A0). */
 void zqp2_apply_still_isp(uint8_t *out_isp_regs, const uint8_t *in_params);
 
-/* Apply active custom Film Simulation to Live View / Video block
- * (0x133C..0x14A8) at Hook 12 (0x014D859C, sole upload gate called by both
- * LV init 0x01658110 and LV live-update 0x01658640 right before 0x0152FBA8).
- * Safe no-op if g_zqp2_custom_sim == 0 or > 5, or if in_params FilmSim != 0. */
+/* Apply active custom Film Simulation (and Color Chrome overlay) to Live View /
+ * Video block (0x133C..0x14A8) at Hook 12 (0x014D859C). */
 void zqp2_apply_lv_isp(
     uint8_t *out_isp_regs,
     const uint8_t *in_params,

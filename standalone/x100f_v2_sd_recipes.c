@@ -28,7 +28,6 @@ static uint16_t g_zqv2_name_u16[ZQV2_MAX_RECIPES][ZQV2_NAME_MAX + 1u] ZQV2_REGIO
 static uint16_t g_zqv2_desc_u16[ZQV2_MAX_RECIPES][ZQV2_DESC_MAX + 1u] ZQV2_REGION_A;
 const uint16_t *g_zqp1_utf16_ptrs[ZQV2_MAX_RECIPES * 2u] ZQV2_REGION_A;
 
-static uint8_t g_zqv2_index_buf[ZQV2_INDEX_BUF_SIZE];
 static uint8_t g_zqv2_file_buf[ZQV2_READ_BUF_SIZE];
 
 static char to_upper_ascii(char c) {
@@ -110,72 +109,80 @@ static void ascii_to_u16(uint16_t *dst, uint32_t max_len, const char *src) {
     dst[i] = 0u;
 }
 
-static int parse_film_sim(const char *val, uint8_t *out) {
-    if (eq_norm(val, "PROVIA") || eq_norm(val, "STD") || eq_norm(val, "STANDARD")) {
-        *out = ZQV2_FS_PROVIA; return 1;
-    }
-    if (eq_norm(val, "VELVIA") || eq_norm(val, "VIVID")) {
-        *out = ZQV2_FS_VELVIA; return 1;
-    }
-    if (eq_norm(val, "ASTIA") || eq_norm(val, "SOFT")) {
-        *out = ZQV2_FS_ASTIA; return 1;
-    }
-    if (eq_norm(val, "CLASSICCHROME") || eq_norm(val, "CHROME") || eq_norm(val, "CC")) {
-        *out = ZQV2_FS_CLASSIC_CHROME; return 1;
-    }
-    if (eq_norm(val, "PRONEGHI") || eq_norm(val, "PROH")) {
-        *out = ZQV2_FS_PRO_NEG_HI; return 1;
-    }
-    if (eq_norm(val, "PRONEGSTD") || eq_norm(val, "PROS")) {
-        *out = ZQV2_FS_PRO_NEG_STD; return 1;
-    }
-    if (eq_norm(val, "ACROS")) { *out = ZQV2_FS_ACROS; return 1; }
-    if (eq_norm(val, "ACROSYE") || eq_norm(val, "ACROS+YE")) { *out = ZQV2_FS_ACROS_YE; return 1; }
-    if (eq_norm(val, "ACROSR")  || eq_norm(val, "ACROS+R"))  { *out = ZQV2_FS_ACROS_R; return 1; }
-    if (eq_norm(val, "ACROSG")  || eq_norm(val, "ACROS+G"))  { *out = ZQV2_FS_ACROS_G; return 1; }
-    if (eq_norm(val, "MONOCHROME") || eq_norm(val, "MONO") || eq_norm(val, "BW")) {
-        *out = ZQV2_FS_MONO; return 1;
-    }
-    if (eq_norm(val, "MONOYE") || eq_norm(val, "MONO+YE")) { *out = ZQV2_FS_MONO_YE; return 1; }
-    if (eq_norm(val, "MONOR")  || eq_norm(val, "MONO+R"))  { *out = ZQV2_FS_MONO_R; return 1; }
-    if (eq_norm(val, "MONOG")  || eq_norm(val, "MONO+G"))  { *out = ZQV2_FS_MONO_G; return 1; }
-    if (eq_norm(val, "SEPIA")) { *out = ZQV2_FS_SEPIA; return 1; }
-    /* 5 new X-Processor Pro hardware ISP FilmSim profiles */
-    if (eq_norm(val, "CLASSICNEG") || eq_norm(val, "CLASSICNEGATIVE") || eq_norm(val, "CN")) {
-        *out = ZQV2_FS_CLASSIC_NEG; return 1;
-    }
-    if (eq_norm(val, "ETERNA") || eq_norm(val, "ETERNACINEMA")) {
-        *out = ZQV2_FS_ETERNA; return 1;
-    }
-    if (eq_norm(val, "ETERNABLEACH") || eq_norm(val, "ETERNABLEACHBYPASS") || eq_norm(val, "BLEACH")) {
-        *out = ZQV2_FS_ETERNA_BLEACH; return 1;
-    }
-    if (eq_norm(val, "NOSTALGICNEG") || eq_norm(val, "NOSTALGICNEGATIVE") || eq_norm(val, "NN")) {
-        *out = ZQV2_FS_NOSTALGIC_NEG; return 1;
-    }
-    if (eq_norm(val, "REALAACE") || eq_norm(val, "REALA")) {
-        *out = ZQV2_FS_REALA_ACE; return 1;
+typedef struct {
+    const char *key;
+    uint8_t     val;
+} zqv2_kv_t;
+
+static int lookup_kv(const zqv2_kv_t *tbl, const char *s, uint8_t *out) {
+    while (tbl->key != NULL) {
+        if (eq_norm(s, tbl->key)) {
+            *out = tbl->val;
+            return 1;
+        }
+        tbl++;
     }
     return 0;
 }
 
+static int parse_film_sim(const char *val, uint8_t *out) {
+    static const zqv2_kv_t tbl[] = {
+        {"PROVIA", ZQV2_FS_PROVIA}, {"STD", ZQV2_FS_PROVIA}, {"STANDARD", ZQV2_FS_PROVIA},
+        {"VELVIA", ZQV2_FS_VELVIA}, {"VIVID", ZQV2_FS_VELVIA},
+        {"ASTIA", ZQV2_FS_ASTIA}, {"SOFT", ZQV2_FS_ASTIA},
+        {"CLASSICCHROME", ZQV2_FS_CLASSIC_CHROME}, {"CHROME", ZQV2_FS_CLASSIC_CHROME}, {"CC", ZQV2_FS_CLASSIC_CHROME},
+        {"PRONEGHI", ZQV2_FS_PRO_NEG_HI}, {"PROH", ZQV2_FS_PRO_NEG_HI},
+        {"PRONEGSTD", ZQV2_FS_PRO_NEG_STD}, {"PROS", ZQV2_FS_PRO_NEG_STD},
+        {"ACROS", ZQV2_FS_ACROS},
+        {"ACROSYE", ZQV2_FS_ACROS_YE}, {"ACROS+YE", ZQV2_FS_ACROS_YE},
+        {"ACROSR", ZQV2_FS_ACROS_R}, {"ACROS+R", ZQV2_FS_ACROS_R},
+        {"ACROSG", ZQV2_FS_ACROS_G}, {"ACROS+G", ZQV2_FS_ACROS_G},
+        {"MONOCHROME", ZQV2_FS_MONO}, {"MONO", ZQV2_FS_MONO}, {"BW", ZQV2_FS_MONO},
+        {"MONOYE", ZQV2_FS_MONO_YE}, {"MONO+YE", ZQV2_FS_MONO_YE},
+        {"MONOR", ZQV2_FS_MONO_R}, {"MONO+R", ZQV2_FS_MONO_R},
+        {"MONOG", ZQV2_FS_MONO_G}, {"MONO+G", ZQV2_FS_MONO_G},
+        {"SEPIA", ZQV2_FS_SEPIA},
+        {"CLASSICNEG", ZQV2_FS_CLASSIC_NEG}, {"CLASSICNEGATIVE", ZQV2_FS_CLASSIC_NEG}, {"CN", ZQV2_FS_CLASSIC_NEG},
+        {"ETERNA", ZQV2_FS_ETERNA}, {"ETERNACINEMA", ZQV2_FS_ETERNA},
+        {"ETERNABLEACH", ZQV2_FS_ETERNA_BLEACH}, {"ETERNABLEACHBYPASS", ZQV2_FS_ETERNA_BLEACH}, {"BLEACH", ZQV2_FS_ETERNA_BLEACH},
+        {"NOSTALGICNEG", ZQV2_FS_NOSTALGIC_NEG}, {"NOSTALGICNEGATIVE", ZQV2_FS_NOSTALGIC_NEG}, {"NN", ZQV2_FS_NOSTALGIC_NEG},
+        {"REALAACE", ZQV2_FS_REALA_ACE}, {"REALA", ZQV2_FS_REALA_ACE},
+        {NULL, 0u}
+    };
+    return lookup_kv(tbl, val, out);
+}
+
 static int parse_wb(const char *val, uint8_t *wb_mode, uint16_t *kelvin) {
+    static const zqv2_kv_t tbl[] = {
+        {"AUTO", 0u}, {"AWB", 0u},
+        {"DAYLIGHT", 1u}, {"FINE", 1u}, {"SUN", 1u},
+        {"SHADE", 2u}, {"CLOUDY", 2u},
+        {"FLUORESCENT1", 3u}, {"FL1", 3u},
+        {"FLUORESCENT2", 4u}, {"FL2", 4u},
+        {"FLUORESCENT3", 5u}, {"FL3", 5u},
+        {"INCANDESCENT", 6u}, {"TUNGSTEN", 6u},
+        {"UNDERWATER", 7u}, {"UW", 7u},
+        {"KELVIN", 8u}, {"K", 8u},
+        {NULL, 0u}
+    };
     int k = 0;
-    if (eq_norm(val, "AUTO") || eq_norm(val, "AWB")) { *wb_mode = 0u; return 1; }
-    if (eq_norm(val, "DAYLIGHT") || eq_norm(val, "FINE") || eq_norm(val, "SUN")) { *wb_mode = 1u; return 1; }
-    if (eq_norm(val, "SHADE") || eq_norm(val, "CLOUDY")) { *wb_mode = 2u; return 1; }
-    if (eq_norm(val, "FLUORESCENT1") || eq_norm(val, "FL1")) { *wb_mode = 3u; return 1; }
-    if (eq_norm(val, "FLUORESCENT2") || eq_norm(val, "FL2")) { *wb_mode = 4u; return 1; }
-    if (eq_norm(val, "FLUORESCENT3") || eq_norm(val, "FL3")) { *wb_mode = 5u; return 1; }
-    if (eq_norm(val, "INCANDESCENT") || eq_norm(val, "TUNGSTEN")) { *wb_mode = 6u; return 1; }
-    if (eq_norm(val, "UNDERWATER") || eq_norm(val, "UW")) { *wb_mode = 7u; return 1; }
-    if (eq_norm(val, "KELVIN") || eq_norm(val, "K")) { *wb_mode = 8u; return 1; }
+    if (lookup_kv(tbl, val, wb_mode)) return 1;
     if (parse_signed_int(val, &k) && k >= 2500 && k <= 10000) {
         *wb_mode = 8u;
         *kelvin = (uint16_t)k;
         return 1;
     }
     return 0;
+}
+
+static int parse_level3(const char *val, uint8_t *out) {
+    static const zqv2_kv_t tbl[] = {
+        {"OFF", 0u}, {"0", 0u},
+        {"WEAK", 1u}, {"1", 1u},
+        {"STRONG", 2u}, {"2", 2u},
+        {NULL, 0u}
+    };
+    return lookup_kv(tbl, val, out);
 }
 
 static const char *film_short_name(uint8_t fs) {
@@ -341,9 +348,13 @@ int zqv2_parse_recipe_text(const char *text,
             else if (eq_norm(val, "200") || eq_norm(val, "DR200")) { out->dr_mode = 2u; parsed_fields++; }
             else if (eq_norm(val, "400") || eq_norm(val, "DR400")) { out->dr_mode = 3u; parsed_fields++; }
         } else if (eq_ci(key, "grain")) {
-            if (eq_norm(val, "OFF") || eq_norm(val, "0")) { out->grain = 0u; parsed_fields++; }
-            else if (eq_norm(val, "WEAK") || eq_norm(val, "1")) { out->grain = 1u; parsed_fields++; }
-            else if (eq_norm(val, "STRONG") || eq_norm(val, "2")) { out->grain = 2u; parsed_fields++; }
+            if (parse_level3(val, &out->grain)) parsed_fields++;
+        } else if (eq_ci(key, "chrome_blue") || eq_ci(key, "color_chrome_blue") ||
+                   eq_ci(key, "cc_blue") || eq_ci(key, "fx_blue")) {
+            if (parse_level3(val, &out->chrome_blue)) parsed_fields++;
+        } else if (eq_ci(key, "chrome_red") || eq_ci(key, "color_chrome") ||
+                   eq_ci(key, "color_chrome_effect") || eq_ci(key, "cc_red")) {
+            if (parse_level3(val, &out->chrome_red)) parsed_fields++;
         }
     }
 
@@ -440,54 +451,79 @@ uint32_t zqv2_load_from_sd(zqv2_sd_read_fn sd_read) {
         return 0u;
     }
 
-    /* 1. Try A:\RECIPE\INDEX.TXT first (supports arbitrary filenames) */
-    append_str(idx_path, (uint32_t)(sizeof(idx_path) - 1u), &pos, "A:\\RECIPE\\INDEX.TXT");
-    for (uint32_t i = 0u; i < ZQV2_INDEX_BUF_SIZE; i++) g_zqv2_index_buf[i] = 0u;
-    if (sd_read(idx_path, g_zqv2_index_buf, ZQV2_INDEX_BUF_SIZE - 1u) == 0) {
-        const char *p = (const char *)g_zqv2_index_buf;
-        g_zqv2_index_buf[ZQV2_INDEX_BUF_SIZE - 1u] = 0u;
-        while (*p != '\0' && g_zqv2_count < ZQV2_MAX_RECIPES) {
-            char fname[40];
-            uint32_t fi = 0u;
-            while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
-            if (*p == '\0') break;
-            if (*p == '#') {
-                while (*p != '\0' && *p != '\n') p++;
-                continue;
+    /* 1. Try A:\RECIPE\INDEX.TXT first (supports arbitrary filenames).
+     * Reuse g_zqv2_ui_disp (2,400 B in Region A, written only later in rebuild_ui_tables). */
+    {
+        uint8_t *idx_buf = (uint8_t *)g_zqv2_ui_disp;
+        append_str(idx_path, (uint32_t)(sizeof(idx_path) - 1u), &pos, "A:\\RECIPE\\INDEX.TXT");
+        for (uint32_t i = 0u; i < ZQV2_INDEX_BUF_SIZE; i++) idx_buf[i] = 0u;
+        if (sd_read(idx_path, idx_buf, ZQV2_INDEX_BUF_SIZE - 1u) == 0) {
+            const char *p = (const char *)idx_buf;
+            idx_buf[ZQV2_INDEX_BUF_SIZE - 1u] = 0u;
+            while (*p != '\0' && g_zqv2_count < ZQV2_MAX_RECIPES) {
+                char fname[40];
+                uint32_t fi = 0u;
+                while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
+                if (*p == '\0') break;
+                if (*p == '#') {
+                    while (*p != '\0' && *p != '\n') p++;
+                    continue;
+                }
+                while (*p != '\0' && *p != '\r' && *p != '\n' && fi < sizeof(fname) - 1u) {
+                    fname[fi++] = *p++;
+                }
+                while (fi > 0u && (fname[fi - 1u] == ' ' || fname[fi - 1u] == '\t')) fi--;
+                fname[fi] = '\0';
+                if (fi > 0u) {
+                    (void)try_load_one(sd_read, fname);
+                }
             }
-            while (*p != '\0' && *p != '\r' && *p != '\n' && fi < sizeof(fname) - 1u) {
-                fname[fi++] = *p++;
-            }
-            while (fi > 0u && (fname[fi - 1u] == ' ' || fname[fi - 1u] == '\t')) fi--;
-            fname[fi] = '\0';
-            if (fi > 0u) {
-                (void)try_load_one(sd_read, fname);
-            }
-        }
-    } else {
-        /* 2. No INDEX.TXT -> auto-probe 01.TXT..50.TXT (or .JSON), stop after 3 consecutive misses */
-        uint32_t misses = 0u;
-        for (uint32_t slot = 1u; slot <= ZQV2_MAX_RECIPES && misses < 3u; slot++) {
-            char fname[16];
-            fname[0] = (char)('0' + (slot / 10u));
-            fname[1] = (char)('0' + (slot % 10u));
-            fname[2] = '.';
-            fname[3] = 'T'; fname[4] = 'X'; fname[5] = 'T'; fname[6] = '\0';
-            if (try_load_one(sd_read, fname)) {
-                misses = 0u;
-                continue;
-            }
-            fname[3] = 'J'; fname[4] = 'S'; fname[5] = 'O'; fname[6] = 'N'; fname[7] = '\0';
-            if (try_load_one(sd_read, fname)) {
-                misses = 0u;
-            } else {
-                misses++;
+        } else {
+            /* 2. No INDEX.TXT -> auto-probe 01.TXT..50.TXT (or .JSON), stop after 3 consecutive misses */
+            uint32_t misses = 0u;
+            for (uint32_t slot = 1u; slot <= ZQV2_MAX_RECIPES && misses < 3u; slot++) {
+                char fname[16];
+                fname[0] = (char)('0' + (slot / 10u));
+                fname[1] = (char)('0' + (slot % 10u));
+                fname[2] = '.';
+                fname[3] = 'T'; fname[4] = 'X'; fname[5] = 'T'; fname[6] = '\0';
+                if (try_load_one(sd_read, fname)) {
+                    misses = 0u;
+                    continue;
+                }
+                fname[3] = 'J'; fname[4] = 'S'; fname[5] = 'O'; fname[6] = 'N'; fname[7] = '\0';
+                if (try_load_one(sd_read, fname)) {
+                    misses = 0u;
+                } else {
+                    misses++;
+                }
             }
         }
     }
 
     rebuild_ui_tables();
     return g_zqv2_count;
+}
+
+uint32_t zqv2_load_isp_overrides(zqv2_sd_read_fn sd_read, zqv2_isp_commit_fn commit_fn) {
+    static const char *const isp_names[5] = {
+        "NC.ISP", "E.ISP", "EB.ISP", "NN.ISP", "RA.ISP"
+    };
+    uint32_t loaded = 0u;
+    uint32_t idx;
+    if (!sd_read || !commit_fn) return 0u;
+    for (idx = 0u; idx < 5u; idx++) {
+        char path[32];
+        uint32_t pos = 0u;
+        append_str(path, (uint32_t)(sizeof(path) - 1u), &pos, "A:\\FILMSIM\\");
+        append_str(path, (uint32_t)(sizeof(path) - 1u), &pos, isp_names[idx]);
+        if (sd_read(path, g_zqv2_file_buf, 164u) == 0) {
+            if (commit_fn((uint8_t)(idx + 1u), g_zqv2_file_buf, 164u)) {
+                loaded++;
+            }
+        }
+    }
+    return loaded;
 }
 
 uint32_t zqv2_recipe_count(void) {

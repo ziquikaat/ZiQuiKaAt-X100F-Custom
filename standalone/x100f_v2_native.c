@@ -59,6 +59,8 @@ typedef struct {
     uint32_t nr;
     uint32_t dr_mode;
     uint32_t grain;
+    uint8_t  chrome_blue;
+    uint8_t  chrome_red;
 } zqv2_snapshot_t;
 
 volatile uint8_t g_zqp1_ui_open = 0u;
@@ -66,6 +68,7 @@ volatile uint8_t g_zqp1_overlay_active = 0u;
 volatile uint8_t g_zqp1_back_pressed = 0u;
 
 static uint8_t g_zqv2_sd_loaded = 0u;
+static uint8_t g_zqv2_isp_loaded = 0u;
 static uint8_t g_zqv2_in_hook = 0u;
 static uint8_t g_zqv2_previewed = 0u;
 static uint32_t g_zqv2_active_idx = 0u;
@@ -174,7 +177,14 @@ static void ensure_ui_sentinel(void) {
     }
 }
 
+static void ensure_isp_loaded(void) {
+    if (g_zqv2_isp_loaded) return;
+    g_zqv2_isp_loaded = 1u;
+    (void)zqv2_load_isp_overrides(hw_sd_read, zqp2_load_isp_blob);
+}
+
 static void ensure_sd_loaded(void) {
+    ensure_isp_loaded();
     if (g_zqv2_sd_loaded) return;
     g_zqv2_sd_loaded = 1u;
     (void)zqv2_load_from_sd(hw_sd_read);
@@ -187,7 +197,9 @@ static const uint8_t zqv2_wb_source[9]     = {  0u, 5u, 6u, 7u, 8u, 9u, 10u, 11u
 static void capture_snapshot(zqv2_snapshot_t *s) {
     uint32_t wb = hw_get212(0x1AEu, 0u, 0u, 7u);
     uint32_t src = (wb < 9u) ? (uint32_t)zqv2_wb_source[wb] : 0u;
-    s->custom_sim = g_zqp2_custom_sim;
+    s->custom_sim  = g_zqp2_custom_sim;
+    s->chrome_blue = g_zqp2_chrome_blue;
+    s->chrome_red  = g_zqp2_chrome_red;
     s->film_sim   = hw_get212(0x1D6u, 0u, 0u, 7u);
     s->wb_mode    = wb;
     s->kelvin     = hw_get212(0x1AFu, 0u, 0u, 7u);
@@ -208,8 +220,14 @@ static void restore_snapshot(const zqv2_snapshot_t *s) {
     uint32_t wb = (s->wb_mode < 9u) ? s->wb_mode : 0u;
     uint32_t src = (uint32_t)zqv2_wb_source[wb];
     uint8_t prev = g_zqp2_custom_sim;
+    uint8_t prev_cb = g_zqp2_chrome_blue;
+    uint8_t prev_cr = g_zqp2_chrome_red;
     g_zqp2_custom_sim = s->custom_sim;
-    if (g_zqp2_custom_sim != prev) g_zqp2_lv_dirty = 1u;
+    g_zqp2_chrome_blue = s->chrome_blue;
+    g_zqp2_chrome_red = s->chrome_red;
+    if (g_zqp2_custom_sim != prev || g_zqp2_chrome_blue != prev_cb || g_zqp2_chrome_red != prev_cr) {
+        g_zqp2_lv_dirty = 1u;
+    }
 
     if (s->film_sim >= 7u && s->film_sim <= 10u) (void)hw_set212(0x1D8u, s->film_sim, 0u, 7u);
     if (s->film_sim >= 14u && s->film_sim <= 17u) (void)hw_set212(0x1D7u, s->film_sim, 0u, 7u);
@@ -236,6 +254,8 @@ static void apply_recipe_index(uint32_t idx, uint32_t send_ipc) {
     if (!r || !r->valid) return;
 
     uint8_t prev_custom = g_zqp2_custom_sim;
+    uint8_t prev_cb = g_zqp2_chrome_blue;
+    uint8_t prev_cr = g_zqp2_chrome_red;
     uint32_t wb = (r->wb_mode < 9u) ? (uint32_t)r->wb_mode : 0u;
     uint32_t src = (uint32_t)zqv2_wb_source[wb];
     uint32_t is_color_fs = 1u;
@@ -256,7 +276,11 @@ static void apply_recipe_index(uint32_t idx, uint32_t send_ipc) {
         }
         (void)hw_set212(0x1D6u, (uint32_t)r->film_sim, 0u, 7u);
     }
-    if (g_zqp2_custom_sim != prev_custom) g_zqp2_lv_dirty = 1u;
+    g_zqp2_chrome_blue = is_color_fs ? r->chrome_blue : 0u;
+    g_zqp2_chrome_red  = is_color_fs ? r->chrome_red  : 0u;
+    if (g_zqp2_custom_sim != prev_custom || g_zqp2_chrome_blue != prev_cb || g_zqp2_chrome_red != prev_cr) {
+        g_zqp2_lv_dirty = 1u;
+    }
 
     (void)hw_set212(0x1AEu, wb, 0u, 7u);
     if (wb == 8u) {
@@ -426,15 +450,20 @@ uint32_t zqp1_hook_filmsim_apply(uint32_t token) {
     if (token >= ZQV2_FS_CLASSIC_NEG && token <= ZQV2_FS_REALA_ACE) {
         uint8_t next_sim = (uint8_t)((token - ZQV2_FS_CLASSIC_NEG) + 1u);
         g_zqv2_in_hook = 1u;
-        if (next_sim != prev) g_zqp2_lv_dirty = 1u;
+        ensure_isp_loaded();
+        if (next_sim != prev || g_zqp2_chrome_blue || g_zqp2_chrome_red) g_zqp2_lv_dirty = 1u;
         g_zqp2_custom_sim = next_sim;
+        g_zqp2_chrome_blue = 0u;
+        g_zqp2_chrome_red = 0u;
         (void)hw_set212(ZQP2_PROP_FILMSIM, 0u, 0u, 7u);
         hw_push_filmsim_only();
         g_zqv2_in_hook = 0u;
         return 1u; /* skip stock */
     }
-    if (prev != 0u) {
+    if (prev != 0u || g_zqp2_chrome_blue || g_zqp2_chrome_red) {
         g_zqp2_custom_sim = 0u;
+        g_zqp2_chrome_blue = 0u;
+        g_zqp2_chrome_red = 0u;
         g_zqp2_lv_dirty = 1u;
     }
     return 0u; /* passthrough to stock */

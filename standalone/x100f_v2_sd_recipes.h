@@ -64,8 +64,9 @@ typedef struct {
     int8_t   color;        /* -4..+4 */
     int8_t   sharpness;    /* -4..+4 */
     int8_t   nr;           /* -4..+4 */
-    uint16_t kelvin;       /* 2500..10000 (used when wb_mode == 15) */
-    uint16_t reserved;
+    uint16_t kelvin;       /* 2500..10000 (used when wb_mode == 8) */
+    uint8_t  chrome_blue;  /* 0=Off, 1=Weak, 2=Strong (Color Chrome FX Blue approx) */
+    uint8_t  chrome_red;   /* 0=Off, 1=Weak, 2=Strong (Color Chrome Effect approx) */
     char     name[ZQV2_NAME_MAX + 1u];
     char     desc[ZQV2_DESC_MAX + 1u];
 } zqv2_recipe_t;
@@ -73,6 +74,9 @@ typedef struct {
 /* Callback for reading a file from SD card: returns 0 on success, non-zero on error.
  * Implementation MUST NUL-terminate buf[max_len - 1] = 0. */
 typedef int (*zqv2_sd_read_fn)(char *path_mut, uint8_t *buf, uint32_t max_len);
+
+/* Callback to validate and commit a 164-byte ZQI1 .ISP blob into RAM slot 1..5. */
+typedef int (*zqv2_isp_commit_fn)(uint8_t sim_id, const uint8_t *buf, uint32_t len);
 
 /* Parse a single .txt or .json recipe buffer into *out (with fallback_name).
  * Returns 1 if at least one valid recipe field was parsed, 0 otherwise. */
@@ -84,6 +88,11 @@ int zqv2_parse_recipe_text(const char *text,
  * Populates g_zqv2_recipes[], g_zqv2_recipe_count, and dynamic UI tables.
  * Returns number of recipes loaded (0..50). */
 uint32_t zqv2_load_from_sd(zqv2_sd_read_fn sd_read);
+
+/* Optionally load custom 164-byte ZQI1 .ISP profiles from A:\FILMSIM\
+ * (NC.ISP, E.ISP, EB.ISP, NN.ISP, RA.ISP). Reuses g_zqv2_file_buf (0 extra BSS).
+ * Returns number of valid .ISP profiles loaded (0..5). */
+uint32_t zqv2_load_isp_overrides(zqv2_sd_read_fn sd_read, zqv2_isp_commit_fn commit_fn);
 
 /* Accessors for UI & native hooks */
 uint32_t zqv2_recipe_count(void);
