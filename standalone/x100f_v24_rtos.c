@@ -174,26 +174,7 @@ static void dcache_clean(const void *buf, uint32_t len) {
     __asm__ volatile ("dsb" ::: "memory");
 }
 
-/* Hardware-proven whole-file SD reader (0x014D5D18, same as v2.0-v2.3 /RECIPE/ & /FILMSIM/) */
-static int hw_sd_read_small(const char *path_const, uint8_t *buf, uint32_t max_len) {
-    char path_mut[48];
-    uint32_t i = 0u;
-    int rc;
-    while (path_const[i] != '\0' && i + 1u < sizeof(path_mut)) {
-        path_mut[i] = path_const[i];
-        i++;
-    }
-    path_mut[i] = '\0';
-    for (i = 0u; i < max_len + 1u; i++) buf[i] = 0u;
-    dcache_clean(buf, max_len + 1u);
-    rc = ((int (*)(char *, uint32_t, void *, uint32_t))(uintptr_t)ADDR_SD_RW_FILE)(
-        path_mut, 0u, buf, max_len
-    );
-    dcache_clean(buf, max_len + 1u);
-    return rc;
-}
-
-/* --- Async FAT32 streaming wrappers (fd-range guarded, finite timeout) --- */
+/* --- Async FAT32 streaming wrappers (path & fd guarded, finite timeout) --- */
 
 static void fs_open_cb(int err, int fd) {
     g_fs_err = err;
@@ -220,6 +201,7 @@ static void *rtos_fs_open_rb(const char *path) {
     uint32_t evt = 0u;
     int fd_ret;
     uint32_t fd_u;
+    if (!path || path[0] != 'A' || path[1] != ':' || path[2] != '\\') return NULL;
     g_fs_tid = os_get_tid();
     g_fs_err = -1;
     g_fs_val = 0;
@@ -318,12 +300,19 @@ static void add_share_path_sz(const char *full_path, uint32_t size) {
 }
 
 static void load_mrk_file(const char *mrk_path) {
+    void *fh = rtos_fs_open_rb(mrk_path);
+    int n;
     const char *p;
-    if (hw_sd_read_small(mrk_path, g_mrk_buf, (uint32_t)(sizeof(g_mrk_buf) - 1u)) != 0) return;
-    g_mrk_buf[sizeof(g_mrk_buf) - 1u] = 0u;
+    if (!fh) return;
+    n = rtos_fs_read(fh, g_mrk_buf, (uint32_t)(sizeof(g_mrk_buf) - 1u));
+    rtos_fs_close(fh);
+    if (n <= 0) return;
+    g_mrk_buf[n] = 0u;
     p = (const char *)g_mrk_buf;
+    /* Scan anywhere on each line for SRC = "../DCIM/..." (handles <IMG SRC = "...">) */
     while (*p != '\0' && g_share_count < ZQV24_MAX_SHARE_FILES) {
         if (p[0] == 'S' && p[1] == 'R' && p[2] == 'C') {
+            p += 3;
             while (*p != '\0' && *p != '"' && *p != '\n') p++;
             if (*p == '"') {
                 char tmp[64];
@@ -337,15 +326,19 @@ static void load_mrk_file(const char *mrk_path) {
                     tmp[ti++] = *p++;
                 }
                 tmp[ti] = '\0';
-                if (ti > 6u) add_share_path_sz(tmp, 0u);
+                if (ti > 6u && tmp[0] == 'A' && tmp[1] == ':') {
+                    add_share_path_sz(tmp, 0u);
+                }
             }
+        } else {
+            p++;
         }
-        while (*p != '\0' && *p != '\n') p++;
-        if (*p == '\n') p++;
     }
 }
 
 static void refresh_share_list(void) {
+    void *fh;
+    int n;
     g_share_count = 0u;
 
     /* 1. Fujifilm Image Transfer Order: A:\MISC\AUTXFER.MRK */
@@ -357,29 +350,34 @@ static void refresh_share_list(void) {
     if (g_share_count > 0u) return;
 
     /* 3. Optional manual list: A:\SHARE.TXT */
-    if (hw_sd_read_small("A:\\SHARE.TXT", g_mrk_buf, (uint32_t)(sizeof(g_mrk_buf) - 1u)) == 0) {
-        const char *p = (const char *)g_mrk_buf;
-        g_mrk_buf[sizeof(g_mrk_buf) - 1u] = 0u;
-        while (*p != '\0' && g_share_count < ZQV24_MAX_SHARE_FILES) {
-            char line[64];
-            uint32_t li = 0u;
-            while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
-            if (*p == '\0') break;
-            while (*p != '\0' && *p != '\r' && *p != '\n' && li + 1u < sizeof(line)) {
-                line[li++] = *p++;
-            }
-            line[li] = '\0';
-            if (li > 4u) {
-                if (line[1] == ':') {
-                    add_share_path_sz(line, 0u);
-                } else {
-                    char full[64];
-                    const char *pre = "A:\\DCIM\\100_FUJI\\";
-                    uint32_t fi = 0u, k = 0u;
-                    while (pre[k]) full[fi++] = pre[k++];
-                    for (k = 0u; k < li && fi + 1u < sizeof(full); k++) full[fi++] = line[k];
-                    full[fi] = '\0';
-                    add_share_path_sz(full, 0u);
+    fh = rtos_fs_open_rb("A:\\SHARE.TXT");
+    if (fh) {
+        n = rtos_fs_read(fh, g_mrk_buf, (uint32_t)(sizeof(g_mrk_buf) - 1u));
+        rtos_fs_close(fh);
+        if (n > 0) {
+            const char *p = (const char *)g_mrk_buf;
+            g_mrk_buf[n] = 0u;
+            while (*p != '\0' && g_share_count < ZQV24_MAX_SHARE_FILES) {
+                char line[64];
+                uint32_t li = 0u;
+                while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
+                if (*p == '\0') break;
+                while (*p != '\0' && *p != '\r' && *p != '\n' && li + 1u < sizeof(line)) {
+                    line[li++] = *p++;
+                }
+                line[li] = '\0';
+                if (li > 4u) {
+                    if (line[0] == 'A' && line[1] == ':') {
+                        add_share_path_sz(line, 0u);
+                    } else {
+                        char full[64];
+                        const char *pre = "A:\\DCIM\\100_FUJI\\";
+                        uint32_t fi = 0u, k = 0u;
+                        while (pre[k]) full[fi++] = pre[k++];
+                        for (k = 0u; k < li && fi + 1u < sizeof(full); k++) full[fi++] = line[k];
+                        full[fi] = '\0';
+                        add_share_path_sz(full, 0u);
+                    }
                 }
             }
         }
@@ -417,14 +415,6 @@ static void http_accept_cb(int fd, int flags) {
     }
 }
 
-static void dns_recv_cb(int fd, int flags) {
-    (void)fd;
-    if ((flags & TM_CB_RECV) != 0 && !g_dns_pending) {
-        g_dns_pending = 1u;
-        post_t66_msg(ZQV24_MSG_DNS);
-    }
-}
-
 /* --- Public RTOS Hook Entrypoints called from x100f_v24_tramp.S --- */
 
 void zqv24_rtos_on_ap_stop(void) {
@@ -452,7 +442,7 @@ void zqv24_rtos_on_ap_start(void) {
     sa.sin_len = 16u;
     sa.sin_family = 2u; /* AF_INET */
 
-    /* 1. TCP Port 80 HTTP Server */
+    /* 1. TCP Port 80 HTTP Server (UDP :53 paused while verifying DPOF JPEG/ZIP transfer) */
     g_http_listen_fd = tk_socket(2, 1, 0);
     if (g_http_listen_fd >= 0) {
         sa.sin_port_be = 0x5000u; /* htons(80) */
@@ -464,20 +454,6 @@ void zqv24_rtos_on_ap_start(void) {
         } else {
             (void)tk_close(g_http_listen_fd);
             g_http_listen_fd = -1;
-        }
-    }
-
-    /* 2. UDP Port 53 Captive Portal DNS Responder */
-    g_dns_udp_fd = tk_socket(2, 2, 0);
-    if (g_dns_udp_fd >= 0) {
-        sa.sin_port_be = 0x3500u; /* htons(53) */
-        (void)tk_setsockopt(g_dns_udp_fd, 0xFFFF, 4, &one, 4);
-        if (tk_bind(g_dns_udp_fd, &sa, 16) >= 0 &&
-            tk_blocking(g_dns_udp_fd, 0) >= 0) {
-            (void)tk_reg_cb(g_dns_udp_fd, dns_recv_cb, TM_CB_RECV);
-        } else {
-            (void)tk_close(g_dns_udp_fd);
-            g_dns_udp_fd = -1;
         }
     }
 }
