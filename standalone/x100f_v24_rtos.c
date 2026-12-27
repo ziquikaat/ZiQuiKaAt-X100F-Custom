@@ -65,14 +65,13 @@
 #define ADDR_FS_OPEN            UINT32_C(0x00CC901C)
 #define ADDR_FS_READ            UINT32_C(0x00CC9118)
 #define ADDR_FS_CLOSE           UINT32_C(0x00CC9178)
-#define ADDR_FS_FIND_FIRST      UINT32_C(0x00CC9484)
-#define ADDR_FS_FIND_NEXT       UINT32_C(0x00CC94DC)
-#define ADDR_FS_FIND_DIR_FIRST  UINT32_C(0x00CC952C)
-#define ADDR_FS_FIND_DIR_NEXT   UINT32_C(0x00CC9584)
+#define ADDR_WIFI_PHOTO_CNT     UINT32_C(0x0227F728)
+#define ADDR_WIFI_PHOTO_TBL     UINT32_C(0x395BD5C0)
 
 #define ZQV24_MSG_HTTP      0x17FEu
 #define ZQV24_MSG_DNS       0x17FFu
 #define ZQV24_FS_EVT_MASK   0x2022u
+#define ZQV24_FS_TIMEOUT_MS 1500
 #define TM_EWOULDBLOCK      235
 #define TM_CB_ACCEPT        2
 #define TM_CB_RECV          4
@@ -110,7 +109,6 @@ static char g_http_req_buf[1024] ZQV24_BSS;
 static uint8_t g_dns_pkt_buf[256] ZQV24_BSS;
 static uint8_t g_dns_rsp_buf[256] ZQV24_BSS;
 static uint8_t g_mrk_buf[4096] ZQV24_BSS;
-static uint8_t g_find_buf[128] ZQV24_BSS;
 
 /* --- Treck & RTOS thin call wrappers --- */
 
@@ -177,7 +175,7 @@ static void dcache_clean(const void *buf, uint32_t len) {
     __asm__ volatile ("dsb" ::: "memory");
 }
 
-/* --- Async FAT32 synchronous wrappers (verified via 0x014D5D18) --- */
+/* --- Async FAT32 synchronous wrappers (finite timeout, deadlock-proof) --- */
 
 static void fs_open_cb(int err, int fd) {
     g_fs_err = err;
@@ -206,7 +204,7 @@ static void *rtos_fs_open_rb(const char *path) {
     fd_ret = ((int (*)(void (*)(int, int), const char *, uint32_t))(uintptr_t)ADDR_FS_OPEN)(
         fs_open_cb, path, 0u
     );
-    os_wait_evt(ZQV24_FS_EVT_MASK, &evt, -1);
+    os_wait_evt(ZQV24_FS_EVT_MASK, &evt, ZQV24_FS_TIMEOUT_MS);
     if (g_fs_err != 0) return NULL;
     if (g_fs_val != 0) fd_ret = g_fs_val;
     if (fd_ret <= 0) return NULL;
@@ -225,7 +223,7 @@ static int rtos_fs_read(void *handle, void *buf, uint32_t len) {
     ((void (*)(void (*)(int, int), int, uint32_t, void *))(uintptr_t)ADDR_FS_READ)(
         fs_rw_cb, fd, len, buf
     );
-    os_wait_evt(ZQV24_FS_EVT_MASK, &evt, -1);
+    os_wait_evt(ZQV24_FS_EVT_MASK, &evt, ZQV24_FS_TIMEOUT_MS);
     dcache_clean(buf, len);
     if (g_fs_err != 0 || g_fs_val <= 0) return 0;
     return g_fs_val;
@@ -240,7 +238,7 @@ static void rtos_fs_close(void *handle) {
     ((void (*)(void (*)(int), int, uint32_t, uint32_t))(uintptr_t)ADDR_FS_CLOSE)(
         fs_close_cb, fd, 0u, 0u
     );
-    os_wait_evt(ZQV24_FS_EVT_MASK, &evt, -1);
+    os_wait_evt(ZQV24_FS_EVT_MASK, &evt, ZQV24_FS_TIMEOUT_MS);
 }
 
 static int rtos_sock_send_all(int sock, const void *buf, uint32_t len) {
@@ -269,11 +267,7 @@ static const zqv24_io_t g_rtos_io = {
     rtos_fs_open_rb, rtos_fs_read, rtos_fs_close, rtos_sock_send_all
 };
 
-/* --- Photo list loader: AUTXFER.MRK -> AUTPRINT.MRK (DPOF) -> SHARE.TXT -> Auto DCIM scan --- */
-
-static uint32_t read_le32_unaligned(const uint8_t *p) {
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
+/* --- Photo list loader: AUTXFER.MRK -> AUTPRINT.MRK (DPOF) -> SHARE.TXT -> Wi-Fi RAM table --- */
 
 static void add_share_path_sz(const char *full_path, uint32_t size) {
     uint32_t i = 0u, last_sep = 0u, ni = 0u;
@@ -334,129 +328,30 @@ static void load_mrk_file(const char *mrk_path) {
     }
 }
 
-static int rtos_fs_find_first(uint32_t fn_addr, const char *dir_path, const char *pattern) {
-    uint32_t evt = 0u;
-    dcache_clean(g_find_buf, sizeof(g_find_buf));
-    g_fs_tid = os_get_tid();
-    g_fs_err = -1;
-    os_clr_evt();
-    ((void (*)(int, void (*)(int), void *, const char *, const char *))(uintptr_t)fn_addr)(
-        (int)'A', fs_close_cb, g_find_buf, dir_path, pattern
-    );
-    os_wait_evt(ZQV24_FS_EVT_MASK, &evt, -1);
-    dcache_clean(g_find_buf, sizeof(g_find_buf));
-    return g_fs_err;
-}
-
-static int rtos_fs_find_next(uint32_t fn_addr) {
-    uint32_t evt = 0u;
-    dcache_clean(g_find_buf, sizeof(g_find_buf));
-    g_fs_tid = os_get_tid();
-    g_fs_err = -1;
-    os_clr_evt();
-    ((void (*)(int, void (*)(int), void *))(uintptr_t)fn_addr)(
-        (int)'A', fs_close_cb, g_find_buf
-    );
-    os_wait_evt(ZQV24_FS_EVT_MASK, &evt, -1);
-    dcache_clean(g_find_buf, sizeof(g_find_buf));
-    return g_fs_err;
-}
-
-static void scan_dcim_folder(const char *folder_name) {
-    char dir_path[40];
-    uint32_t di = 0u, k = 0u;
-    const char *pre = "A:\\DCIM\\";
-    uint32_t ring_wr = 0u, ring_total = 0u;
-    uint32_t guard;
-
-    while (pre[k]) dir_path[di++] = pre[k++];
-    for (k = 0u; folder_name[k] != '\0' && di + 1u < sizeof(dir_path); k++) {
-        dir_path[di++] = folder_name[k];
-    }
-    dir_path[di] = '\0';
-
-    if (rtos_fs_find_first(ADDR_FS_FIND_FIRST, dir_path, "*.JPG") != 0) return;
-
-    /* Ring-buffer into g_share_files so we always capture the latest 64 JPEGs */
-    for (guard = 0u; guard < 1024u; guard++) {
-        const char *fname = (const char *)(g_find_buf + 2u);
-        uint32_t fsz = read_le32_unaligned(g_find_buf + 0x34u);
-        if (fname[0] != '\0' && fname[0] != '.') {
-            zqv24_share_file_t *dst = &g_share_files[ring_wr];
-            uint32_t pi = 0u, ni = 0u;
-            for (k = 0u; k < di && pi + 1u < sizeof(dst->path); k++) dst->path[pi++] = dir_path[k];
-            if (pi + 1u < sizeof(dst->path)) dst->path[pi++] = '\\';
-            while (fname[ni] != '\0' && ni + 1u < sizeof(dst->name) && pi + 1u < sizeof(dst->path)) {
-                dst->name[ni] = fname[ni];
-                dst->path[pi++] = fname[ni];
-                ni++;
-            }
-            dst->name[ni] = '\0';
-            dst->path[pi] = '\0';
-            dst->size = fsz;
-            dst->crc32 = 0u;
-            dst->offset = 0u;
-            dst->selected = 1u;
-            ring_wr = (ring_wr + 1u) % ZQV24_MAX_SHARE_FILES;
-            ring_total++;
+static void load_from_wifi_ram_table(void) {
+    uint32_t cnt = *(const volatile uint32_t *)(uintptr_t)ADDR_WIFI_PHOTO_CNT;
+    const volatile uint8_t *base = (const volatile uint8_t *)(uintptr_t)ADDR_WIFI_PHOTO_TBL;
+    if (cnt == 0u || cnt > 30000u) return;
+    /* Take up to 64 newest entries from X100F's own Wi-Fi RAM index (zero FS calls!) */
+    for (uint32_t i = cnt; i > 0u && g_share_count < ZQV24_MAX_SHARE_FILES; i--) {
+        const volatile uint8_t *ent = base + (i - 1u) * 60u;
+        char full[64];
+        const char *pre = "A:\\DCIM\\100_FUJI\\";
+        uint32_t fi = 0u, k = 0u, nlen = 0u;
+        uint32_t sz = *(const volatile uint32_t *)(const volatile void *)(ent + 36u);
+        if (ent[0] < '0' || ent[0] > 'Z') continue;
+        while (pre[k]) full[fi++] = pre[k++];
+        while (nlen < 15u && ent[nlen] != 0u && fi + 1u < sizeof(full)) {
+            char c = (char)ent[nlen++];
+            full[fi++] = c;
         }
-        if (rtos_fs_find_next(ADDR_FS_FIND_NEXT) != 0) break;
-    }
-
-    if (ring_total == 0u) return;
-    g_share_count = (ring_total < ZQV24_MAX_SHARE_FILES) ? ring_total : ZQV24_MAX_SHARE_FILES;
-
-    /* Reorder newest-first (most recently shot photo at index 0) */
-    if (ring_total > ZQV24_MAX_SHARE_FILES) {
-        /* Rotate ring so oldest is at 0, then reverse */
-        uint32_t rot = ring_wr;
-        uint32_t a, b;
-        /* Reverse [0..rot-1], [rot..N-1], then whole array -> oldest..newest;
-           to get newest..oldest, reverse [0..rot-1] and [rot..N-1] only! */
-        for (a = 0u, b = rot; a + 1u < b; a++, b--) {
-            zqv24_share_file_t tmp = g_share_files[a];
-            g_share_files[a] = g_share_files[b - 1u];
-            g_share_files[b - 1u] = tmp;
+        full[fi] = '\0';
+        if (nlen >= 5u &&
+            (full[fi - 3u] == 'J' || full[fi - 3u] == 'j') &&
+            (full[fi - 2u] == 'P' || full[fi - 2u] == 'p') &&
+            (full[fi - 1u] == 'G' || full[fi - 1u] == 'g')) {
+            add_share_path_sz(full, sz);
         }
-        for (a = rot, b = ZQV24_MAX_SHARE_FILES; a + 1u < b; a++, b--) {
-            zqv24_share_file_t tmp = g_share_files[a];
-            g_share_files[a] = g_share_files[b - 1u];
-            g_share_files[b - 1u] = tmp;
-        }
-    } else {
-        uint32_t a, b;
-        for (a = 0u, b = g_share_count; a + 1u < b; a++, b--) {
-            zqv24_share_file_t tmp = g_share_files[a];
-            g_share_files[a] = g_share_files[b - 1u];
-            g_share_files[b - 1u] = tmp;
-        }
-    }
-}
-
-static void scan_dcim_auto(void) {
-    char last_folder[16];
-    uint32_t guard;
-    last_folder[0] = '\0';
-
-    /* Find the latest DCF subfolder under A:\DCIM (e.g. 100_FUJI, 101_FUJI...) */
-    if (rtos_fs_find_first(ADDR_FS_FIND_DIR_FIRST, "A:\\DCIM", "*") == 0) {
-        for (guard = 0u; guard < 64u; guard++) {
-            const char *dname = (const char *)(g_find_buf + 2u);
-            if (dname[0] >= '1' && dname[0] <= '9') {
-                uint32_t i = 0u;
-                while (dname[i] != '\0' && i + 1u < sizeof(last_folder)) {
-                    last_folder[i] = dname[i];
-                    i++;
-                }
-                last_folder[i] = '\0';
-            }
-            if (rtos_fs_find_next(ADDR_FS_FIND_DIR_NEXT) != 0) break;
-        }
-    }
-    if (last_folder[0] != '\0') {
-        scan_dcim_folder(last_folder);
-    } else {
-        scan_dcim_folder("100_FUJI");
     }
 }
 
@@ -508,8 +403,19 @@ static void refresh_share_list(void) {
     }
     if (g_share_count > 0u) return;
 
-    /* 4. Zero-setup default: automatically scan latest 64 JPEGs in A:\DCIM\ */
-    scan_dcim_auto();
+    /* 4. Zero-FS fallback: read X100F's own Wi-Fi RAM photo table if populated */
+    load_from_wifi_ram_table();
+}
+
+static int req_needs_share_list(const char *req) {
+    /* Only load photo list for /list.json, /img/, /dl/, /all.zip (never on / or Captive Portal) */
+    if (req[0] != 'G' || req[1] != 'E' || req[2] != 'T' || req[3] != ' ') return 0;
+    if (req[4] != '/') return 0;
+    if (req[5] == 'l' && req[6] == 'i' && req[7] == 's' && req[8] == 't') return 1;
+    if (req[5] == 'i' && req[6] == 'm' && req[7] == 'g' && req[8] == '/') return 1;
+    if (req[5] == 'd' && req[6] == 'l' && req[7] == '/') return 1;
+    if (req[5] == 'a' && req[6] == 'l' && req[7] == 'l' && req[8] == '.') return 1;
+    return 0;
 }
 
 /* --- Treck Socket Callbacks (post lightweight IPC msg to Task 0x66) --- */
@@ -642,7 +548,7 @@ void zqv24_rtos_handle_msg(uint32_t msg_id) {
                     }
                 }
                 if (got > 0) {
-                    if (!g_share_loaded) {
+                    if (!g_share_loaded && req_needs_share_list(g_http_req_buf)) {
                         refresh_share_list();
                         g_share_loaded = 1u;
                     }
