@@ -167,11 +167,11 @@ int main(int argc, char **argv) {
 
         /* 9. Test RGB565 LCD QR Card band renderer (top-down & OpenVG flip_y=1) */
         assert(zqv24_qr_encode_v3("WIFI:T:nopass;S:FUJIFILM-X100F-1234;;", qr) == 1);
-        /* 9. Test split-screen 300x300 large QR panel + 300x300 instructions panel */
+        /* 9. Test split-screen 300x300 Fujifilm OEM QR panel + 300x300 OEM info chrome panel */
         {
             uint16_t band_td[ZQV24_PANEL_W * ZQV24_CARD_BAND_H];
             uint16_t band_vg[ZQV24_PANEL_W * ZQV24_CARD_BAND_H];
-            uint32_t text_lit = 0u;
+            uint32_t amber_lit = 0u;
             for (uint32_t y = 0u; y < ZQV24_PANEL_H; y += ZQV24_CARD_BAND_H) {
                 uint32_t bh = ZQV24_PANEL_H - y;
                 if (bh > ZQV24_CARD_BAND_H) bh = ZQV24_CARD_BAND_H;
@@ -185,8 +185,8 @@ int main(int argc, char **argv) {
                     ) == 0);
                 }
                 if (y == 0u) {
-                    /* Top border (y=0) is cyan 0x3DFB */
-                    assert(band_td[0] == 0x3DFBu);
+                    /* Top edge center (x=150, y=0) is OEM neutral border 0x4A69 */
+                    assert(band_td[150u] == 0x4A69u);
                 }
                 if (12u >= y && 12u < y + bh) {
                     /* Quiet zone (y=12, x=20) is white 0xFFFF */
@@ -197,9 +197,9 @@ int main(int argc, char **argv) {
                     assert(band_td[(34u - y) * ZQV24_PANEL_W + 34u] == 0x0000u);
                 }
 
-                /* Also verify right-side 300x300 instructions panel */
-                zqv24_info_render_band_rgb565("FUJIFILM-X100F-1234", y, bh, 0, band_td);
-                zqv24_info_render_band_rgb565("FUJIFILM-X100F-1234", y, bh, 1, band_vg);
+                /* Also verify right-side 300x300 OEM charcoal chrome panel */
+                zqv24_info_render_band_rgb565(y, bh, 0, band_td);
+                zqv24_info_render_band_rgb565(y, bh, 1, band_vg);
                 for (uint32_t r = 0u; r < bh; r++) {
                     assert(memcmp(
                         band_td + r * ZQV24_PANEL_W,
@@ -208,22 +208,22 @@ int main(int argc, char **argv) {
                     ) == 0);
                 }
                 for (uint32_t i = 0u; i < bh * ZQV24_PANEL_W; i++) {
-                    if (band_td[i] == 0xFFFFu || band_td[i] == 0xFDE4u) text_lit++;
+                    if (band_td[i] == 0xF5A7u) amber_lit++;
                 }
             }
-            assert(text_lit > 1000u);
+            assert(amber_lit > 800u);
         }
 
-        /* 10. Test SEND VIA WI-FI header/footer RGB565 banner renderer */
+        /* 10. Test Fujifilm OEM picker header & Wi-Fi header/footer chrome renderers */
         {
             uint16_t hdr_td[ZQV24_CARD_W * ZQV24_CARD_BAND_H];
             uint16_t hdr_vg[ZQV24_CARD_W * ZQV24_CARD_BAND_H];
             uint32_t hdr_lit = 0u;
-            for (uint32_t y = 0u; y < 44u; y += ZQV24_CARD_BAND_H) {
-                uint32_t bh = 44u - y;
+            for (uint32_t y = 0u; y < 48u; y += ZQV24_CARD_BAND_H) {
+                uint32_t bh = 48u - y;
                 if (bh > ZQV24_CARD_BAND_H) bh = ZQV24_CARD_BAND_H;
-                zqv24_bar_render_band_rgb565("SEND VIA WI-FI", 2u, 0xFFFFu, "SELECT PHOTOS TO SHARE", 44u, 1, y, bh, 0, hdr_td);
-                zqv24_bar_render_band_rgb565("SEND VIA WI-FI", 2u, 0xFFFFu, "SELECT PHOTOS TO SHARE", 44u, 1, y, bh, 1, hdr_vg);
+                zqv24_bar_render_band_rgb565("SEND VIA WI-FI", 2u, 0xFFFFu, "SELECT PHOTOS TO SHARE", 48u, 1, y, bh, 0, hdr_td);
+                zqv24_bar_render_band_rgb565("SEND VIA WI-FI", 2u, 0xFFFFu, "SELECT PHOTOS TO SHARE", 48u, 1, y, bh, 1, hdr_vg);
                 for (uint32_t r = 0u; r < bh; r++) {
                     assert(memcmp(
                         hdr_td + r * ZQV24_CARD_W,
@@ -234,10 +234,12 @@ int main(int argc, char **argv) {
                 for (uint32_t i = 0u; i < bh * ZQV24_CARD_W; i++) {
                     if (hdr_td[i] == 0xFFFFu) hdr_lit++;
                 }
-                if (43u >= y && 43u < y + bh) {
-                    /* Bottom accent line of header is sky cyan 0x3DFB */
-                    assert(hdr_td[(43u - y) * ZQV24_CARD_W] == 0x3DFBu);
+                if (47u >= y && 47u < y + bh) {
+                    /* Bottom hairline of OEM header is silver gray 0x6B4D */
+                    assert(hdr_td[(47u - y) * ZQV24_CARD_W] == 0x6B4Du);
                 }
+                zqv24_oem_bar_band_rgb565(2u, 48u, y, bh, 0, hdr_td);
+                zqv24_oem_bar_band_rgb565(3u, 48u, y, bh, 1, hdr_vg);
             }
             assert(hdr_lit > 100u);
         }

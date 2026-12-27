@@ -79,15 +79,14 @@ int zqv24_qr_get_module(const uint8_t bits[ZQV24_QR_BUF_BYTES], uint32_t x, uint
 /* LCD/EVF OSD overlay dimensions (rendered in 8-row strips into 320x8 RGB565 buffer). */
 #define ZQV24_CARD_W       320u
 #define ZQV24_CARD_H       264u
-#define ZQV24_CARD_BAND_H  8u
+#define ZQV24_CARD_BAND_H  4u
 #define ZQV24_PANEL_W      300u
 #define ZQV24_PANEL_H      300u
 #define ZQV24_PANEL_GAP    16u
 
-/* Render horizontal band [y_top, y_top + band_h) of the left 300x300 large QR panel
- * (29x29 modules @ 8px = 232x232 + 32px white quiet zone + 2px cyan border)
- * into `out_rgb565` (stride ZQV24_PANEL_W).
- * Set `flip_y = 1` for OpenVG bottom-up pixel order (vgWritePixels), `0` for top-down. */
+/* Render horizontal band [y_top, y_top + band_h) of the left 300x300 rounded white QR panel
+ * (29x29 modules @ 8px = 232x232 + 32px white quiet zone + 1px OEM silver border)
+ * into `out_rgb565` (stride ZQV24_PANEL_W). */
 void zqv24_qr_render_band_rgb565(
     const uint8_t qr_bits[ZQV24_QR_BUF_BYTES],
     uint32_t y_top,
@@ -96,20 +95,32 @@ void zqv24_qr_render_band_rgb565(
     uint16_t *out_rgb565
 );
 
-/* Render horizontal band [y_top, y_top + band_h) of the right 300x300 instructions panel
- * (SSID, 192.168.0.1 at 3x scale, HTTP://192.168.0.1, [BACK] STOP WI-FI)
- * into `out_rgb565` (stride ZQV24_PANEL_W). */
+/* Render horizontal band [y_top, y_top + band_h) of the right 300x300 Fujifilm OEM
+ * dark charcoal card chrome (rounded border, amber step badges, recessed black SSID/IP boxes,
+ * divider). Text is stamped over it using X100F's native DynaType font rasterizer. */
 void zqv24_info_render_band_rgb565(
-    const char *ssid,
     uint32_t y_top,
     uint32_t band_h,
     int flip_y,
     uint16_t *out_rgb565
 );
 
-/* Render horizontal band [y_top, y_top + band_h) of a 320px-wide dark UI banner
- * (top header or bottom guide bar) into `out_rgb565`.
- * `accent_bottom`: 1 = cyan accent line on bottom edge (header), 0 = on top edge (footer). */
+/* Render horizontal band [y_top, y_top + band_h) of a 320px-wide Fujifilm OEM dark bar.
+ * `style`: 0 = plain dark charcoal, 1 = metallic top header + silver bottom hairline,
+ *          2 = top header left-cap with OEM white Wi-Fi icon,
+ *          3 = bottom footer + silver top hairline + white pill BACK badge,
+ *          4 = bottom footer plain (wings). */
+void zqv24_oem_bar_band_rgb565(
+    uint32_t style,
+    uint32_t bar_h,
+    uint32_t y_top,
+    uint32_t band_h,
+    int flip_y,
+    uint16_t *out_rgb565
+);
+
+/* Render horizontal band [y_top, y_top + band_h) of a 320px-wide Fujifilm OEM picker banner
+ * (metallic charcoal + silver hairline + crisp 5x7 text, safe on live picker). */
 void zqv24_bar_render_band_rgb565(
     const char *title,
     uint32_t title_scale,

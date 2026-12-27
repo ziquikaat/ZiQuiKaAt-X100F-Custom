@@ -72,7 +72,15 @@
 #define ADDR_VG_CLEAR           UINT32_C(0x00D2FC64)
 #define ADDR_VG_WRITE_PIXELS    UINT32_C(0x00D30B54)
 #define VG_SCISSORING           UINT32_C(0x1102)
+#define VG_SRGBA_8888           UINT32_C(1) /* Khronos OpenVG 1.1: 1=sRGBA_8888 (UI_RST native!) */
 #define VG_SRGB_565             UINT32_C(3) /* Khronos OpenVG 1.1: 3=sRGB_565 (4=sRGBA_5551!) */
+
+/* Native X100F DynaType FDL Font Rasterizer (official Fujifilm sans-serif UI font) */
+#define ADDR_RST_SET_STYLE      UINT32_C(0x025DB44C) /* int UI_RST_SetStyle(const x100f_rst_style_t *) */
+#define ADDR_RST_GET_FONT       UINT32_C(0x025DB824) /* int UI_RST_GetFont(const uint16_t *utf16, uint32_t out[3]) */
+#define ADDR_RST_RASTER         UINT32_C(0x025DB90C) /* int UI_RST_raster(const uint16_t *utf16, const x100f_rst_bmp_t *, uint32_t) */
+#define ADDR_RST_SCRATCH_BUF    UINT32_C(0x03168000) /* Stock 307,200 B (0x4B000) RGBA8888 scratch buffer */
+#define RST_SCRATCH_CAP         UINT32_C(0x0004B000)
 
 #define ADDR_SOFTAP_CFG         UINT32_C(0x0216E618) /* { const char *ssid; uint32_t len; ... } */
 #define ADDR_SOFTAP_CTX_PTR     UINT32_C(0x0227ADEC) /* *ptr + 4 = 32-byte SSID */
@@ -578,9 +586,168 @@ static void osd_draw_full_bar(
     }
 }
 
+typedef struct {
+    uint32_t font_w;
+    uint32_t font_h;
+    uint8_t  outline_on;
+    uint8_t  pad9[3];
+    uint32_t outline_w;
+    uint8_t  fg_rgba[4];
+    uint8_t  bg_rgba[4];
+    uint8_t  out_rgba[4];
+    uint8_t  bold;
+    uint8_t  italic;
+    uint8_t  underline;
+    uint8_t  pad1f;
+    uint32_t p23;
+    uint32_t p24;
+    uint32_t p47;
+} x100f_rst_style_t;
+
+typedef struct {
+    uint32_t buf_size;
+    void    *buf;
+    uint32_t pad_x;
+    uint32_t pad_y;
+} x100f_rst_bmp_t;
+
+static void osd_draw_oem_bar_row(
+    uint32_t surf_w,
+    uint32_t surf_h,
+    uint32_t bar_y_top,
+    uint32_t bar_h,
+    uint32_t left_style,
+    uint32_t mid_style,
+    uint32_t right_style
+) {
+    typedef void (*vg_write_fn)(const void *, int, uint32_t, int, int, int, int);
+    uint32_t y;
+    for (y = 0u; y < bar_h; y += ZQV24_CARD_BAND_H) {
+        uint32_t bh = bar_h - y;
+        int vg_dy;
+        uint32_t x;
+        if (bh > ZQV24_CARD_BAND_H) bh = ZQV24_CARD_BAND_H;
+        vg_dy = (int)(surf_h - (bar_y_top + y + bh));
+
+        /* Left 320px cap */
+        zqv24_oem_bar_band_rgb565(left_style, bar_h, y, bh, 1, g_v24_qr_strip);
+        ((vg_write_fn)(uintptr_t)ADDR_VG_WRITE_PIXELS)(
+            g_v24_qr_strip, (int)(ZQV24_CARD_W * 2u), VG_SRGB_565,
+            0, vg_dy, (int)((surf_w < ZQV24_CARD_W) ? surf_w : ZQV24_CARD_W), (int)bh
+        );
+
+        /* Middle fill if surf_w > 640 */
+        if (surf_w > ZQV24_CARD_W * 2u) {
+            zqv24_oem_bar_band_rgb565(mid_style, bar_h, y, bh, 1, g_v24_qr_strip);
+            for (x = ZQV24_CARD_W; x < surf_w - ZQV24_CARD_W; x += ZQV24_CARD_W) {
+                uint32_t w = (surf_w - ZQV24_CARD_W) - x;
+                if (w > ZQV24_CARD_W) w = ZQV24_CARD_W;
+                ((vg_write_fn)(uintptr_t)ADDR_VG_WRITE_PIXELS)(
+                    g_v24_qr_strip, (int)(ZQV24_CARD_W * 2u), VG_SRGB_565,
+                    (int)x, vg_dy, (int)w, (int)bh
+                );
+            }
+        }
+
+        /* Right 320px cap */
+        if (surf_w > ZQV24_CARD_W) {
+            uint32_t rx = (surf_w >= ZQV24_CARD_W * 2u) ? (surf_w - ZQV24_CARD_W) : ZQV24_CARD_W;
+            uint32_t rw = surf_w - rx;
+            zqv24_oem_bar_band_rgb565(right_style, bar_h, y, bh, 1, g_v24_qr_strip);
+            ((vg_write_fn)(uintptr_t)ADDR_VG_WRITE_PIXELS)(
+                g_v24_qr_strip, (int)(ZQV24_CARD_W * 2u), VG_SRGB_565,
+                (int)rx, vg_dy, (int)rw, (int)bh
+            );
+        }
+    }
+}
+
+static void osd_draw_native_text(
+    uint32_t surf_w,
+    uint32_t surf_h,
+    uint32_t x0,
+    uint32_t y_top,
+    uint32_t center_w,
+    const char *text,
+    uint32_t font_px,
+    uint32_t fg_rgb,
+    uint32_t bg_rgb
+) {
+    typedef int  (*rst_style_fn)(const x100f_rst_style_t *);
+    typedef int  (*rst_get_fn)(const uint16_t *, uint32_t *);
+    typedef int  (*rst_ras_fn)(const uint16_t *, const x100f_rst_bmp_t *, uint32_t);
+    typedef void (*vg_write_fn)(const void *, int, uint32_t, int, int, int, int);
+
+    uint16_t u16[48];
+    x100f_rst_style_t st;
+    x100f_rst_bmp_t bmp;
+    uint32_t metrics[3];
+    uint32_t i, w, h, total, draw_x;
+    uint32_t *pix;
+    uint32_t bg_word;
+    uint8_t *stp = (uint8_t *)&st;
+
+    if (!text || text[0] == '\0') return;
+    for (i = 0u; i < 47u && text[i] != '\0'; i++) {
+        u16[i] = (uint16_t)(uint8_t)text[i];
+    }
+    u16[i] = 0u;
+
+    for (i = 0u; i < sizeof(st); i++) stp[i] = 0u;
+    st.font_w = font_px;
+    st.font_h = font_px;
+    st.fg_rgba[0] = (uint8_t)((fg_rgb >> 16) & 0xFFu);
+    st.fg_rgba[1] = (uint8_t)((fg_rgb >> 8) & 0xFFu);
+    st.fg_rgba[2] = (uint8_t)(fg_rgb & 0xFFu);
+    st.fg_rgba[3] = 0xFFu;
+    st.bg_rgba[0] = (uint8_t)((bg_rgb >> 16) & 0xFFu);
+    st.bg_rgba[1] = (uint8_t)((bg_rgb >> 8) & 0xFFu);
+    st.bg_rgba[2] = (uint8_t)(bg_rgb & 0xFFu);
+    st.bg_rgba[3] = 0xFFu;
+    st.p47 = 2u;
+
+    if (!((rst_style_fn)(uintptr_t)ADDR_RST_SET_STYLE)(&st)) return;
+    metrics[0] = 0u; metrics[1] = 0u; metrics[2] = 0u;
+    if (!((rst_get_fn)(uintptr_t)ADDR_RST_GET_FONT)(u16, metrics)) return;
+    w = metrics[0];
+    h = metrics[1];
+    if (w == 0u || h == 0u || w > surf_w || y_top + h > surf_h) return;
+    total = w * h;
+    if (total > (RST_SCRATCH_CAP / 4u)) return;
+
+    pix = (uint32_t *)(uintptr_t)ADDR_RST_SCRATCH_BUF;
+    bg_word = (bg_rgb << 8) | 0xFFu; /* VG_sRGBA_8888 little-endian: [A, B, G, R] */
+    for (i = 0u; i < total; i++) pix[i] = bg_word;
+
+    bmp.buf_size = total * 4u;
+    bmp.buf = pix;
+    bmp.pad_x = 0u;
+    bmp.pad_y = 0u;
+    if (!((rst_ras_fn)(uintptr_t)ADDR_RST_RASTER)(u16, &bmp, 0u)) return;
+
+    /* Flip rows vertically in-place for OpenVG bottom-up vgWritePixels */
+    for (i = 0u; i < h / 2u; i++) {
+        uint32_t *top_row = pix + i * w;
+        uint32_t *bot_row = pix + (h - 1u - i) * w;
+        uint32_t c;
+        for (c = 0u; c < w; c++) {
+            uint32_t tmp = top_row[c];
+            top_row[c] = bot_row[c];
+            bot_row[c] = tmp;
+        }
+    }
+
+    draw_x = (center_w > 0u && center_w > w) ? (x0 + (center_w - w) / 2u) : x0;
+    if (draw_x + w > surf_w) draw_x = surf_w - w;
+    ((vg_write_fn)(uintptr_t)ADDR_VG_WRITE_PIXELS)(
+        pix, (int)(w * 4u), VG_SRGBA_8888,
+        (int)draw_x, (int)(surf_h - (y_top + h)), (int)w, (int)h
+    );
+}
+
 void zqv24_osd_draw_qr(uint32_t surf_w, uint32_t surf_h) {
     int saved_scissor;
-    uint32_t dx, dy_top, y;
+    uint32_t dy_top, y;
     uint8_t qr_on = g_v24_qr_ready;
     uint8_t picker_on = (uint8_t)(
         !qr_on && g_v24_send_after_dpof &&
@@ -601,28 +768,32 @@ void zqv24_osd_draw_qr(uint32_t surf_w, uint32_t surf_h) {
 
     if (picker_on) {
         /* Cover exact stock "PRINT ORDER (DPOF)" header bar (y=34..82, 48px tall)
-         * with opaque VG_sRGB_565 dark slate; leave stock bottom "< > FRAME  OK SET" clean. */
+         * with Fujifilm OEM metallic charcoal + silver hairline; leave stock bottom clean. */
         osd_draw_full_bar(
             surf_w, surf_h, 34u, 48u, 1,
             "SEND VIA WI-FI", 2u, 0xFFFFu, "[UP] SELECT PHOTO   [OK] START WI-FI"
         );
     } else {
         uint32_t total_w = ZQV24_PANEL_W * 2u + ZQV24_PANEL_GAP;
-        uint32_t left_x, right_x;
+        uint32_t left_x, right_x, ftr_y;
         int split_ok = (surf_w >= total_w);
+        const char *show_ssid = (g_v24_ssid[0] != '\0') ? g_v24_ssid : "FUJIFILM-X100F";
 
-        /* Wipe stock "WIRELESS COMMUNICATION / START UP / HELP" clutter completely */
+        /* 1. Wipe stock "WIRELESS COMMUNICATION / START UP / HELP" clutter completely */
         ((vg_clear_fn)(uintptr_t)ADDR_VG_CLEAR)(0, 0, (int)surf_w, (int)surf_h);
 
-        /* Clean full-width top header */
-        osd_draw_full_bar(
-            surf_w, surf_h, 0u, 44u, 1,
-            "SEND VIA WI-FI", 2u, 0x3DFBu, NULL
-        );
+        /* 2. OEM Metallic Top Header Bar (y = 0..48) with white Wi-Fi icon + green AP LED */
+        osd_draw_oem_bar_row(surf_w, surf_h, 0u, 48u, 2u, 1u, 5u);
+        osd_draw_native_text(surf_w, surf_h, 62u, 12u, 0u, "SEND VIA WI-FI", 22u, 0xF8F8F8u, 0x252525u);
+        if (surf_w >= 500u) {
+            osd_draw_native_text(surf_w, surf_h, surf_w - 102u, 16u, 0u, "AP READY", 14u, 0xB8B8B8u, 0x252525u);
+        }
 
-        dy_top = (surf_h > 44u + ZQV24_PANEL_H)
-            ? (44u + (surf_h - 44u - ZQV24_PANEL_H) / 2u)
-            : 44u;
+        /* 3. Split-screen 300x300 QR card (left) + 300x300 OEM charcoal card (right) */
+        ftr_y = (surf_h > 48u) ? (surf_h - 48u) : 0u;
+        dy_top = (ftr_y > 48u + ZQV24_PANEL_H)
+            ? (48u + (ftr_y - 48u - ZQV24_PANEL_H) / 2u)
+            : 48u;
         left_x = split_ok
             ? ((surf_w - total_w) / 2u)
             : ((surf_w > ZQV24_PANEL_W) ? ((surf_w - ZQV24_PANEL_W) / 2u) : 0u);
@@ -634,37 +805,45 @@ void zqv24_osd_draw_qr(uint32_t surf_w, uint32_t surf_h) {
             if (bh > ZQV24_CARD_BAND_H) bh = ZQV24_CARD_BAND_H;
             vg_dy = (int)(surf_h - (dy_top + y + bh));
 
-            /* Left half: giant 300x300 QR panel (232x232 QR @ 8px/module + 32px quiet zone) */
-            zqv24_qr_render_band_rgb565(
-                g_v24_qr_bits, y, bh, 1 /* OpenVG bottom-up */, g_v24_qr_strip
-            );
+            zqv24_qr_render_band_rgb565(g_v24_qr_bits, y, bh, 1, g_v24_qr_strip);
             ((vg_write_fn)(uintptr_t)ADDR_VG_WRITE_PIXELS)(
-                g_v24_qr_strip,
-                (int)(ZQV24_PANEL_W * 2u),
-                VG_SRGB_565,
-                (int)left_x,
-                vg_dy,
-                (int)ZQV24_PANEL_W,
-                (int)bh
+                g_v24_qr_strip, (int)(ZQV24_PANEL_W * 2u), VG_SRGB_565,
+                (int)left_x, vg_dy, (int)ZQV24_PANEL_W, (int)bh
             );
 
-            /* Right half: 300x300 instructions panel (SSID, 192.168.0.1 @ 3x, [BACK] STOP WI-FI) */
             if (split_ok) {
-                zqv24_info_render_band_rgb565(
-                    g_v24_ssid, y, bh, 1 /* OpenVG bottom-up */, g_v24_qr_strip
-                );
+                zqv24_info_render_band_rgb565(y, bh, 1, g_v24_qr_strip);
                 ((vg_write_fn)(uintptr_t)ADDR_VG_WRITE_PIXELS)(
-                    g_v24_qr_strip,
-                    (int)(ZQV24_PANEL_W * 2u),
-                    VG_SRGB_565,
-                    (int)right_x,
-                    vg_dy,
-                    (int)ZQV24_PANEL_W,
-                    (int)bh
+                    g_v24_qr_strip, (int)(ZQV24_PANEL_W * 2u), VG_SRGB_565,
+                    (int)right_x, vg_dy, (int)ZQV24_PANEL_W, (int)bh
                 );
             }
         }
-        (void)dx;
+
+        /* 4. Stamp official Fujifilm DynaType anti-aliased text onto right card */
+        if (split_ok) {
+            osd_draw_native_text(surf_w, surf_h, right_x + 16u, dy_top + 19u, 24u, "1", 17u, 0x101010u, 0xF2B63Au);
+            osd_draw_native_text(surf_w, surf_h, right_x + 48u, dy_top + 18u, 0u,  "JOIN WI-FI", 20u, 0xF8F8F8u, 0x1E1E1Eu);
+            osd_draw_native_text(surf_w, surf_h, right_x + 16u, dy_top + 46u, 0u,  "SCAN QR CODE OR SELECT:", 13u, 0xA8A8A8u, 0x1E1E1Eu);
+            osd_draw_native_text(surf_w, surf_h, right_x + 14u, dy_top + 74u, 272u, show_ssid, 20u, 0xF8F8F8u, 0x0E0E0Eu);
+            osd_draw_native_text(surf_w, surf_h, right_x + 16u, dy_top + 109u, 0u, "OPEN NETWORK - NO PASSWORD", 13u, 0xA8A8A8u, 0x1E1E1Eu);
+
+            osd_draw_native_text(surf_w, surf_h, right_x + 16u, dy_top + 149u, 24u, "2", 17u, 0x101010u, 0xF2B63Au);
+            osd_draw_native_text(surf_w, surf_h, right_x + 48u, dy_top + 148u, 0u,  "OPEN BROWSER", 20u, 0xF8F8F8u, 0x1E1E1Eu);
+            osd_draw_native_text(surf_w, surf_h, right_x + 14u, dy_top + 190u, 272u, "192.168.0.1", 32u, 0xF2B63Au, 0x0E0E0Eu);
+            osd_draw_native_text(surf_w, surf_h, right_x, dy_top + 240u, ZQV24_PANEL_W, "http://192.168.0.1", 18u, 0xF8F8F8u, 0x1E1E1Eu);
+            osd_draw_native_text(surf_w, surf_h, right_x, dy_top + 266u, ZQV24_PANEL_W, "Download photos or all.zip", 14u, 0xA8A8A8u, 0x1E1E1Eu);
+        }
+
+        /* 5. Authentic Fujifilm Bottom Footer Bar with white pill BACK capsule */
+        if (ftr_y > 0u) {
+            osd_draw_oem_bar_row(surf_w, surf_h, ftr_y, 48u, 3u, 4u, 4u);
+            osd_draw_native_text(surf_w, surf_h, 20u, ftr_y + 16u, 74u, "BACK", 16u, 0x101010u, 0xF8F8F8u);
+            osd_draw_native_text(surf_w, surf_h, 104u, ftr_y + 15u, 0u, "STOP WI-FI", 19u, 0xF8F8F8u, 0x181818u);
+            if (surf_w >= 540u) {
+                osd_draw_native_text(surf_w, surf_h, surf_w - 196u, ftr_y + 17u, 0u, "STAY ON UNTIL BACK", 14u, 0xA8A8A8u, 0x181818u);
+            }
+        }
     }
 
     if (saved_scissor) {

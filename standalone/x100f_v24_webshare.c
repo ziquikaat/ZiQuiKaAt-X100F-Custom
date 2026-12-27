@@ -900,6 +900,44 @@ static void qr_draw_text_row(
     }
 }
 
+/* Integer rounded-rect row helper (0 float/VFP). Draws horizontal slice `y` of rect [x0..x0+w, y0..y0+h). */
+static void oem_draw_rrect_row(
+    uint16_t *row,
+    uint32_t row_w,
+    uint32_t y,
+    uint32_t x0,
+    uint32_t y0,
+    uint32_t w,
+    uint32_t h,
+    uint32_t rad,
+    uint16_t fill_c,
+    int has_border,
+    uint16_t bdr_c
+) {
+    uint32_t dy, cy, dx;
+    if (y < y0 || y >= y0 + h) return;
+    dy = y - y0;
+    cy = (dy < (h - 1u - dy)) ? dy : (h - 1u - dy);
+    for (dx = 0u; dx < w; dx++) {
+        uint32_t px = x0 + dx;
+        uint32_t cx;
+        int is_bdr;
+        if (px >= row_w) break;
+        cx = (dx < (w - 1u - dx)) ? dx : (w - 1u - dx);
+        if (rad > 0u && cx < rad && cy < rad) {
+            uint32_t rx = rad - 1u - cx;
+            uint32_t ry = rad - 1u - cy;
+            uint32_t d2 = rx * rx + ry * ry;
+            uint32_t r1 = rad - 1u;
+            if (d2 > r1 * r1 + rad) continue;
+            is_bdr = has_border && (rad >= 2u) && (d2 >= (rad - 2u) * (rad - 2u));
+        } else {
+            is_bdr = has_border && (dx == 0u || dx + 1u == w || dy == 0u || dy + 1u == h);
+        }
+        row[px] = is_bdr ? bdr_c : fill_c;
+    }
+}
+
 void zqv24_qr_render_band_rgb565(
     const uint8_t qr_bits[ZQV24_QR_BUF_BYTES],
     uint32_t y_top,
@@ -907,9 +945,10 @@ void zqv24_qr_render_band_rgb565(
     int flip_y,
     uint16_t *out_rgb565
 ) {
-    /* Left half of LCD: 300x300 panel with 2px cyan border, 32px (4.0-module) white quiet zone,
-     * and 29x29 QR modules at 8px each = 232x232 px (x=34..265, y=34..265). */
-    const uint16_t col_border = 0x3DFBu; /* #38BDF8 sky cyan */
+    /* Left half of LCD: 300x300 rounded white card on #101010 canvas with 1px #4E4E4E OEM border,
+     * 34px (4.25-module) white quiet zone, and 29x29 QR @ 8px/module = 232x232 px. */
+    const uint16_t col_canvas = 0x1082u; /* #101010 matte black */
+    const uint16_t col_border = 0x4A69u; /* #4E4E4E OEM neutral gray */
     const uint16_t col_white  = 0xFFFFu; /* #FFFFFF */
     const uint16_t col_black  = 0x0000u; /* #000000 */
     const uint32_t qr_x0 = 34u;
@@ -924,20 +963,11 @@ void zqv24_qr_render_band_rgb565(
         uint32_t dst_row = flip_y ? (band_h - 1u - r) : r;
         uint16_t *row = out_rgb565 + dst_row * ZQV24_PANEL_W;
         uint32_t x;
-        int is_h_border = (y < 2u || (y + 2u >= ZQV24_PANEL_H && y < ZQV24_PANEL_H));
 
-        if (y >= ZQV24_PANEL_H) {
-            for (x = 0u; x < ZQV24_PANEL_W; x++) row[x] = col_white;
-            continue;
-        }
+        for (x = 0u; x < ZQV24_PANEL_W; x++) row[x] = col_canvas;
+        if (y >= ZQV24_PANEL_H) continue;
 
-        for (x = 0u; x < ZQV24_PANEL_W; x++) {
-            if (is_h_border || x < 2u || x + 2u >= ZQV24_PANEL_W) {
-                row[x] = col_border;
-            } else {
-                row[x] = col_white;
-            }
-        }
+        oem_draw_rrect_row(row, ZQV24_PANEL_W, y, 0u, 0u, ZQV24_PANEL_W, ZQV24_PANEL_H, 6u, col_white, 1, col_border);
 
         if (qr_bits && y >= qr_y0 && y < qr_y0 + ZQV24_QR_SIZE * qr_px) {
             uint32_t my = (y - qr_y0) / qr_px;
@@ -954,22 +984,21 @@ void zqv24_qr_render_band_rgb565(
 }
 
 void zqv24_info_render_band_rgb565(
-    const char *ssid,
     uint32_t y_top,
     uint32_t band_h,
     int flip_y,
     uint16_t *out_rgb565
 ) {
-    /* Right half of LCD: 300x300 dark slate instructions card with large typography. */
-    const uint16_t col_bg      = 0x0882u; /* #0E1117 dark slate */
-    const uint16_t col_border  = 0x3DFBu; /* #38BDF8 sky cyan */
-    const uint16_t col_divider = 0x320Au; /* #334155 subtle divider */
-    const uint16_t col_white   = 0xFFFFu; /* #FFFFFF */
-    const uint16_t col_muted   = 0xCE79u; /* #CCD0CC light gray */
-    const uint16_t col_amber   = 0xFDE4u; /* #FBBF24 warm amber */
-    const char *show_ssid = (ssid && ssid[0] != '\0') ? ssid : "FUJIFILM-X100F";
-    uint32_t ssid_scale = (qr_cstr_len(show_ssid) <= 23u) ? 2u : 1u;
-    uint32_t ssid_y = (ssid_scale == 2u) ? 56u : 60u;
+    /* Right half of LCD: 300x300 Fujifilm OEM dark charcoal card (#1E1E1E) with rounded border,
+     * warm Fujifilm amber step badges (1, 2), recessed black SSID/IP boxes (#0E0E0E), and divider.
+     * Official anti-aliased Fujifilm DynaType text is blitted over these boxes in zqv24_osd_draw_qr. */
+    const uint16_t col_canvas    = 0x1082u; /* #101010 matte black */
+    const uint16_t col_panel_bg  = 0x18E3u; /* #1E1E1E Fujifilm dark charcoal */
+    const uint16_t col_panel_bdr = 0x4A69u; /* #4E4E4E OEM neutral gray */
+    const uint16_t col_inset_bg  = 0x0861u; /* #0E0E0E recessed black bar */
+    const uint16_t col_inset_bdr = 0x39E7u; /* #3A3A3A recessed border */
+    const uint16_t col_divider   = 0x31A6u; /* #363636 subtle divider */
+    const uint16_t col_amber     = 0xF5A7u; /* #F2B63A Fujifilm warm gold/amber */
     uint32_t r;
 
     if (!out_rgb565 || band_h == 0u) return;
@@ -979,36 +1008,92 @@ void zqv24_info_render_band_rgb565(
         uint32_t dst_row = flip_y ? (band_h - 1u - r) : r;
         uint16_t *row = out_rgb565 + dst_row * ZQV24_PANEL_W;
         uint32_t x;
-        int is_h_border = (y < 2u || (y + 2u >= ZQV24_PANEL_H && y < ZQV24_PANEL_H));
 
-        if (y >= ZQV24_PANEL_H) {
-            for (x = 0u; x < ZQV24_PANEL_W; x++) row[x] = col_bg;
-            continue;
+        for (x = 0u; x < ZQV24_PANEL_W; x++) row[x] = col_canvas;
+        if (y >= ZQV24_PANEL_H) continue;
+
+        /* Outer OEM charcoal rounded card */
+        oem_draw_rrect_row(row, ZQV24_PANEL_W, y, 0u, 0u, ZQV24_PANEL_W, ZQV24_PANEL_H, 6u, col_panel_bg, 1, col_panel_bdr);
+
+        /* Step 1 amber badge (16, 16, 24x24) + recessed black SSID bar (14, 66, 272x36) */
+        oem_draw_rrect_row(row, ZQV24_PANEL_W, y, 16u, 16u, 24u, 24u, 4u, col_amber, 0, 0u);
+        oem_draw_rrect_row(row, ZQV24_PANEL_W, y, 14u, 66u, 272u, 36u, 4u, col_inset_bg, 1, col_inset_bdr);
+
+        /* Subtle divider at y = 132 */
+        if (y == 132u) {
+            for (x = 16u; x < ZQV24_PANEL_W - 16u; x++) row[x] = col_divider;
         }
 
-        for (x = 0u; x < ZQV24_PANEL_W; x++) {
-            if (is_h_border || x < 2u || x + 2u >= ZQV24_PANEL_W) {
-                row[x] = col_border;
+        /* Step 2 amber badge (16, 146, 24x24) + recessed black IP box (14, 180, 272x52) */
+        oem_draw_rrect_row(row, ZQV24_PANEL_W, y, 16u, 146u, 24u, 24u, 4u, col_amber, 0, 0u);
+        oem_draw_rrect_row(row, ZQV24_PANEL_W, y, 14u, 180u, 272u, 52u, 4u, col_inset_bg, 1, col_inset_bdr);
+    }
+}
+
+void zqv24_oem_bar_band_rgb565(
+    uint32_t style,
+    uint32_t bar_h,
+    uint32_t y_top,
+    uint32_t band_h,
+    int flip_y,
+    uint16_t *out_rgb565
+) {
+    const uint16_t col_hdr_line = 0x6B4Du; /* #686868 OEM silver hairline */
+    const uint16_t col_ftr_bg   = 0x18C3u; /* #181818 bottom bar */
+    const uint16_t col_ftr_line = 0x4A49u; /* #484848 bottom top hairline */
+    const uint16_t col_white    = 0xF7BEu; /* #F8F8F8 crisp Fujifilm white */
+    const uint16_t col_black    = 0x0000u;
+    const uint16_t col_green    = 0x4E90u; /* #48D080 subtle ready LED */
+    uint32_t r;
+
+    if (!out_rgb565 || band_h == 0u || bar_h == 0u) return;
+
+    for (r = 0u; r < band_h; r++) {
+        uint32_t y = y_top + r;
+        uint32_t dst_row = flip_y ? (band_h - 1u - r) : r;
+        uint16_t *row = out_rgb565 + dst_row * ZQV24_CARD_W;
+        uint32_t x;
+        uint16_t fill = col_ftr_bg;
+
+        if (style == 1u || style == 2u || style == 5u) {
+            /* Metallic Fujifilm charcoal gradient (#2E2E2E -> #1C1C1C) + 1px silver bottom hairline */
+            if (y + 1u == bar_h) {
+                fill = col_hdr_line;
             } else {
-                row[x] = col_bg;
+                uint32_t v = 46u - ((18u * y) / bar_h);
+                fill = (uint16_t)(((v >> 3) << 11) | ((v >> 2) << 5) | (v >> 3));
             }
+        } else if (style == 3u || style == 4u) {
+            fill = (y == 0u) ? col_ftr_line : col_ftr_bg;
         }
 
-        if (y == 102u || y == 228u) {
-            for (x = 18u; x < ZQV24_PANEL_W - 18u; x++) row[x] = col_divider;
+        for (x = 0u; x < ZQV24_CARD_W; x++) row[x] = fill;
+        if (y >= bar_h) continue;
+
+        if (style == 2u) {
+            /* OEM white rounded-square Wi-Fi icon at (20, 13, 30x22) */
+            oem_draw_rrect_row(row, ZQV24_CARD_W, y, 20u, 13u, 30u, 22u, 4u, col_white, 0, 0u);
+            if (y >= 15u && y <= 33u) {
+                int dy = (int)y - 30;
+                int dx;
+                for (dx = -12; dx <= 12; dx++) {
+                    int adx = (dx < 0) ? -dx : dx;
+                    if (dy <= 1 && adx <= (-dy) + 2) {
+                        int d2 = dx * dx + dy * dy;
+                        if (d2 <= 4 || (d2 >= 22 && d2 <= 40) ||
+                            (d2 >= 72 && d2 <= 104) || (d2 >= 148 && d2 <= 190)) {
+                            row[35 + dx] = col_black;
+                        }
+                    }
+                }
+            }
+        } else if (style == 5u) {
+            /* Right-side header cap: subtle green AP READY LED dot at (202, 19, 10x10) */
+            oem_draw_rrect_row(row, ZQV24_CARD_W, y, 202u, 19u, 10u, 10u, 5u, col_green, 0, 0u);
+        } else if (style == 3u) {
+            /* Authentic Fujifilm white pill BACK capsule at (20, 12, 74x24) */
+            oem_draw_rrect_row(row, ZQV24_CARD_W, y, 20u, 12u, 74u, 24u, 10u, col_white, 0, 0u);
         }
-
-        qr_draw_text_row(row, ZQV24_PANEL_W, y, "1. SCAN QR", 18u, 2u, col_border);
-        qr_draw_text_row(row, ZQV24_PANEL_W, y, "OR CONNECT TO WI-FI:", 40u, 1u, col_muted);
-        qr_draw_text_row(row, ZQV24_PANEL_W, y, show_ssid, ssid_y, ssid_scale, col_white);
-        qr_draw_text_row(row, ZQV24_PANEL_W, y, "OPEN WI-FI (NO PASSWORD)", 78u, 1u, col_muted);
-
-        qr_draw_text_row(row, ZQV24_PANEL_W, y, "2. OPEN BROWSER", 120u, 2u, col_border);
-        qr_draw_text_row(row, ZQV24_PANEL_W, y, "192.168.0.1", 148u, 3u, col_white);
-        qr_draw_text_row(row, ZQV24_PANEL_W, y, "HTTP://192.168.0.1", 180u, 2u, col_border);
-        qr_draw_text_row(row, ZQV24_PANEL_W, y, "DOWNLOAD PHOTOS OR ZIP", 204u, 1u, col_muted);
-
-        qr_draw_text_row(row, ZQV24_PANEL_W, y, "[BACK] STOP WI-FI", 252u, 2u, col_amber);
     }
 }
 
@@ -1024,9 +1109,9 @@ void zqv24_bar_render_band_rgb565(
     int flip_y,
     uint16_t *out_rgb565
 ) {
-    const uint16_t col_bg     = 0x0882u; /* #0E1117 dark slate */
-    const uint16_t col_accent = 0x3DFBu; /* #38BDF8 sky cyan */
-    const uint16_t col_sub    = 0xCE79u; /* #CCD0CC light gray */
+    /* Fujifilm OEM metallic charcoal picker header + 1px silver hairline (matches stock X100F UI) */
+    const uint16_t col_line = 0x6B4Du; /* #686868 OEM silver hairline */
+    const uint16_t col_sub  = 0xF5A7u; /* #F2B63A Fujifilm warm amber guide */
     uint32_t r;
     uint32_t t_h = 7u * (title_scale ? title_scale : 1u);
     uint32_t title_y;
@@ -1048,8 +1133,15 @@ void zqv24_bar_render_band_rgb565(
         uint32_t dst_row = flip_y ? (band_h - 1u - r) : r;
         uint16_t *row = out_rgb565 + dst_row * ZQV24_CARD_W;
         uint32_t x;
-        int is_accent = accent_bottom ? (y + 2u >= bar_h && y < bar_h) : (y < 2u);
-        uint16_t fill = is_accent ? col_accent : col_bg;
+        int is_line = accent_bottom ? (y + 1u == bar_h) : (y == 0u);
+        uint16_t fill;
+
+        if (is_line) {
+            fill = col_line;
+        } else {
+            uint32_t v = 46u - ((18u * (y < bar_h ? y : bar_h)) / bar_h);
+            fill = (uint16_t)(((v >> 3) << 11) | ((v >> 2) << 5) | (v >> 3));
+        }
 
         for (x = 0u; x < ZQV24_CARD_W; x++) row[x] = fill;
         if (y >= bar_h) continue;
