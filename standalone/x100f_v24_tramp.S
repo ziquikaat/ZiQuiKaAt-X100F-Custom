@@ -28,6 +28,8 @@
     .type   tramp_v24_dpof_saved, %function
     .global tramp_v24_dpof_exit
     .type   tramp_v24_dpof_exit, %function
+    .global tramp_v24_menu_ok_fd
+    .type   tramp_v24_menu_ok_fd, %function
 
     .extern zqv24_rtos_on_ap_start
     .extern zqv24_rtos_on_ap_stop
@@ -182,6 +184,18 @@ tramp_v24_dpof_exit:
     mov     r0, r4
     pop     {r3, r4, fp, pc}
 
+/* --------------------------------------------------------------------------
+ * Hook 22: 0x013BDC34 (FSM 62 Playback Menu OK; displaced: cmp r0, #0xba)
+ * Accept token 0x00FD (SEND VIA WI-FI) so FSM 62 cleanly closes the menu
+ * and returns 0x52 to 0x013AB164 -> Hook 18 (0x013AB5FC) -> DPOF picker!
+ * -------------------------------------------------------------------------- */
+tramp_v24_menu_ok_fd:
+    cmp     r0, #0xFD
+    beq     .Lmenu_ok_fd_match
+    cmp     r0, #0xBA
+.Lmenu_ok_fd_match:
+    ldr     pc, .Lret_13bdc38
+
     .align 2
 .Lret_29f0270:      .word 0x029F0270
 .Lret_29eb628:      .word 0x029EB628
@@ -195,5 +209,6 @@ tramp_v24_dpof_exit:
 .Lret_13b3530:      .word 0x013B3530
 .Lret_141ad5c:      .word 0x0141AD5C
 .Lret_13b92e8:      .word 0x013B92E8
+.Lret_13bdc38:      .word 0x013BDC38
 
     .section .note.GNU-stack, "", %progbits
