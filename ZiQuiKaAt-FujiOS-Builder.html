@@ -348,7 +348,8 @@
 
   <nav class="nav-tabs" role="tablist">
     <button type="button" class="nav-tab active" id="tabBtnBuilder" role="tab" aria-selected="true" data-i18n="tabBuilder">⚡ Tạo thẻ SD (ffsys.bin &amp; ffboot.bin)</button>
-    <button type="button" class="nav-tab" id="tabBtnRecipes" role="tab" aria-selected="false" data-i18n="tabRecipes">🎞️ Tạo &amp; Sửa Công Thức Màu (RECIPE/)</button>
+    <button type="button" class="nav-tab" id="tabBtnRecipes" role="tab" aria-selected="false" data-i18n="tabRecipes">🎞️ Tạo &amp; Sửa Công Thức (RECIPE/)</button>
+    <button type="button" class="nav-tab" id="tabBtnIspLab" role="tab" aria-selected="false" data-i18n="tabIspLab">🧪 ISP Color Lab (Tự pha FilmSim .ISP)</button>
   </nav>
 
   <div id="tabBuilder" class="tab-panel active">
@@ -516,6 +517,7 @@
         <div class="btn-row" style="margin-top:0; gap:6px">
           <button type="button" class="btn btn-primary btn-sm" id="btnRecNew" data-i18n="recBtnNew">+ Tạo mới</button>
           <button type="button" class="btn btn-ghost btn-sm" id="btnRecSamples" data-i18n="recBtnSamples">Nạp 5 mẫu</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnRecAutoNum" data-i18n="recBtnAutoNum">01..50</button>
         </div>
 
         <div class="rec-list" id="recList"></div>
@@ -535,6 +537,15 @@
             <button type="button" class="btn btn-primary btn-sm" id="btnRecDlOne" data-i18n="recBtnDlOne">⬇ Tải file .TXT này</button>
           </div>
         </div>
+
+        <details style="margin-top:10px; padding:10px 12px; background:var(--bg); border:1px solid var(--border); border-radius:10px">
+          <summary style="cursor:pointer; font-size:13px; font-weight:700; color:var(--accent)" data-i18n="smartPasteTitle">📋 Dán nhanh công thức từ Fuji X Weekly / Facebook (Smart Paste)</summary>
+          <textarea id="smartPasteInput" rows="4" class="f-input mono" style="margin-top:8px; resize:vertical" placeholder="Film Simulation: Classic Negative&#10;Dynamic Range: DR400&#10;Highlight: -1 / Shadow: +2 / Color: +2 / NR: -4 / Sharpening: -2&#10;Grain Effect: Weak / Color Chrome FX Blue: Weak&#10;White Balance: Daylight, +3 Red &amp; -5 Blue"></textarea>
+          <div class="btn-row" style="margin-top:8px; gap:8px">
+            <button type="button" class="btn btn-primary btn-sm" id="btnSmartPaste" data-i18n="smartPasteBtn">⚡ Bóc tách vào công thức hiện tại</button>
+            <span id="smartPasteMsg" style="font-size:12px; color:var(--green)"></span>
+          </div>
+        </details>
 
         <div class="form-grid" id="recForm">
           <div class="f-group">
@@ -646,6 +657,24 @@
           </div>
 
           <div class="f-group">
+            <label class="f-label" for="rfChromeBlue"><span>Color Chrome FX Blue</span><span class="hint">v2.3 ISP</span></label>
+            <select class="f-select" id="rfChromeBlue">
+              <option value="OFF">OFF</option>
+              <option value="WEAK">WEAK</option>
+              <option value="STRONG">STRONG</option>
+            </select>
+          </div>
+
+          <div class="f-group">
+            <label class="f-label" for="rfChromeRed"><span>Color Chrome Effect</span><span class="hint">v2.3 ISP</span></label>
+            <select class="f-select" id="rfChromeRed">
+              <option value="OFF">OFF</option>
+              <option value="WEAK">WEAK</option>
+              <option value="STRONG">STRONG</option>
+            </select>
+          </div>
+
+          <div class="f-group">
             <label class="f-label" for="rfHl"><span>Highlight (highlight)</span><span class="hint">-2..+4</span></label>
             <input class="f-input mono" id="rfHl" type="number" min="-2" max="4" step="1" value="0">
           </div>
@@ -682,8 +711,106 @@
     </div>
   </div><!-- /#tabRecipes -->
 
+  <!-- TAB 3: ISP COLOR LAB (CUSTOM FILMSIM .ISP DESIGNER) -->
+  <div id="tabIspLab" class="tab-panel">
+    <div class="notice" data-i18n="ispIntro">
+      <strong>🧪 ISP Color Lab (v2.3 — 100% Offline):</strong> Tự pha màu Film Simulation phần cứng X-Processor Pro (3×3 CCM, Split-tone Gamma R/G/B, Tone22, Cb/Cr, Highlight Chroma Roll-off), xem trước trực tiếp trên ảnh mẫu hoặc ảnh riêng của bạn, rồi xuất file <code>NC.ISP / E.ISP / EB.ISP / NN.ISP / RA.ISP</code> (chỉ 164 byte/file) vào thư mục <code>FILMSIM/</code> trên thẻ SD — <strong>không cần build lại <code>ffboot.bin</code>!</strong>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="rec-head-row" style="flex-wrap:wrap; gap:10px">
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center">
+          <label style="font-size:13px; font-weight:700; color:var(--muted)" for="ispSlotSel" data-i18n="ispSlotLbl">Khe ghi đè trên máy:</label>
+          <select class="f-select" id="ispSlotSel" style="width:auto">
+            <option value="NC">NC.ISP (CLASSIC Neg.)</option>
+            <option value="E">E.ISP (ETERNA/CINEMA)</option>
+            <option value="EB">EB.ISP (ETERNA BLEACH)</option>
+            <option value="NN">NN.ISP (NOSTALGIC Neg.)</option>
+            <option value="RA">RA.ISP (REALA ACE)</option>
+          </select>
+          <select class="f-select" id="ispPresetSel" style="width:auto">
+            <option value="v22_NC">Mẫu gốc: v2.2 CLASSIC Neg.</option>
+            <option value="v22_E">Mẫu gốc: v2.2 ETERNA/CINEMA</option>
+            <option value="v22_EB">Mẫu gốc: v2.2 ETERNA BLEACH</option>
+            <option value="v22_NN">Mẫu gốc: v2.2 NOSTALGIC Neg.</option>
+            <option value="v22_RA">Mẫu gốc: v2.2 REALA ACE</option>
+            <option value="portra400">★ Kodak Portra 400 Warm</option>
+            <option value="cinestill800t">★ CineStill 800T Teal/Tungsten</option>
+            <option value="superia400">★ Fujicolor Superia 400 Green</option>
+          </select>
+        </div>
+        <div class="btn-row" style="margin-top:0; gap:6px">
+          <button type="button" class="btn btn-primary btn-sm" id="btnIspDlOne" data-i18n="ispBtnDlOne">⬇ Tải file .ISP (164 B)</button>
+          <button type="button" class="btn btn-success btn-sm" id="btnIspDlZip" data-i18n="ispBtnDlZip">⬇ Tải gói FILMSIM.zip</button>
+        </div>
+      </div>
+
+      <div style="margin-top:14px; display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:16px; align-items:start">
+        <!-- Live Canvas Preview -->
+        <div>
+          <canvas id="ispCanvas" width="440" height="290" style="width:100%; height:auto; border-radius:10px; border:1px solid var(--border-strong); background:#111; display:block"></canvas>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; font-size:12px; color:var(--muted)">
+            <label style="display:flex; align-items:center; gap:6px; flex:1">
+              <span data-i18n="ispSplitLbl">So sánh Trước/Sau:</span>
+              <input type="range" id="ispSplit" min="0" max="100" value="50" style="flex:1; accent-color:var(--accent)">
+            </label>
+            <label class="btn btn-ghost btn-sm" style="cursor:pointer; margin:0">
+              <span data-i18n="ispLoadImg">🖼️ Mở ảnh riêng</span>
+              <input type="file" id="ispImgInput" accept="image/*" style="display:none">
+            </label>
+          </div>
+          <div id="ispCcmInfo" class="preview-pre" style="font-size:11.5px; margin-top:8px"></div>
+        </div>
+
+        <!-- Sliders -->
+        <div class="form-grid" style="margin-top:0; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr))">
+          <div class="f-group">
+            <label class="f-label"><span>Contrast (S-Curve)</span><span class="hint" id="vIspContrast">0</span></label>
+            <input type="range" id="sIspContrast" min="-25" max="35" value="20" style="accent-color:var(--accent)">
+          </div>
+          <div class="f-group">
+            <label class="f-label"><span>Shadow Lift</span><span class="hint" id="vIspShLift">0</span></label>
+            <input type="range" id="sIspShLift" min="-20" max="25" value="-6" style="accent-color:var(--accent)">
+          </div>
+          <div class="f-group">
+            <label class="f-label"><span>Highlight Roll</span><span class="hint" id="vIspHiRoll">0</span></label>
+            <input type="range" id="sIspHiRoll" min="-25" max="20" value="0" style="accent-color:var(--accent)">
+          </div>
+          <div class="f-group">
+            <label class="f-label"><span>Shadow Warm/Cool</span><span class="hint" id="vIspShTint">0</span></label>
+            <input type="range" id="sIspShTint" min="-28" max="28" value="-20" style="accent-color:var(--accent)">
+          </div>
+          <div class="f-group">
+            <label class="f-label"><span>Highlight Warm/Cool</span><span class="hint" id="vIspHiTint">0</span></label>
+            <input type="range" id="sIspHiTint" min="-28" max="28" value="16" style="accent-color:var(--accent)">
+          </div>
+          <div class="f-group">
+            <label class="f-label"><span>Sat Blue/Cyan (Cb)</span><span class="hint" id="vIspCb">0.84</span></label>
+            <input type="range" id="sIspCb" min="45" max="125" value="84" style="accent-color:var(--accent)">
+          </div>
+          <div class="f-group">
+            <label class="f-label"><span>Sat Red/Skin (Cr)</span><span class="hint" id="vIspCr">1.11</span></label>
+            <input type="range" id="sIspCr" min="45" max="130" value="111" style="accent-color:var(--accent)">
+          </div>
+          <div class="f-group">
+            <label class="f-label"><span>Highlight Chroma</span><span class="hint" id="vIspHiSat">0.74</span></label>
+            <input type="range" id="sIspHiSat" min="50" max="100" value="74" style="accent-color:var(--accent)">
+          </div>
+          <div class="f-group">
+            <label class="f-label"><span>Green Depth</span><span class="hint" id="vIspGreen">0</span></label>
+            <input type="range" id="sIspGreen" min="-80" max="80" value="-20" style="accent-color:var(--accent)">
+          </div>
+          <div class="f-group">
+            <label class="f-label"><span>Blue Hue Shift</span><span class="hint" id="vIspBlue">0</span></label>
+            <input type="range" id="sIspBlue" min="-80" max="80" value="0" style="accent-color:var(--accent)">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /#tabIspLab -->
+
   <footer>
-    <span id="footerMeta">ZiQuiKaAt X100F Custom v2.2 · X100F 2.12 · GNU GPL v2</span>
+    <span id="footerMeta">ZiQuiKaAt X100F Custom v2.3 · X100F 2.12 · GNU GPL v2</span>
     <span data-i18n="footerCredit">SD-boot layer dựa trên OpenFugaku / FujiMod (GPL-2.0) · 0 byte firmware gốc</span>
   </footer>
 </div>
@@ -1162,6 +1289,16 @@
         if (t === "OFF" || t === "0") { out.grain = "OFF"; parsedFields++; }
         else if (t === "WEAK" || t === "1") { out.grain = "WEAK"; parsedFields++; }
         else if (t === "STRONG" || t === "2") { out.grain = "STRONG"; parsedFields++; }
+      } else if (key === "chrome_blue" || key === "color_chrome_blue" || key === "cc_blue" || key === "fx_blue") {
+        const t = normToken(val);
+        if (t === "OFF" || t === "0") { out.chrome_blue = "OFF"; parsedFields++; }
+        else if (t === "WEAK" || t === "1") { out.chrome_blue = "WEAK"; parsedFields++; }
+        else if (t === "STRONG" || t === "2") { out.chrome_blue = "STRONG"; parsedFields++; }
+      } else if (key === "chrome_red" || key === "color_chrome" || key === "color_chrome_effect" || key === "cc_red") {
+        const t = normToken(val);
+        if (t === "OFF" || t === "0") { out.chrome_red = "OFF"; parsedFields++; }
+        else if (t === "WEAK" || t === "1") { out.chrome_red = "WEAK"; parsedFields++; }
+        else if (t === "STRONG" || t === "2") { out.chrome_red = "STRONG"; parsedFields++; }
       }
     }
     return { recipe: out, parsedFields };
@@ -1189,6 +1326,12 @@
     lines.push("nr = " + formatSignedInt(r.nr));
     lines.push("dr = " + (VALID_DRS.has(String(r.dr)) ? String(r.dr) : "100"));
     lines.push("grain = " + (VALID_GRAINS.has(r.grain) ? r.grain : "OFF"));
+    if (r.chrome_blue && r.chrome_blue !== "OFF" && VALID_GRAINS.has(r.chrome_blue)) {
+      lines.push("chrome_blue = " + r.chrome_blue);
+    }
+    if (r.chrome_red && r.chrome_red !== "OFF" && VALID_GRAINS.has(r.chrome_red)) {
+      lines.push("chrome_red = " + r.chrome_red);
+    }
     return lines.join("\n") + "\n";
   }
 
@@ -1354,14 +1497,209 @@
     return buildZipStore(entries);
   }
 
+  function parseFujiXWeeklyText(rawText, baseRecipe) {
+    const out = Object.assign({}, baseRecipe || defaultRecipe(1));
+    const txt = String(rawText || "");
+    let hits = 0;
+    const matchLevel = (s) => {
+      const u = String(s || "").toUpperCase();
+      if (u.includes("STRONG")) return "STRONG";
+      if (u.includes("WEAK") || u.includes("SMALL")) return "WEAK";
+      if (u.includes("OFF") || u.includes("NONE")) return "OFF";
+      return null;
+    };
+    // Optional title on first non-key line
+    const firstLine = txt.split(/\r?\n/).map((l) => l.trim()).find((l) => l && !l.includes(":") && !l.includes("="));
+    if (firstLine && firstLine.length >= 2 && firstLine.length <= 40) {
+      out.name = sanitizeAscii(firstLine, REC_NAME_MAX);
+    }
+    // Split by newlines or ' / ' or '|'
+    const segs = txt.split(/\r?\n|\s+\/\s+|\s*\|\s*/);
+    for (const seg of segs) {
+      const m = seg.match(/^\s*([^:=]+?)\s*[:=]\s*(.+?)\s*$/);
+      if (!m) continue;
+      const k = m[1].toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      const v = m[2].trim();
+      const numM = v.match(/([+-]?\d+)/);
+      const num = numM ? parseInt(numM[1], 10) : NaN;
+
+      if (k.includes("film")) {
+        const mapped = FILM_ALIAS_MAP[normToken(v)];
+        if (mapped) { out.film = mapped; hits++; }
+      } else if (k.includes("dynamic range") || k === "dr") {
+        const u = normToken(v);
+        if (u.includes("400")) { out.dr = "400"; hits++; }
+        else if (u.includes("200")) { out.dr = "200"; hits++; }
+        else if (u.includes("100")) { out.dr = "100"; hits++; }
+        else if (u.includes("AUTO")) { out.dr = "AUTO"; hits++; }
+      } else if (k.includes("highlight") || k === "hl") {
+        if (!Number.isNaN(num)) { out.highlight = Math.max(-2, Math.min(4, num)); hits++; }
+      } else if (k.includes("shadow") || k === "sh") {
+        if (!Number.isNaN(num)) { out.shadow = Math.max(-2, Math.min(4, num)); hits++; }
+      } else if (k.includes("chrome") && k.includes("blue")) {
+        const lv = matchLevel(v);
+        if (lv) { out.chrome_blue = lv; hits++; }
+      } else if (k.includes("color chrome") || k === "chrome red" || k === "cc red") {
+        const lv = matchLevel(v);
+        if (lv) { out.chrome_red = lv; hits++; }
+      } else if (k === "color" || k === "colour") {
+        if (!Number.isNaN(num)) { out.color = Math.max(-4, Math.min(4, num)); hits++; }
+      } else if (k.includes("sharp")) {
+        if (!Number.isNaN(num)) { out.sharpness = Math.max(-4, Math.min(4, num)); hits++; }
+      } else if (k.includes("noise") || k === "nr" || k.includes("high iso")) {
+        if (!Number.isNaN(num)) { out.nr = Math.max(-4, Math.min(4, num)); hits++; }
+      } else if (k.includes("grain")) {
+        const lv = matchLevel(v);
+        if (lv) { out.grain = lv; hits++; }
+      } else if (k.includes("white balance") || k === "wb") {
+        const km = v.match(/(\d{4,5})\s*k/i);
+        if (km) {
+          out.wb = "KELVIN";
+          out.kelvin = Math.max(2500, Math.min(10000, parseInt(km[1], 10)));
+          hits++;
+        } else {
+          const head = v.split(/[,(&]/)[0];
+          const mapped = WB_ALIAS_MAP[normToken(head)];
+          if (mapped) { out.wb = mapped; hits++; }
+        }
+        const rm = v.match(/([+-]?\d+)\s*red|r\s*[:=]?\s*([+-]?\d+)/i);
+        const bm = v.match(/([+-]?\d+)\s*blue|b\s*[:=]?\s*([+-]?\d+)/i);
+        if (rm) { out.wb_r = Math.max(-9, Math.min(9, parseInt(rm[1] || rm[2], 10))); hits++; }
+        if (bm) { out.wb_b = Math.max(-9, Math.min(9, parseInt(bm[1] || bm[2], 10))); hits++; }
+      } else if (k === "wb shift" || k === "shift") {
+        const rm = v.match(/([+-]?\d+)\s*red|r\s*[:=]?\s*([+-]?\d+)/i);
+        const bm = v.match(/([+-]?\d+)\s*blue|b\s*[:=]?\s*([+-]?\d+)/i);
+        if (rm) { out.wb_r = Math.max(-9, Math.min(9, parseInt(rm[1] || rm[2], 10))); hits++; }
+        if (bm) { out.wb_b = Math.max(-9, Math.min(9, parseInt(bm[1] || bm[2], 10))); hits++; }
+      }
+    }
+    return { recipe: out, hits };
+  }
+
+  // --- Pure-JS ISP Color Lab Engine (Exact 164-byte ZQI1 binary format for A:\FILMSIM\*.ISP) ---
+  const ISP_BLOB_SIZE = 164;
+  const ISP_PRESETS = {
+    v22_NC:       { contrast: 20, shLift: -6, hiRoll: 0,   shTint: -20, hiTint: 16, cb: 84, cr: 111, hiSat: 74, green: -20, blue: 0 },
+    v22_E:        { contrast: -18, shLift: 16, hiRoll: -18, shTint: -8,  hiTint: 5,  cb: 77, cr: 80,  hiSat: 70, green: -4,  blue: 10 },
+    v22_EB:       { contrast: 30, shLift: -10, hiRoll: 8,  shTint: -9,  hiTint: 2,  cb: 57, cr: 61,  hiSat: 62, green: -12, blue: 15 },
+    v22_NN:       { contrast: 4,  shLift: 8,  hiRoll: -8,  shTint: -5,  hiTint: 24, cb: 91, cr: 112, hiSat: 82, green: -8,  blue: 6 },
+    v22_RA:       { contrast: 15, shLift: -4, hiRoll: 2,   shTint: -1,  hiTint: 2,  cb: 95, cr: 99,  hiSat: 78, green: 6,   blue: 0 },
+    portra400:    { contrast: 6,  shLift: 10, hiRoll: -10, shTint: -3,  hiTint: 14, cb: 88, cr: 104, hiSat: 76, green: -14, blue: 12 },
+    cinestill800t:{ contrast: 18, shLift: -4, hiRoll: -6,  shTint: -24, hiTint: 18, cb: 96, cr: 108, hiSat: 82, green: -18, blue: -24 },
+    superia400:   { contrast: 16, shLift: 2,  hiRoll: -4,  shTint: -16, hiTint: 10, cb: 90, cr: 106, hiSat: 75, green: 22,  blue: 8 },
+  };
+
+  function crc16Ccitt(bytes) {
+    let crc = 0xFFFF;
+    for (let i = 0; i < bytes.length; i++) {
+      crc ^= (bytes[i] << 8);
+      for (let b = 0; b < 8; b++) {
+        crc = (crc & 0x8000) ? (((crc << 1) ^ 0x1021) & 0xFFFF) : ((crc << 1) & 0xFFFF);
+      }
+    }
+    return crc;
+  }
+
+  function buildProfileFromParams(p) {
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
+    // 3x3 CCM (each row strictly normalized to sum == 1024)
+    const r0 = clamp(1065 + (p.cr - 100) * 1.6, 920, 1200);
+    const r1 = clamp(-20 - p.green * 0.35, -120, 90);
+    const r2 = 1024 - r0 - r1;
+
+    const g1 = clamp(1075 + p.green * 0.9, 980, 1180);
+    const g0 = clamp(-28 - (p.cr - 100) * 0.25, -90, 40);
+    const g2 = 1024 - g0 - g1;
+
+    const b2 = clamp(1125 + (p.cb - 90) * 1.4, 1000, 1240);
+    const b1 = clamp(-135 + p.blue * 0.85, -230, -20);
+    const b0 = 1024 - b1 - b2;
+
+    const cbcr_m00 = clamp(p.cb * 10.24, 420, 1320);
+    const cbcr_m11 = clamp(p.cr * 10.24, 420, 1360);
+    const cbcr_m01 = clamp(-p.hiTint * 1.6, -90, 90);
+    const cbcr_m10 = clamp(p.hiTint * 1.8, -90, 90);
+
+    const cl_knees = [64, 128, 192, 230];
+    const cl_off = [64, 20, 0, -48, -160];
+    const hiG = clamp(p.hiSat * 2.56, 128, 256);
+    const midHiG = clamp((256 + hiG) / 2, 160, 256);
+    const cl_gain = [180, 222, 250, midHiG, hiG];
+
+    const gamma_luma_delta = new Array(28).fill(0);
+    const gamma_r_split = new Array(28).fill(0);
+    const gamma_b_split = new Array(28).fill(0);
+    for (let i = 1; i < 27; i++) {
+      const t = i / 27;
+      // S-curve + shadow lift + highlight roll
+      const sCurve = -Math.sin(t * Math.PI * 2) * p.contrast;
+      const shEnv = Math.exp(-Math.pow((t - 0.18) / 0.16, 2)) * p.shLift;
+      const hiEnv = Math.exp(-Math.pow((t - 0.78) / 0.18, 2)) * p.hiRoll;
+      gamma_luma_delta[i] = clamp(sCurve + shEnv + hiEnv, -40, 40);
+
+      const shSplit = Math.exp(-Math.pow((t - 0.18) / 0.16, 2)) * p.shTint;
+      const hiSplit = Math.exp(-Math.pow((t - 0.62) / 0.24, 2)) * p.hiTint;
+      const split = shSplit + hiSplit;
+      gamma_r_split[i] = clamp(split, -32, 32);
+      gamma_b_split[i] = clamp(-split * 0.92, -32, 32);
+    }
+
+    const tone22_delta = new Array(22).fill(0);
+    for (let i = 0; i < 22; i++) {
+      const t = i / 21;
+      const v = (t < 0.35 ? (1 - t / 0.35) * (p.shLift * 0.28 - p.contrast * 0.18) : 0)
+              + (t > 0.45 && t < 0.85 ? Math.sin(((t - 0.45) / 0.4) * Math.PI) * (p.contrast * 0.14 + p.hiRoll * 0.15) : 0);
+      tone22_delta[i] = clamp(v, -10, 10);
+    }
+    return {
+      ccm: [r0, r1, r2, g0, g1, g2, b0, b1, b2],
+      cbcr_m00, cbcr_m01, cbcr_m10, cbcr_m11,
+      cl_knees, cl_off, cl_gain,
+      gamma_luma_delta, gamma_r_split, gamma_b_split, tone22_delta,
+    };
+  }
+
+  function packIspBlob(prof) {
+    const out = new Uint8Array(ISP_BLOB_SIZE);
+    const dv = new DataView(out.buffer);
+    out[0] = 0x5A; out[1] = 0x51; out[2] = 0x49; out[3] = 0x31; // "ZQI1"
+    dv.setUint16(4, 1, true);
+    let off = 8;
+    for (let i = 0; i < 9; i++, off += 2) dv.setInt16(off, prof.ccm[i], true);
+    dv.setInt16(off, prof.cbcr_m00, true); off += 2;
+    dv.setInt16(off, prof.cbcr_m01, true); off += 2;
+    dv.setInt16(off, prof.cbcr_m10, true); off += 2;
+    dv.setInt16(off, prof.cbcr_m11, true); off += 2;
+    for (let i = 0; i < 4; i++, off++) out[off] = prof.cl_knees[i] & 0xFF;
+    for (let i = 0; i < 5; i++, off += 2) dv.setInt16(off, prof.cl_off[i], true);
+    for (let i = 0; i < 5; i++, off += 2) dv.setUint16(off, prof.cl_gain[i], true);
+    for (let i = 0; i < 28; i++, off++) dv.setInt8(off, prof.gamma_luma_delta[i]);
+    for (let i = 0; i < 28; i++, off++) dv.setInt8(off, prof.gamma_r_split[i]);
+    for (let i = 0; i < 28; i++, off++) dv.setInt8(off, prof.gamma_b_split[i]);
+    for (let i = 0; i < 22; i++, off++) dv.setInt8(off, prof.tone22_delta[i]);
+    const crc = crc16Ccitt(out.subarray(8));
+    dv.setUint16(6, crc, true);
+    return out;
+  }
+
+  function buildFilmSimZip(slotBlobs) {
+    const entries = [];
+    for (const [slot, blob] of Object.entries(slotBlobs)) {
+      entries.push({ name: "FILMSIM/" + slot + ".ISP", data: blob });
+    }
+    return buildZipStore(entries);
+  }
+
+  const IspLabEngine = { ISP_BLOB_SIZE, ISP_PRESETS, crc16Ccitt, buildProfileFromParams, packIspBlob, buildFilmSimZip };
+
   const RecipeEngine = {
     REC_MAX_FILES, REC_NAME_MAX, REC_DESC_MAX, REC_MAX_BYTES, REC_INDEX_MAX_BYTES,
     defaultRecipe, sanitizeFilename83, isValid83Filename,
-    parseRecipeTxt, formatRecipeTxt, validateRecipe, validateRecipeList,
+    parseRecipeTxt, parseFujiXWeeklyText, formatRecipeTxt, validateRecipe, validateRecipeList,
     buildIndexTxt, buildRecipeZip,
   };
 
-  const Engine = { PATCH, sha256Pure, sha256Hex, decompressMethod4, applyModLayer, buildFromDat, RecipeEngine };
+  const Engine = { PATCH, sha256Pure, sha256Hex, decompressMethod4, applyModLayer, buildFromDat, RecipeEngine, IspLabEngine };
   if (typeof module !== "undefined" && module.exports) {
     module.exports = Engine;
     return;
@@ -1504,6 +1842,16 @@
       rfDr: "Dynamic Range (dr)",
       rfGrain: "Grain Effect (grain)",
       recPreviewLabel: "Live .TXT Preview (100% X100F parser compatible)",
+      tabIspLab: "🧪 ISP Color Lab (Custom .ISP)",
+      recBtnAutoNum: "01..50",
+      smartPasteTitle: "📋 Smart Paste from Fuji X Weekly / Facebook",
+      smartPasteBtn: "⚡ Parse into active recipe",
+      ispIntro: "<strong>🧪 ISP Color Lab (v2.3 — 100% Offline):</strong> Design custom X-Processor Pro hardware ISP profiles (3×3 CCM, R/G/B split-tone gamma, tone22, Cb/Cr, highlight chroma roll-off), preview live on the test chart or your own local photo, and export <code>NC.ISP / E.ISP / EB.ISP / NN.ISP / RA.ISP</code> (164 B each) to <code>FILMSIM/</code> on your SD card — <strong>no firmware rebuild needed!</strong>",
+      ispSlotLbl: "Camera Slot:",
+      ispBtnDlOne: "⬇ Download .ISP (164 B)",
+      ispBtnDlZip: "⬇ Download FILMSIM.zip",
+      ispSplitLbl: "Before / After Split:",
+      ispLoadImg: "🖼️ Load Photo",
       valOk: "100% valid — matches X100F v2.1+ parser schema.",
       valWarnTitle: "Valid (with notes):",
       valErrTitle: "Please fix before exporting:",
@@ -1556,17 +1904,23 @@
   }
 
   function switchTab(tabName) {
-    const isBuilder = tabName === "builder";
-    $("tabBtnBuilder").classList.toggle("active", isBuilder);
-    $("tabBtnRecipes").classList.toggle("active", !isBuilder);
-    $("tabBtnBuilder").setAttribute("aria-selected", String(isBuilder));
-    $("tabBtnRecipes").setAttribute("aria-selected", String(!isBuilder));
-    $("tabBuilder").classList.toggle("active", isBuilder);
-    $("tabRecipes").classList.toggle("active", !isBuilder);
+    const map = [
+      ["builder", "tabBtnBuilder", "tabBuilder"],
+      ["recipes", "tabBtnRecipes", "tabRecipes"],
+      ["isplab",  "tabBtnIspLab",  "tabIspLab"],
+    ];
+    for (const [k, btnId, panId] of map) {
+      const on = (tabName === k);
+      $(btnId).classList.toggle("active", on);
+      $(btnId).setAttribute("aria-selected", String(on));
+      $(panId).classList.toggle("active", on);
+    }
+    if (tabName === "isplab" && typeof renderIspCanvas === "function") renderIspCanvas();
   }
 
   $("tabBtnBuilder").addEventListener("click", () => switchTab("builder"));
   $("tabBtnRecipes").addEventListener("click", () => switchTab("recipes"));
+  $("tabBtnIspLab").addEventListener("click", () => switchTab("isplab"));
 
   function updateControls() {
     const agreed = $("chkTerms").checked;
@@ -1713,6 +2067,8 @@
     $("rfWbB").value = r.wb_b;
     $("rfDr").value = r.dr;
     $("rfGrain").value = r.grain;
+    $("rfChromeBlue").value = r.chrome_blue || "OFF";
+    $("rfChromeRed").value = r.chrome_red || "OFF";
     $("rfHl").value = r.highlight;
     $("rfSh").value = r.shadow;
     $("rfColor").value = r.color;
@@ -1841,6 +2197,8 @@
     r.wb_b = parseInt($("rfWbB").value, 10);
     r.dr = $("rfDr").value;
     r.grain = $("rfGrain").value;
+    r.chrome_blue = $("rfChromeBlue").value;
+    r.chrome_red = $("rfChromeRed").value;
     r.highlight = parseInt($("rfHl").value, 10);
     r.shadow = parseInt($("rfSh").value, 10);
     r.color = parseInt($("rfColor").value, 10);
@@ -1849,7 +2207,7 @@
     renderRecipeAll();
   }
 
-  ["rfFilename","rfName","rfDesc","rfFilm","rfWb","rfKelvin","rfWbR","rfWbB","rfDr","rfGrain","rfHl","rfSh","rfColor","rfSharp","rfNr"].forEach((id) => {
+  ["rfFilename","rfName","rfDesc","rfFilm","rfWb","rfKelvin","rfWbR","rfWbB","rfDr","rfGrain","rfChromeBlue","rfChromeRed","rfHl","rfSh","rfColor","rfSharp","rfNr"].forEach((id) => {
     $(id).addEventListener("input", syncFormToActive);
     $(id).addEventListener("change", syncFormToActive);
   });
@@ -1864,10 +2222,35 @@
   });
 
   $("btnRecSamples").addEventListener("click", () => {
-    recipes = STARTER_RECIPES.map((r) => Object.assign({}, r));
+    recipes = STARTER_RECIPES.map((r) => Object.assign({ chrome_blue: "OFF", chrome_red: "OFF" }, r));
     activeRecIdx = 0;
     loadActiveIntoForm();
     renderRecipeAll();
+  });
+
+  $("btnRecAutoNum").addEventListener("click", () => {
+    recipes.forEach((r, i) => {
+      r.filename = String(i + 1).padStart(2, "0") + ".TXT";
+    });
+    loadActiveIntoForm();
+    renderRecipeAll();
+  });
+
+  $("btnSmartPaste").addEventListener("click", () => {
+    const raw = $("smartPasteInput").value;
+    if (!raw.trim()) return;
+    if (!recipes[activeRecIdx]) {
+      const nr = defaultRecipe(1);
+      recipes.push(nr);
+      activeRecIdx = 0;
+    }
+    const { recipe, hits } = parseFujiXWeeklyText(raw, recipes[activeRecIdx]);
+    recipes[activeRecIdx] = recipe;
+    loadActiveIntoForm();
+    $("rfChromeBlue").value = recipe.chrome_blue || "OFF";
+    $("rfChromeRed").value = recipe.chrome_red || "OFF";
+    renderRecipeAll();
+    $("smartPasteMsg").textContent = hits > 0 ? ("✓ Parsed " + hits + " fields") : "No fields matched";
   });
 
   $("btnRecDup").addEventListener("click", () => {
@@ -1915,7 +2298,6 @@
       const text = await f.text();
       const { recipe, parsedFields } = parseRecipeTxt(text, f.name);
       if (parsedFields <= 0) continue;
-      // Ensure unique filename if colliding with existing
       const used = new Set(recipes.map((r) => r.filename.toUpperCase()));
       if (used.has(recipe.filename.toUpperCase())) {
         recipe.filename = nextFreeFilename();
@@ -1943,9 +2325,215 @@
     if (e.dataTransfer.files.length) importRecipeFiles(e.dataTransfer.files);
   });
 
+  // --- Tab 3: ISP Color Lab Live Canvas Controller ---
+  const ispSlotState = {
+    NC: Object.assign({}, ISP_PRESETS.v22_NC),
+    E:  Object.assign({}, ISP_PRESETS.v22_E),
+    EB: Object.assign({}, ISP_PRESETS.v22_EB),
+    NN: Object.assign({}, ISP_PRESETS.v22_NN),
+    RA: Object.assign({}, ISP_PRESETS.v22_RA),
+  };
+  let ispSourceImgData = null;
+
+  function drawSyntheticTestChart(ctx, w, h) {
+    // Sky gradient (top)
+    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.42);
+    sky.addColorStop(0, "#1d5fa7");
+    sky.addColorStop(0.65, "#6aa6db");
+    sky.addColorStop(1, "#e8eef5");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h * 0.42);
+
+    // Foliage / ground (middle)
+    const gnd = ctx.createLinearGradient(0, h * 0.42, 0, h * 0.68);
+    gnd.addColorStop(0, "#2f6b35");
+    gnd.addColorStop(0.5, "#4c8b3f");
+    gnd.addColorStop(1, "#2a3b25");
+    ctx.fillStyle = gnd;
+    ctx.fillRect(0, h * 0.42, w, h * 0.26);
+
+    // Sunlit warm highlight + skin tone portrait circle
+    const sun = ctx.createRadialGradient(w * 0.22, h * 0.22, 6, w * 0.22, h * 0.22, 68);
+    sun.addColorStop(0, "#fff8e8");
+    sun.addColorStop(0.45, "#f5d3a1");
+    sun.addColorStop(1, "rgba(245,211,161,0)");
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, w * 0.5, h * 0.42);
+
+    // Classic ColorChecker + Skin patches (bottom strip)
+    const patches = [
+      "#735244", "#c29682", "#627a9d", "#576c43", "#8580b1", "#67bdaa",
+      "#d67e2c", "#505ba6", "#c15a63", "#5e3c6c", "#9dbc40", "#e0a32e",
+      "#181818", "#484848", "#808080", "#b8b8b8", "#e0e0e0", "#f8f8f8",
+    ];
+    const cols = 6, rows = 3;
+    const pw = w / cols, ph = (h * 0.32) / rows;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        ctx.fillStyle = patches[r * cols + c];
+        ctx.fillRect(c * pw, h * 0.68 + r * ph, pw + 1, ph + 1);
+      }
+    }
+  }
+
+  function ensureIspSourceImage() {
+    if (ispSourceImgData) return;
+    const cv = $("ispCanvas");
+    const ctx = cv.getContext("2d");
+    drawSyntheticTestChart(ctx, cv.width, cv.height);
+    ispSourceImgData = ctx.getImageData(0, 0, cv.width, cv.height);
+  }
+
+  function loadIspSliders(p) {
+    $("sIspContrast").value = p.contrast; $("vIspContrast").textContent = p.contrast;
+    $("sIspShLift").value   = p.shLift;   $("vIspShLift").textContent   = p.shLift;
+    $("sIspHiRoll").value   = p.hiRoll;   $("vIspHiRoll").textContent   = p.hiRoll;
+    $("sIspShTint").value   = p.shTint;   $("vIspShTint").textContent   = p.shTint;
+    $("sIspHiTint").value   = p.hiTint;   $("vIspHiTint").textContent   = p.hiTint;
+    $("sIspCb").value       = p.cb;       $("vIspCb").textContent       = (p.cb / 100).toFixed(2);
+    $("sIspCr").value       = p.cr;       $("vIspCr").textContent       = (p.cr / 100).toFixed(2);
+    $("sIspHiSat").value    = p.hiSat;    $("vIspHiSat").textContent    = (p.hiSat / 100).toFixed(2);
+    $("sIspGreen").value    = p.green;    $("vIspGreen").textContent    = p.green;
+    $("sIspBlue").value     = p.blue;     $("vIspBlue").textContent     = p.blue;
+  }
+
+  function readIspSliders() {
+    const p = {
+      contrast: parseInt($("sIspContrast").value, 10),
+      shLift:   parseInt($("sIspShLift").value, 10),
+      hiRoll:   parseInt($("sIspHiRoll").value, 10),
+      shTint:   parseInt($("sIspShTint").value, 10),
+      hiTint:   parseInt($("sIspHiTint").value, 10),
+      cb:       parseInt($("sIspCb").value, 10),
+      cr:       parseInt($("sIspCr").value, 10),
+      hiSat:    parseInt($("sIspHiSat").value, 10),
+      green:    parseInt($("sIspGreen").value, 10),
+      blue:     parseInt($("sIspBlue").value, 10),
+    };
+    ispSlotState[$("ispSlotSel").value] = p;
+    loadIspSliders(p);
+    return p;
+  }
+
+  function renderIspCanvas() {
+    ensureIspSourceImage();
+    const cv = $("ispCanvas");
+    const ctx = cv.getContext("2d");
+    const p = ispSlotState[$("ispSlotSel").value];
+    const prof = buildProfileFromParams(p);
+    const splitX = Math.round((cv.width * parseInt($("ispSplit").value, 10)) / 100);
+
+    // Precompute 256-entry R/G/B LUTs from 28-pt gamma + split-tone
+    const lutR = new Uint8Array(256), lutG = new Uint8Array(256), lutB = new Uint8Array(256);
+    for (let x = 0; x < 256; x++) {
+      const f = (x / 255) * 27;
+      const i0 = Math.min(26, Math.floor(f));
+      const t = f - i0;
+      const ld = (prof.gamma_luma_delta[i0] * (1 - t) + prof.gamma_luma_delta[i0 + 1] * t) * 32 / 16383 * 255;
+      const rd = (prof.gamma_r_split[i0] * (1 - t) + prof.gamma_r_split[i0 + 1] * t) * 16 / 16383 * 255;
+      const bd = (prof.gamma_b_split[i0] * (1 - t) + prof.gamma_b_split[i0 + 1] * t) * 16 / 16383 * 255;
+      lutG[x] = Math.max(0, Math.min(255, Math.round(x + ld)));
+      lutR[x] = Math.max(0, Math.min(255, Math.round(x + ld + rd)));
+      lutB[x] = Math.max(0, Math.min(255, Math.round(x + ld + bd)));
+    }
+
+    const src = ispSourceImgData.data;
+    const dstImg = ctx.createImageData(cv.width, cv.height);
+    const dst = dstImg.data;
+    const c = prof.ccm;
+    const m00 = prof.cbcr_m00 / 1024, m01 = prof.cbcr_m01 / 1024;
+    const m10 = prof.cbcr_m10 / 1024, m11 = prof.cbcr_m11 / 1024;
+    const hiG = prof.cl_gain[4] / 256;
+
+    for (let y = 0; y < cv.height; y++) {
+      for (let x = 0; x < cv.width; x++) {
+        const idx = (y * cv.width + x) * 4;
+        const sr = src[idx], sg = src[idx + 1], sb = src[idx + 2];
+        if (x < splitX) {
+          dst[idx] = sr; dst[idx + 1] = sg; dst[idx + 2] = sb; dst[idx + 3] = 255;
+          continue;
+        }
+        // 1. 3x3 CCM
+        let r = Math.max(0, Math.min(255, (c[0] * sr + c[1] * sg + c[2] * sb) / 1024));
+        let g = Math.max(0, Math.min(255, (c[3] * sr + c[4] * sg + c[5] * sb) / 1024));
+        let b = Math.max(0, Math.min(255, (c[6] * sr + c[7] * sg + c[8] * sb) / 1024));
+        // 2. Per-channel Split-Tone Gamma
+        r = lutR[r | 0]; g = lutG[g | 0]; b = lutB[b | 0];
+        // 3. YCbCr 2x2 Chroma + Highlight Chroma Roll-off
+        const Y = 0.299 * r + 0.587 * g + 0.114 * b;
+        let Cb = (b - Y) * 0.564;
+        let Cr = (r - Y) * 0.713;
+        const lumaRoll = Y > 192 ? (1 - ((Y - 192) / 63) * (1 - hiG)) : 1;
+        const nCb = (m00 * Cb + m01 * Cr) * lumaRoll;
+        const nCr = (m10 * Cb + m11 * Cr) * lumaRoll;
+        dst[idx]     = Math.max(0, Math.min(255, Math.round(Y + 1.402 * nCr)));
+        dst[idx + 1] = Math.max(0, Math.min(255, Math.round(Y - 0.344 * nCb - 0.714 * nCr)));
+        dst[idx + 2] = Math.max(0, Math.min(255, Math.round(Y + 1.772 * nCb)));
+        dst[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(dstImg, 0, 0);
+    // Draw split divider
+    ctx.strokeStyle = "#ffd98a";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(splitX, 0); ctx.lineTo(splitX, cv.height); ctx.stroke();
+
+    const blob = packIspBlob(prof);
+    const crcHex = ((blob[7] << 8) | blob[6]).toString(16).padStart(4, "0").toUpperCase();
+    $("ispCcmInfo").textContent =
+      "Slot: FILMSIM/" + $("ispSlotSel").value + ".ISP (164 B, ZQI1, CRC16=0x" + crcHex + ")\n" +
+      "CCM R:[" + c.slice(0,3).join(",") + "] G:[" + c.slice(3,6).join(",") + "] B:[" + c.slice(6,9).join(",") + "]\n" +
+      "CbCr:[" + prof.cbcr_m00 + "," + prof.cbcr_m01 + "," + prof.cbcr_m10 + "," + prof.cbcr_m11 + "] HiGain:" + prof.cl_gain[4] + "/256";
+  }
+
+  ["sIspContrast","sIspShLift","sIspHiRoll","sIspShTint","sIspHiTint","sIspCb","sIspCr","sIspHiSat","sIspGreen","sIspBlue"].forEach((id) => {
+    $(id).addEventListener("input", () => { readIspSliders(); renderIspCanvas(); });
+  });
+  $("ispSplit").addEventListener("input", renderIspCanvas);
+  $("ispSlotSel").addEventListener("change", () => {
+    loadIspSliders(ispSlotState[$("ispSlotSel").value]);
+    renderIspCanvas();
+  });
+  $("ispPresetSel").addEventListener("change", () => {
+    const pr = ISP_PRESETS[$("ispPresetSel").value];
+    if (!pr) return;
+    ispSlotState[$("ispSlotSel").value] = Object.assign({}, pr);
+    loadIspSliders(ispSlotState[$("ispSlotSel").value]);
+    renderIspCanvas();
+  });
+  $("ispImgInput").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      const cv = $("ispCanvas");
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#111"; ctx.fillRect(0, 0, cv.width, cv.height);
+      const scale = Math.min(cv.width / img.width, cv.height / img.height);
+      const dw = img.width * scale, dh = img.height * scale;
+      ctx.drawImage(img, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+      ispSourceImgData = ctx.getImageData(0, 0, cv.width, cv.height);
+      renderIspCanvas();
+    };
+    img.src = URL.createObjectURL(file);
+  });
+  $("btnIspDlOne").addEventListener("click", () => {
+    const slot = $("ispSlotSel").value;
+    const blob = packIspBlob(buildProfileFromParams(ispSlotState[slot]));
+    triggerDownload(blob, slot + ".ISP");
+  });
+  $("btnIspDlZip").addEventListener("click", () => {
+    const blobs = {};
+    for (const slot of ["NC", "E", "EB", "NN", "RA"]) {
+      blobs[slot] = packIspBlob(buildProfileFromParams(ispSlotState[slot]));
+    }
+    triggerDownload(buildFilmSimZip(blobs), "FILMSIM.zip");
+  });
+
   if (PATCH && PATCH.name) {
     $("footerMeta").textContent = PATCH.name + " · GNU GPL v2";
   }
+  loadIspSliders(ispSlotState.NC);
   loadActiveIntoForm();
   setLang("vi");
   updateControls();

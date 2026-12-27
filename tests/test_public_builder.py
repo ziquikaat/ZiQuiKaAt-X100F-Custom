@@ -356,6 +356,119 @@ int main(int argc, char **argv) {
             self.assertEqual(run_c.returncode, 0, f"C99 parity failed:\n{run_c.stderr}\n{run_c.stdout}")
             self.assertIn("C99_RECIPE_PARITY_PASS", run_c.stdout)
 
+    def test_smart_paste_and_isp_lab_zqi1_c99_parity(self) -> None:
+        if not shutil.which("node") or not shutil.which("gcc"):
+            self.skipTest("node or gcc not installed")
+        import zipfile
+
+        script = extract_html_script(HTML_PATH)
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            eng_path = td_path / "engine.js"
+            zip_path = td_path / "FILMSIM.zip"
+            eng_path.write_text(script, encoding="utf-8")
+
+            harness = r"""
+const assert = require('assert');
+const fs = require('fs');
+const eng = require(process.argv[1]);
+const R = eng.RecipeEngine;
+const I = eng.IspLabEngine;
+assert.ok(I, 'IspLabEngine must be exported');
+
+// 1. Fuji X Weekly Smart Paste test
+const fxw = `Kodak Portra 400
+Film Simulation: Classic Negative
+Dynamic Range: DR400
+Highlight: -1 / Shadow: +2 / Color: +2 / Noise Reduction: -4 / Sharpening: -2
+Grain Effect: Weak
+Color Chrome Effect: Strong
+Color Chrome FX Blue: Weak
+White Balance: Daylight, +3 Red & -5 Blue`;
+const { recipe, hits } = R.parseFujiXWeeklyText(fxw);
+assert.ok(hits >= 10, 'hits=' + hits);
+assert.strictEqual(recipe.name, 'Kodak Portra 400');
+assert.strictEqual(recipe.film, 'CLASSIC_NEG');
+assert.strictEqual(recipe.dr, '400');
+assert.strictEqual(recipe.highlight, -1);
+assert.strictEqual(recipe.shadow, 2);
+assert.strictEqual(recipe.color, 2);
+assert.strictEqual(recipe.nr, -4);
+assert.strictEqual(recipe.sharpness, -2);
+assert.strictEqual(recipe.grain, 'WEAK');
+assert.strictEqual(recipe.chrome_red, 'STRONG');
+assert.strictEqual(recipe.chrome_blue, 'WEAK');
+assert.strictEqual(recipe.wb, 'DAYLIGHT');
+assert.strictEqual(recipe.wb_r, 3);
+assert.strictEqual(recipe.wb_b, -5);
+
+// 2. Pack all 5 slots from ISP presets into FILMSIM.zip
+const blobs = {
+  NC: I.packIspBlob(I.buildProfileFromParams(I.ISP_PRESETS.portra400)),
+  E:  I.packIspBlob(I.buildProfileFromParams(I.ISP_PRESETS.cinestill800t)),
+  EB: I.packIspBlob(I.buildProfileFromParams(I.ISP_PRESETS.v22_EB)),
+  NN: I.packIspBlob(I.buildProfileFromParams(I.ISP_PRESETS.superia400)),
+  RA: I.packIspBlob(I.buildProfileFromParams(I.ISP_PRESETS.v22_RA)),
+};
+for (const b of Object.values(blobs)) assert.strictEqual(b.length, 164);
+fs.writeFileSync(process.argv[2], Buffer.from(I.buildFilmSimZip(blobs)));
+console.log('ISP_LAB_JS_PASS');
+"""
+            res = subprocess.run(["node", "-e", harness, str(eng_path), str(zip_path)], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, f"ISP Lab JS failed:\n{res.stderr}\n{res.stdout}")
+            self.assertIn("ISP_LAB_JS_PASS", res.stdout)
+
+            with zipfile.ZipFile(zip_path, "r") as zf:
+                self.assertIsNone(zf.testzip())
+                self.assertEqual(
+                    zf.namelist(),
+                    ["FILMSIM/NC.ISP", "FILMSIM/E.ISP", "FILMSIM/EB.ISP", "FILMSIM/NN.ISP", "FILMSIM/RA.ISP"],
+                )
+                zf.extractall(td_path)
+
+            c_test = td_path / "check_isp.c"
+            c_test.write_text(
+                """
+#include <assert.h>
+#include <stdio.h>
+#include "x100f_p2_filmsim.h"
+int main(int argc, char **argv) {
+    assert(argc == 6);
+    for (int i = 1; i <= 5; i++) {
+        uint8_t buf[ZQP2_ISP_BLOB_SIZE];
+        FILE *f = fopen(argv[i], "rb");
+        assert(f != NULL);
+        assert(fread(buf, 1, sizeof(buf), f) == sizeof(buf));
+        fclose(f);
+        assert(zqp2_load_isp_blob((uint8_t)i, buf, sizeof(buf)) == 1);
+    }
+    puts("C99_ISP_BLOB_PARITY_PASS");
+    return 0;
+}
+""",
+                encoding="utf-8",
+            )
+            c_bin = td_path / "check_isp"
+            comp = subprocess.run(
+                [
+                    "gcc", "-std=c99", "-Wall", "-Wextra", "-Werror",
+                    "-I", str(REPO_ROOT / "standalone"),
+                    str(REPO_ROOT / "standalone" / "x100f_p2_filmsim.c"),
+                    str(c_test),
+                    "-o", str(c_bin),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(comp.returncode, 0, f"gcc failed:\n{comp.stderr}")
+            run_c = subprocess.run(
+                [str(c_bin)] + [str(td_path / "FILMSIM" / f"{s}.ISP") for s in ("NC", "E", "EB", "NN", "RA")],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(run_c.returncode, 0, f"C99 ISP parity failed:\n{run_c.stderr}\n{run_c.stdout}")
+            self.assertIn("C99_ISP_BLOB_PARITY_PASS", run_c.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
