@@ -167,7 +167,9 @@ def load_patch(patch_path: Path) -> tuple[dict, dict[str, bytes]]:
     at += header_len
 
     blobs: dict[str, bytes] = {}
-    for key in ("xpp_preloaded", "early_led", "region_a", "region_b"):
+    for key in ("xpp_preloaded", "early_led", "region_c", "region_a", "region_b"):
+        if key not in header["blobs"]:
+            continue
         meta = header["blobs"][key]
         packed_len = meta["packed"]
         chunk = raw[at : at + packed_len]
@@ -201,7 +203,7 @@ def apply_word_edits(buf: bytearray, edits: list[list], label: str) -> None:
 
 
 def apply_mod_layer(baseline_ram: bytes, header: dict, blobs: dict[str, bytes]) -> bytes:
-    """Apply the open-source ZiQuiKaAt X100F Custom v5 layer onto the verified baseline RAM image."""
+    """Apply the open-source ZiQuiKaAt X100F Custom layer onto the verified baseline RAM image."""
     if len(baseline_ram) != header["ram_size"]:
         raise BuildError(
             f"baseline RAM size mismatch: {len(baseline_ram)} != {header['ram_size']}"
@@ -215,9 +217,11 @@ def apply_mod_layer(baseline_ram: bytes, header: dict, blobs: dict[str, bytes]) 
 
     ram = bytearray(baseline_ram)
 
-    # 1. Place Region A and Region B into hardware-proven L2-excluded [0x100000..0x108000)
+    # 1. Place Region C (optional v2.4 Wi-Fi Web Share), Region A, and Region B into L2-excluded DRAM
     #    keeping the early-led preload gap [0x103000..0x103200) untouched.
-    for key in ("region_a", "region_b"):
+    for key in ("region_c", "region_a", "region_b"):
+        if key not in header["blobs"]:
+            continue
         meta = header["blobs"][key]
         addr = int(meta["address"])
         data = blobs[key]

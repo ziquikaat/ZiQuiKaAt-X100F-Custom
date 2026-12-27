@@ -140,12 +140,12 @@ def build_fastboot(baseline_path: Path, v2_full_path: Path, out_path: Path) -> N
     if len(base) != 44_969_984 or len(v2) != 44_969_984:
         raise RuntimeError("Input images must be 44,969,984 bytes")
 
-    # Extract all 20 ZiQuiKaAt v2.0 word diffs outside [0x100000..0x108000)
+    # Extract all ZiQuiKaAt word diffs outside [0x0F0000..0x108000) (Region C + A + early-led + B)
     s05_pairs: list[tuple[int, int]] = []
     s6_pairs: list[tuple[int, int]] = []
     s7_pairs: list[tuple[int, int]] = []
     for addr in range(0, len(base), 4):
-        if 0x00100000 <= addr < 0x00108000:
+        if 0x000F0000 <= addr < 0x00108000:
             continue
         if base[addr : addr + 4] != v2[addr : addr + 4]:
             new_w = struct.unpack_from("<I", v2, addr)[0]
@@ -157,8 +157,8 @@ def build_fastboot(baseline_path: Path, v2_full_path: Path, out_path: Path) -> N
                 s7_pairs.append((addr, new_w))
 
     total_diffs = len(s05_pairs) + len(s6_pairs) + len(s7_pairs)
-    if total_diffs not in (20, 22):
-        raise RuntimeError(f"Expected 20 or 22 ZiQuiKaAt v2 word diffs, got {total_diffs}")
+    if total_diffs not in (20, 22, 28):
+        raise RuntimeError(f"Expected 20, 22, or 28 ZiQuiKaAt word diffs, got {total_diffs}")
 
     # Append the 2 tail hooks into s05_pairs (installed in section-5 before section-6/7 load)
     s05_pairs.append((SEC6_EPILOGUE_SITE, enc_b(SEC6_EPILOGUE_SITE, HOOK2_ADDR)))
@@ -197,10 +197,10 @@ def build_fastboot(baseline_path: Path, v2_full_path: Path, out_path: Path) -> N
         raise RuntimeError("Loader hook site 0x00000698 mismatch!")
     struct.pack_into("<I", out, LOADER_HOOK_SITE, enc_b(LOADER_HOOK_SITE, HOOK1_ADDR, link=True))
 
-    # 2. Copy Region A [0x100000..0x103000), early-led-arm [0x103000..0x103200), and Region B [0x103200..PATCHER_BASE)
+    # 2. Copy Region C [0x0F0000..0x100000), Region A [0x100000..0x103000), early-led, and Region B
     if any(v2[PATCHER_BASE:FAST_IMAGE_SIZE]):
         raise RuntimeError(f"Region B overlaps fast-boot patcher at 0x{PATCHER_BASE:08X}!")
-    out[0x100000:PATCHER_BASE] = v2[0x100000:PATCHER_BASE]
+    out[0x0F0000:PATCHER_BASE] = v2[0x0F0000:PATCHER_BASE]
 
     # 3. Place fast-boot patcher code & tables at [0x107000..end_tables)
     out[APPLY_ADDR : APPLY_ADDR + len(b_apply)] = b_apply

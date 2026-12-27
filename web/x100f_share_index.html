@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>X100F Share</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111;color:#f2f2f2;padding:16px;max-width:720px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+h1{font-size:18px;font-weight:600;display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:#30d158;display:inline-block}
+.badge{font-size:12px;background:#262626;padding:4px 10px;border-radius:999px;color:#ccc}
+.btn{display:block;width:100%;text-align:center;text-decoration:none;font-weight:600;padding:12px 16px;border-radius:10px;margin-bottom:14px;font-size:15px;border:0;cursor:pointer}
+.btn-p{background:#fff;color:#111}
+.btn-s{background:#1f1f1f;color:#ddd;border:1px solid #333;font-size:14px;padding:10px}
+.grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:520px){.grid.c{grid-template-columns:1fr 1fr}}
+.card{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:12px;overflow:hidden}
+.card img{width:100%;display:block;background:#000}
+.meta{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;font-size:13px}
+.meta span{color:#ccc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act{color:#fff;background:#333;text-decoration:none;padding:5px 10px;border-radius:6px;font-size:12px;flex-shrink:0;margin-left:6px}
+.row{display:flex;justify-content:space-between;align-items:center;background:#1a1a1a;border:1px solid #2a2a2a;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px;gap:8px}
+.row label{display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer}
+.row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#999;margin-bottom:8px}
+.bar button{background:none;border:0;color:#e5e5ea;text-decoration:underline;font-size:12px;cursor:pointer}
+.empty{text-align:center;color:#888;padding:40px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1><i class="dot"></i>X100F Share</h1>
+  <div class="badge" id="cnt">...</div>
+</header>
+<div id="app"></div>
+<script>
+const T=5;
+let F=[],S=new Set();
+const $=id=>document.getElementById(id);
+const mb=b=>b?(b/1048576).toFixed(1)+" MB":"";
+function zipUrl(){
+  if(S.size===F.length)return "/all.zip";
+  return "/all.zip?f="+encodeURIComponent([...S].join(","));
+}
+function render(){
+  const app=$("app");
+  $("cnt").textContent=F.length+" ảnh";
+  if(!F.length){app.innerHTML='<div class="empty">Chưa có ảnh nào.</div>';return;}
+  if(F.length<=T){
+    const tot=F.reduce((a,f)=>a+(f.size||0),0);
+    let h='<div class="grid'+(F.length>1?" c":"")+'">';
+    for(const f of F){
+      const n=encodeURIComponent(f.name);
+      h+='<div class="card"><img src="/img/'+n+'" alt="'+f.name+'" loading="lazy"><div class="meta"><span>'+f.name+' · '+mb(f.size)+'</span><a class="act" href="/dl/'+n+'" download="'+f.name+'">Tải</a></div></div>';
+    }
+    h+='</div>';
+    if(F.length>1)h+='<a class="btn btn-s" style="margin-top:14px" href="/all.zip">Tải tất cả (.zip · '+mb(tot)+')</a>';
+    app.innerHTML=h;
+  }else{
+    const sel=F.filter(f=>S.has(f.name)),tot=sel.reduce((a,f)=>a+(f.size||0),0);
+    let h='<a class="btn btn-p" href="'+(sel.length?zipUrl():"#")+'">Tải '+sel.length+' ảnh (.zip · '+mb(tot)+')</a>';
+    h+='<div class="bar"><span>Đã chọn '+sel.length+'/'+F.length+' ảnh</span><button id="tgl">'+(sel.length===F.length?"Bỏ chọn hết":"Chọn tất cả")+'</button></div>';
+    for(const f of F){
+      const n=encodeURIComponent(f.name),ck=S.has(f.name)?"checked":"";
+      h+='<div class="row"><label><input type="checkbox" data-n="'+f.name+'" '+ck+'><span>'+f.name+' · '+mb(f.size)+'</span></label><div><a class="act" href="/img/'+n+'" target="_blank">Xem</a><a class="act" href="/dl/'+n+'" download="'+f.name+'">Tải</a></div></div>';
+    }
+    app.innerHTML=h;
+    $("tgl").onclick=()=>{S=S.size===F.length?new Set():new Set(F.map(x=>x.name));render();};
+    app.querySelectorAll("input[data-n]").forEach(c=>{c.onchange=()=>{c.checked?S.add(c.dataset.n):S.delete(c.dataset.n);render();};});
+  }
+}
+fetch("/list.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
+  F=d.files||[];S=new Set(F.map(x=>x.name));render();
+}).catch(()=>{
+  $("cnt").textContent="Lỗi";
+  $("app").innerHTML='<div class="empty">Không tải được danh sách ảnh.</div>';
+});
+</script>
+</body>
+</html>

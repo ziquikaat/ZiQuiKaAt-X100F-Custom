@@ -32,6 +32,16 @@ V2_ASM_SOURCES = [
     "standalone/x100f_p1_trampolines.S",
     "standalone/x100f_v2_icon_tramp.S",
 ]
+V24_C_SOURCES = [
+    "standalone/x100f_v24_webshare.c",
+    "standalone/x100f_v24_rtos.c",
+]
+V24_ASM_SOURCES = [
+    "standalone/x100f_v24_tramp.S",
+]
+REGION_C_BASE = 0x000F0000
+REGION_C_SIZE = 0x00010000  # 64 KiB (L2 cap lowered from 480 -> 416)
+NEW_L2_CAP_416 = 0xE3530F68  # cmp r3, #416 (0x68 << 2 = 0x1A0 = 416)
 
 
 def emit_v2_data_c(out_path: Path) -> None:
@@ -158,10 +168,21 @@ def write_v2_linker_script(out_path: Path) -> None:
     out_path.write_text(
         """ENTRY(tramp_avail)
 MEMORY {
+    REGION_C (rwx) : ORIGIN = 0x000F0000, LENGTH = 0x00010000
     REGION_A (rwx) : ORIGIN = 0x00100000, LENGTH = 0x00003000
     REGION_B (rwx) : ORIGIN = 0x00103200, LENGTH = 0x00004BC0
 }
 SECTIONS {
+    .region_c_code : {
+        KEEP(*(.text.zqv24_tramp))
+        *x100f_v24_*.o(.text* .rodata* .data*)
+    } > REGION_C
+
+    .region_c_bss (NOLOAD) : {
+        *(.bss.zqv24_region_c)
+        *x100f_v24_*.o(.bss* COMMON)
+    } > REGION_C
+
     .region_a_rodata : {
         *(.rodata.zqv2_region_a)
     } > REGION_A
@@ -205,12 +226,12 @@ def compile_and_link_v2(work: Path) -> dict:
         "-Wall", "-Wextra", "-Werror",
         "-I", str(REPO_ROOT / "standalone"),
     ]
-    for src in [*(REPO_ROOT / s for s in V2_C_SOURCES), data_c]:
+    for src in [*(REPO_ROOT / s for s in (*V2_C_SOURCES, *V24_C_SOURCES)), data_c]:
         obj = work / (src.stem + ".o")
         subprocess.run([*cflags, "-c", str(src), "-o", str(obj)], check=True)
         objs.append(obj)
 
-    for s in V2_ASM_SOURCES:
+    for s in (*V2_ASM_SOURCES, *V24_ASM_SOURCES):
         src = REPO_ROOT / s
         obj = work / (src.stem + ".o")
         subprocess.run(
@@ -240,6 +261,13 @@ def compile_and_link_v2(work: Path) -> dict:
         if vfp_pat.search(line):
             raise RuntimeError(f"VFP/NEON instruction detected: {line}")
 
+    reg_c_bin = work / "region_c.bin"
+    subprocess.run(
+        ["arm-none-eabi-objcopy", "-O", "binary", "--only-section=.region_c_code", str(elf_path), str(reg_c_bin)],
+        check=True,
+    )
+    reg_c_bytes = reg_c_bin.read_bytes()
+
     reg_a_bin = work / "region_a_rodata.bin"
     subprocess.run(
         ["arm-none-eabi-objcopy", "-O", "binary", "--only-section=.region_a_rodata", str(elf_path), str(reg_a_bin)],
@@ -253,10 +281,11 @@ def compile_and_link_v2(work: Path) -> dict:
         check=True,
     )
     reg_b_bytes = reg_b_bin.read_bytes()
-    size_out = subprocess.check_output(["arm-none-eabi-size", str(elf_path)], text=True)
+    size_out = subprocess.check_output(["arm-none-eabi-size", "-A", str(elf_path)], text=True)
     return {
         "elf": elf_path,
         "symbols": symbols,
+        "region_c": reg_c_bytes,
         "region_a": reg_a_bytes,
         "region_b": reg_b_bytes,
         "size_out": size_out,
@@ -272,32 +301,41 @@ def build_v2(baseline_path: Path, out_path: Path) -> None:
         res = compile_and_link_v2(Path(td))
         print(res["size_out"].strip())
         syms = res["symbols"]
+        reg_c = res["region_c"]
         reg_a = res["region_a"]
         reg_b = res["region_b"]
+        if len(reg_c) > REGION_C_SIZE:
+            raise RuntimeError(f"Region C overflow: {len(reg_c)} > {REGION_C_SIZE}")
         if len(reg_a) > p1.REGION_A_SIZE:
             raise RuntimeError(f"Region A overflow: {len(reg_a)} > {p1.REGION_A_SIZE}")
         if len(reg_b) > p1.REGION_B_SIZE:
             raise RuntimeError(f"Region B overflow: {len(reg_b)} > {p1.REGION_B_SIZE}")
 
         buf = bytearray(raw)
-        # 1. Verify [0x100000..0x103000) and [0x103200..0x108000) are zero in baseline
+        # 1. Verify [0x0F0000..0x100000), [0x100000..0x103000) and [0x103200..0x108000) are zero in baseline
+        if any(buf[REGION_C_BASE : REGION_C_BASE + REGION_C_SIZE]):
+            raise RuntimeError("Region C not zero in baseline")
         if any(buf[p1.REGION_A_BASE : p1.REGION_A_BASE + p1.REGION_A_SIZE]):
             raise RuntimeError("Region A not zero in baseline")
         if any(buf[p1.REGION_B_BASE : p1.REGION_B_BASE + p1.REGION_B_SIZE]):
             raise RuntimeError("Region B not zero in baseline")
 
-        # 2. Place Region A rodata (5 baked ISP profiles) and Region B code/rodata
+        # 2. Place Region C (v2.4 Web Share), Region A rodata (5 baked ISP profiles), and Region B code/rodata
+        buf[REGION_C_BASE : REGION_C_BASE + len(reg_c)] = reg_c
         buf[p1.REGION_A_BASE : p1.REGION_A_BASE + len(reg_a)] = reg_a
         buf[p1.REGION_B_BASE : p1.REGION_B_BASE + len(reg_b)] = reg_b
 
-        # 3. Patch L2 cap
+        # 3. Patch L2 cap (480 -> 416 to protect Region C [0x0F0000..0x100000))
         if struct.unpack_from("<I", buf, p1.ADDR_L2_CAP)[0] != p1.ORIG_L2_CAP:
             raise RuntimeError("L2 cap mismatch")
-        struct.pack_into("<I", buf, p1.ADDR_L2_CAP, p1.NEW_L2_CAP)
+        struct.pack_into("<I", buf, p1.ADDR_L2_CAP, NEW_L2_CAP_416)
 
-        # 4. Patch all 12 base hook sites + Hook 13 (0x025DAD9C get_icon_ptr -> tramp_get_icon_ptr)
+        # 4. Patch all 12 base hook sites + Hook 13 (GVFF icon) + Hooks 14-16 (v2.4 Wi-Fi Web Share)
         v2_hooks = list(p1.HOOK_SITES) + [
             ("tramp_get_icon_ptr", 0x025DAD9C, [0xE52DB004, 0xE28DB000], "ldr_pc"),
+            ("tramp_v24_ap_start", 0x029F0260, [0xE24BD010, 0xE8BD8870], "ldr_pc"),
+            ("tramp_v24_ap_stop",  0x029F0268, [0xE92D4800, 0xE28DB004], "ldr_pc"),
+            ("tramp_v24_t66_msg",  0x029EB64C, [0xE1D400B4, 0xE30137F1], "ldr_pc"),
         ]
         for sym, site, expect_words, kind in v2_hooks:
             for idx, ew in enumerate(expect_words):

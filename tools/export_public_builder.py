@@ -34,7 +34,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 from builder import build_card  # noqa: E402
 
-RELEASE_NAME = "ZiQuiKaAt X100F Custom v2.3 (X100F 2.12 — ~1.03 MB Fast-Boot, /FILMSIM/*.ISP + Color Chrome + ISP Color Lab)"
+RELEASE_NAME = "ZiQuiKaAt X100F Custom v2.4 (X100F 2.12 — ~1.03 MB Fast-Boot, Wi-Fi Web Share + Captive Portal + /FILMSIM/*.ISP)"
 RELEASE_ID = "ziquikaat-x100f-212-v2"
 
 # Official Fujifilm X100F Ver. 2.12 layout metadata from openfugaku/openfugaku-tools (GPL-2.0)
@@ -64,7 +64,7 @@ X100F_212_BASELINE_SHA256 = (
     "bfbdda4c4ef67ba1a84bc91918612b824d41bee08ad8c4f106955bf200564358"
 )
 X100F_212_FINAL_V21_SHA256 = (
-    "61f324dd692de38fa53e5d8afe2800d54089270c56b16efeea1659f591987ad7"
+    "a1ece27e84013d821ab347b614d72d4ef1ce0f6b87dcd7ab491a53510efcd7c1"
 )
 
 X100F_212_REGIONS = [
@@ -141,7 +141,8 @@ def export_all(baseline_path: Path, v21_path: Path) -> None:
     xpp_preloaded = baseline[0x00CC17A8 : 0x00CC17A8 + 80]
     early_led = baseline[0x00103000 : 0x00103000 + 472]
 
-    # Extract open-source Region A (empty in v2.1) & Region B + Fast-Boot patcher [0x103200..0x108000)
+    # Extract open-source Region C (v2.4 Web Share), Region A (5 baked ISP profiles) & Region B + Fast-Boot patcher
+    reg_c = bytearray(v21[0x000F0000:0x00100000].rstrip(b"\x00"))
     reg_a = bytearray(v21[0x00100000:0x00103000].rstrip(b"\x00"))
     reg_b = bytearray(v21[0x00103200:0x00108000].rstrip(b"\x00"))
 
@@ -169,6 +170,7 @@ def export_all(baseline_path: Path, v21_path: Path) -> None:
     raw_blobs = {
         "xpp_preloaded": (0x00CC17A8, bytes(xpp_preloaded)),
         "early_led":     (0x00103000, bytes(early_led)),
+        "region_c":      (0x000F0000, bytes(reg_c)),
         "region_a":      (0x00100000, bytes(reg_a)),
         "region_b":      (0x00103200, bytes(reg_b)),
     }
@@ -177,7 +179,7 @@ def export_all(baseline_path: Path, v21_path: Path) -> None:
     packed_blobs: dict[str, bytes] = {}
     blobs_meta_patch: dict[str, dict] = {}
     blobs_meta_html: dict[str, dict] = {}
-    for key in ("xpp_preloaded", "early_led", "region_a", "region_b"):
+    for key in ("xpp_preloaded", "early_led", "region_c", "region_a", "region_b"):
         addr, data = raw_blobs[key]
         zdata = zlib.compress(data, level=9)
         packed_blobs[key] = zdata
@@ -203,7 +205,7 @@ def export_all(baseline_path: Path, v21_path: Path) -> None:
         "ffsys": X100F_212_FFSYS,
         "ram_size": X100F_212_RAM_SIZE,
         "output_size": X100F_212_FASTBOOT_SIZE,
-        "zero_ranges": [[0x00040000, 0x00100000]],
+        "zero_ranges": [[0x00040000, 0x000F0000]],
         "stock_ram_sha256": X100F_212_STOCK_RAM_SHA256,
         "baseline_sha256": X100F_212_BASELINE_SHA256,
         "final_ffboot_sha256": X100F_212_FINAL_V21_SHA256,
@@ -222,6 +224,7 @@ def export_all(baseline_path: Path, v21_path: Path) -> None:
         + header_bytes
         + packed_blobs["xpp_preloaded"]
         + packed_blobs["early_led"]
+        + packed_blobs["region_c"]
         + packed_blobs["region_a"]
         + packed_blobs["region_b"]
     )

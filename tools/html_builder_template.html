@@ -1017,6 +1017,12 @@
       throw new Error("Baseline SD-boot SHA-256 mismatch: " + baseSha);
     }
     const ram = new Uint8Array(baselineRam);
+    if (PATCH.blobs.region_c) {
+      const regC = decodeBase64(PATCH.blobs.region_c.b64);
+      if (await sha256Hex(regC) !== PATCH.blobs.region_c.sha256) throw new Error("Corrupt embedded region_c");
+      assertAllZero(ram, PATCH.blobs.region_c.address, regC.length, "region_c slot");
+      ram.set(regC, PATCH.blobs.region_c.address);
+    }
     const regA = decodeBase64(PATCH.blobs.region_a.b64);
     const regB = decodeBase64(PATCH.blobs.region_b.b64);
     if (await sha256Hex(regA) !== PATCH.blobs.region_a.sha256) throw new Error("Corrupt embedded region_a");
