@@ -652,10 +652,11 @@ static void qr_mark_func(
 
 int zqv24_qr_encode_v3(const char *text, uint8_t out_bits[ZQV24_QR_BUF_BYTES]) {
     /* Version 3-L: 55 data codewords + 15 RS EC codewords = 70 total codewords.
-     * Byte mode header: 4-bit mode (0100) + 8-bit length -> max 53 bytes payload. */
+     * Byte mode header: 4-bit mode (0100) + 8-bit length -> max 53 bytes payload.
+     * Exact GF(256) (poly 0x11D) generator prod_{k=0..14}(x - alpha^k), excluding leading 1: */
     static const uint8_t rs_gen[15] = {
-        8u, 183u, 61u, 91u, 202u, 37u, 51u, 58u,
-        58u, 237u, 140u, 124u, 5u, 99u, 105u
+        29u, 196u, 111u, 163u, 112u, 74u, 10u, 105u,
+        105u, 139u, 132u, 151u, 32u, 134u, 26u
     };
     uint8_t code[70];
     uint8_t func[ZQV24_QR_BUF_BYTES];

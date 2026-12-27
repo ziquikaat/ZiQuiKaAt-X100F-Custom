@@ -69,9 +69,10 @@
 
 #define ADDR_VG_SETI            UINT32_C(0x00D2ECF8)
 #define ADDR_VG_GETI            UINT32_C(0x00D2EE58)
+#define ADDR_VG_CLEAR           UINT32_C(0x00D2FC64)
 #define ADDR_VG_WRITE_PIXELS    UINT32_C(0x00D30B54)
 #define VG_SCISSORING           UINT32_C(0x1102)
-#define VG_SRGB_565             UINT32_C(4)
+#define VG_SRGB_565             UINT32_C(3) /* Khronos OpenVG 1.1: 3=sRGB_565 (4=sRGBA_5551!) */
 
 #define ADDR_SOFTAP_CFG         UINT32_C(0x0216E618) /* { const char *ssid; uint32_t len; ... } */
 #define ADDR_SOFTAP_CTX_PTR     UINT32_C(0x0227ADEC) /* *ptr + 4 = 32-byte SSID */
@@ -577,6 +578,7 @@ void zqv24_osd_draw_qr(uint32_t surf_w, uint32_t surf_h) {
     );
     typedef int  (*vg_geti_fn)(uint32_t);
     typedef void (*vg_seti_fn)(uint32_t, int);
+    typedef void (*vg_clear_fn)(int, int, int, int);
     typedef void (*vg_write_fn)(const void *, int, uint32_t, int, int, int, int);
 
     if (!qr_on && !picker_on) return;
@@ -588,25 +590,24 @@ void zqv24_osd_draw_qr(uint32_t surf_w, uint32_t surf_h) {
     }
 
     if (picker_on) {
-        /* Sync SEND VIA WI-FI picker UI: cover stock DPOF title/printer bar & bottom legend */
+        /* Cover exact stock "PRINT ORDER (DPOF)" header bar (y=34..82, 48px tall)
+         * with opaque VG_sRGB_565 dark slate; leave stock bottom "< > FRAME  OK SET" clean. */
         osd_draw_full_bar(
-            surf_w, surf_h, 0u, 44u, 1,
-            "SEND VIA WI-FI", 2u, 0xFFFFu, "SELECT PHOTOS TO SHARE"
-        );
-        osd_draw_full_bar(
-            surf_w, surf_h, surf_h - 30u, 30u, 0,
-            "[UP] SELECT   [OK] START WI-FI   [BACK] EXIT", 1u, 0xFDE4u, NULL
+            surf_w, surf_h, 34u, 48u, 1,
+            "SEND VIA WI-FI", 2u, 0xFFFFu, "[UP] SELECT PHOTO   [OK] START WI-FI"
         );
     } else {
-        /* Wi-Fi AP active: top SEND VIA WI-FI banner + centered QR & 192.168.0.1 card */
+        /* Wipe stock "WIRELESS COMMUNICATION / START UP / HELP" clutter completely */
+        ((vg_clear_fn)(uintptr_t)ADDR_VG_CLEAR)(0, 0, (int)surf_w, (int)surf_h);
+
+        /* Clean full-width top header + centered QR & 192.168.0.1 card */
         osd_draw_full_bar(
-            surf_w, surf_h, 0u, 38u, 1,
+            surf_w, surf_h, 0u, 40u, 1,
             "SEND VIA WI-FI", 2u, 0x3DFBu, NULL
         );
 
         dx = (surf_w - ZQV24_CARD_W) / 2u;
-        dy_top = (surf_h - ZQV24_CARD_H) / 2u;
-        if (dy_top < 42u && surf_h >= ZQV24_CARD_H + 42u) dy_top = 42u;
+        dy_top = 40u + ((surf_h - 40u - ZQV24_CARD_H) / 2u);
 
         for (y = 0u; y < ZQV24_CARD_H; y += ZQV24_CARD_BAND_H) {
             uint32_t bh = ZQV24_CARD_H - y;
