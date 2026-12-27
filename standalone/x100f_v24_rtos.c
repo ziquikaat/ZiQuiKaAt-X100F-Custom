@@ -257,8 +257,8 @@ static int rtos_sock_send_all(int sock, const void *buf, uint32_t len) {
             retries = 0u;
         } else {
             int err = tk_get_err(sock);
-            if (err == TM_EWOULDBLOCK && retries < 200u) {
-                os_sleep_ms(10u);
+            if (err == TM_EWOULDBLOCK && retries < 2000u) {
+                os_sleep_ms(1u);
                 retries++;
                 continue;
             }
@@ -484,21 +484,25 @@ void zqv24_rtos_handle_msg(uint32_t msg_id) {
     if (msg_id == ZQV24_MSG_HTTP) {
         g_http_pending = 0u;
         if (g_http_listen_fd < 0) return;
-        for (uint32_t iter = 0u; iter < 4u; iter++) {
+        for (uint32_t iter = 0u; iter < 8u; iter++) {
             int cfd = tk_accept(g_http_listen_fd, NULL, NULL);
+            int sndbuf = 65536;
+            int nodelay = 1;
             if (cfd < 0) break;
             (void)tk_blocking(cfd, 0);
+            (void)tk_setsockopt(cfd, 0xFFFF, 0x1001, &sndbuf, 4); /* SO_SNDBUF = 64 KB */
+            (void)tk_setsockopt(cfd, 6, 1, &nodelay, 4);          /* TCP_NODELAY = 1 */
             /* Poll briefly (up to 400ms) for HTTP GET headers */
             {
                 int got = 0;
-                for (uint32_t w = 0u; w < 40u; w++) {
+                for (uint32_t w = 0u; w < 200u; w++) {
                     int r = tk_recv(cfd, g_http_req_buf + got, (int)(sizeof(g_http_req_buf) - 1u - (uint32_t)got), 0);
                     if (r > 0) {
                         got += r;
                         g_http_req_buf[got] = '\0';
                         if (got >= 4 && g_http_req_buf[got - 1] == '\n') break;
                     } else if (tk_get_err(cfd) == TM_EWOULDBLOCK) {
-                        os_sleep_ms(10u);
+                        os_sleep_ms(2u);
                     } else {
                         break;
                     }

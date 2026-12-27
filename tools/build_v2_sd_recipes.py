@@ -348,6 +348,12 @@ def build_v2(baseline_path: Path, out_path: Path) -> None:
             elif kind == "ldr_pc":
                 struct.pack_into("<2I", buf, site, 0xE51FF004, tgt)
 
+        # 4b. Disable 110s Wi-Fi "waiting for Fujifilm app" timeout at 0x029F63B8 (bhi -> nop)
+        wifi_to_site = 0x029F63B8
+        if struct.unpack_from("<I", buf, wifi_to_site)[0] != 0x8A000002:
+            raise RuntimeError(f"Wi-Fi timeout word mismatch at 0x{wifi_to_site:08x}")
+        struct.pack_into("<I", buf, wifi_to_site, 0xE1A00000)
+
         # 5. Patch 6 menu descriptor pointers
         ptr_patches = [
             (p1.ADDR_IQ_ROWS_PTR,     p1.ORIG_IQ_ROWS_ADDR,     syms["g_zqp1_iq_rows"]),
