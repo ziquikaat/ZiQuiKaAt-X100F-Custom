@@ -65,8 +65,7 @@
 #define ADDR_FS_OPEN            UINT32_C(0x00CC901C)
 #define ADDR_FS_READ            UINT32_C(0x00CC9118)
 #define ADDR_FS_CLOSE           UINT32_C(0x00CC9178)
-#define ADDR_WIFI_PHOTO_CNT     UINT32_C(0x0227F728)
-#define ADDR_WIFI_PHOTO_TBL     UINT32_C(0x395BD5C0)
+#define ADDR_SD_RW_FILE         UINT32_C(0x014D5D18)
 
 #define ZQV24_MSG_HTTP      0x17FEu
 #define ZQV24_MSG_DNS       0x17FFu
@@ -175,7 +174,26 @@ static void dcache_clean(const void *buf, uint32_t len) {
     __asm__ volatile ("dsb" ::: "memory");
 }
 
-/* --- Async FAT32 synchronous wrappers (finite timeout, deadlock-proof) --- */
+/* Hardware-proven whole-file SD reader (0x014D5D18, same as v2.0-v2.3 /RECIPE/ & /FILMSIM/) */
+static int hw_sd_read_small(const char *path_const, uint8_t *buf, uint32_t max_len) {
+    char path_mut[48];
+    uint32_t i = 0u;
+    int rc;
+    while (path_const[i] != '\0' && i + 1u < sizeof(path_mut)) {
+        path_mut[i] = path_const[i];
+        i++;
+    }
+    path_mut[i] = '\0';
+    for (i = 0u; i < max_len + 1u; i++) buf[i] = 0u;
+    dcache_clean(buf, max_len + 1u);
+    rc = ((int (*)(char *, uint32_t, void *, uint32_t))(uintptr_t)ADDR_SD_RW_FILE)(
+        path_mut, 0u, buf, max_len
+    );
+    dcache_clean(buf, max_len + 1u);
+    return rc;
+}
+
+/* --- Async FAT32 streaming wrappers (fd-range guarded, finite timeout) --- */
 
 static void fs_open_cb(int err, int fd) {
     g_fs_err = err;
@@ -194,9 +212,14 @@ static void fs_close_cb(int err) {
     os_set_evt((uint32_t)g_fs_tid, ZQV24_FS_EVT_MASK);
 }
 
+static int valid_fs_fd(uint32_t fd) {
+    return (fd >= 1u && fd < 0x0FFFFFFEu);
+}
+
 static void *rtos_fs_open_rb(const char *path) {
     uint32_t evt = 0u;
     int fd_ret;
+    uint32_t fd_u;
     g_fs_tid = os_get_tid();
     g_fs_err = -1;
     g_fs_val = 0;
@@ -206,21 +229,21 @@ static void *rtos_fs_open_rb(const char *path) {
     );
     os_wait_evt(ZQV24_FS_EVT_MASK, &evt, ZQV24_FS_TIMEOUT_MS);
     if (g_fs_err != 0) return NULL;
-    if (g_fs_val != 0) fd_ret = g_fs_val;
-    if (fd_ret <= 0) return NULL;
-    return (void *)(uintptr_t)(uint32_t)fd_ret;
+    fd_u = (g_fs_val > 0) ? (uint32_t)g_fs_val : (uint32_t)fd_ret;
+    if (!valid_fs_fd(fd_u)) return NULL;
+    return (void *)(uintptr_t)fd_u;
 }
 
 static int rtos_fs_read(void *handle, void *buf, uint32_t len) {
     uint32_t evt = 0u;
-    int fd = (int)(uintptr_t)handle;
-    if (fd <= 0 || !buf || len == 0u) return 0;
+    uint32_t fd = (uint32_t)(uintptr_t)handle;
+    if (!valid_fs_fd(fd) || !buf || len == 0u) return 0;
     dcache_clean(buf, len);
     g_fs_tid = os_get_tid();
     g_fs_err = -1;
     g_fs_val = 0;
     os_clr_evt();
-    ((void (*)(void (*)(int, int), int, uint32_t, void *))(uintptr_t)ADDR_FS_READ)(
+    ((void (*)(void (*)(int, int), uint32_t, uint32_t, void *))(uintptr_t)ADDR_FS_READ)(
         fs_rw_cb, fd, len, buf
     );
     os_wait_evt(ZQV24_FS_EVT_MASK, &evt, ZQV24_FS_TIMEOUT_MS);
@@ -231,11 +254,11 @@ static int rtos_fs_read(void *handle, void *buf, uint32_t len) {
 
 static void rtos_fs_close(void *handle) {
     uint32_t evt = 0u;
-    int fd = (int)(uintptr_t)handle;
-    if (fd <= 0) return;
+    uint32_t fd = (uint32_t)(uintptr_t)handle;
+    if (!valid_fs_fd(fd)) return;
     g_fs_tid = os_get_tid();
     os_clr_evt();
-    ((void (*)(void (*)(int), int, uint32_t, uint32_t))(uintptr_t)ADDR_FS_CLOSE)(
+    ((void (*)(void (*)(int), uint32_t, uint32_t, uint32_t))(uintptr_t)ADDR_FS_CLOSE)(
         fs_close_cb, fd, 0u, 0u
     );
     os_wait_evt(ZQV24_FS_EVT_MASK, &evt, ZQV24_FS_TIMEOUT_MS);
@@ -267,7 +290,7 @@ static const zqv24_io_t g_rtos_io = {
     rtos_fs_open_rb, rtos_fs_read, rtos_fs_close, rtos_sock_send_all
 };
 
-/* --- Photo list loader: AUTXFER.MRK -> AUTPRINT.MRK (DPOF) -> SHARE.TXT -> Wi-Fi RAM table --- */
+/* --- Photo list loader: AUTXFER.MRK -> AUTPRINT.MRK (DPOF) -> SHARE.TXT --- */
 
 static void add_share_path_sz(const char *full_path, uint32_t size) {
     uint32_t i = 0u, last_sep = 0u, ni = 0u;
@@ -295,69 +318,34 @@ static void add_share_path_sz(const char *full_path, uint32_t size) {
 }
 
 static void load_mrk_file(const char *mrk_path) {
-    void *fh = rtos_fs_open_rb(mrk_path);
-    int n;
-    if (!fh) return;
-    n = rtos_fs_read(fh, g_mrk_buf, (uint32_t)(sizeof(g_mrk_buf) - 1u));
-    rtos_fs_close(fh);
-    if (n <= 0) return;
-    {
-        const char *p = (const char *)g_mrk_buf;
-        g_mrk_buf[n] = 0u;
-        while (*p != '\0' && g_share_count < ZQV24_MAX_SHARE_FILES) {
-            if (p[0] == 'S' && p[1] == 'R' && p[2] == 'C') {
-                while (*p != '\0' && *p != '"' && *p != '\n') p++;
-                if (*p == '"') {
-                    char tmp[64];
-                    uint32_t ti = 0u;
-                    p++;
-                    if (p[0] == '.' && p[1] == '.' && (p[2] == '/' || p[2] == '\\')) {
-                        tmp[ti++] = 'A'; tmp[ti++] = ':';
-                        p += 2;
-                    }
-                    while (*p != '\0' && *p != '"' && *p != '\r' && *p != '\n' && ti + 1u < sizeof(tmp)) {
-                        tmp[ti++] = *p++;
-                    }
-                    tmp[ti] = '\0';
-                    if (ti > 6u) add_share_path_sz(tmp, 0u);
+    const char *p;
+    if (hw_sd_read_small(mrk_path, g_mrk_buf, (uint32_t)(sizeof(g_mrk_buf) - 1u)) != 0) return;
+    g_mrk_buf[sizeof(g_mrk_buf) - 1u] = 0u;
+    p = (const char *)g_mrk_buf;
+    while (*p != '\0' && g_share_count < ZQV24_MAX_SHARE_FILES) {
+        if (p[0] == 'S' && p[1] == 'R' && p[2] == 'C') {
+            while (*p != '\0' && *p != '"' && *p != '\n') p++;
+            if (*p == '"') {
+                char tmp[64];
+                uint32_t ti = 0u;
+                p++;
+                if (p[0] == '.' && p[1] == '.' && (p[2] == '/' || p[2] == '\\')) {
+                    tmp[ti++] = 'A'; tmp[ti++] = ':';
+                    p += 2;
                 }
+                while (*p != '\0' && *p != '"' && *p != '\r' && *p != '\n' && ti + 1u < sizeof(tmp)) {
+                    tmp[ti++] = *p++;
+                }
+                tmp[ti] = '\0';
+                if (ti > 6u) add_share_path_sz(tmp, 0u);
             }
-            while (*p != '\0' && *p != '\n') p++;
-            if (*p == '\n') p++;
         }
-    }
-}
-
-static void load_from_wifi_ram_table(void) {
-    uint32_t cnt = *(const volatile uint32_t *)(uintptr_t)ADDR_WIFI_PHOTO_CNT;
-    const volatile uint8_t *base = (const volatile uint8_t *)(uintptr_t)ADDR_WIFI_PHOTO_TBL;
-    if (cnt == 0u || cnt > 30000u) return;
-    /* Take up to 64 newest entries from X100F's own Wi-Fi RAM index (zero FS calls!) */
-    for (uint32_t i = cnt; i > 0u && g_share_count < ZQV24_MAX_SHARE_FILES; i--) {
-        const volatile uint8_t *ent = base + (i - 1u) * 60u;
-        char full[64];
-        const char *pre = "A:\\DCIM\\100_FUJI\\";
-        uint32_t fi = 0u, k = 0u, nlen = 0u;
-        uint32_t sz = *(const volatile uint32_t *)(const volatile void *)(ent + 36u);
-        if (ent[0] < '0' || ent[0] > 'Z') continue;
-        while (pre[k]) full[fi++] = pre[k++];
-        while (nlen < 15u && ent[nlen] != 0u && fi + 1u < sizeof(full)) {
-            char c = (char)ent[nlen++];
-            full[fi++] = c;
-        }
-        full[fi] = '\0';
-        if (nlen >= 5u &&
-            (full[fi - 3u] == 'J' || full[fi - 3u] == 'j') &&
-            (full[fi - 2u] == 'P' || full[fi - 2u] == 'p') &&
-            (full[fi - 1u] == 'G' || full[fi - 1u] == 'g')) {
-            add_share_path_sz(full, sz);
-        }
+        while (*p != '\0' && *p != '\n') p++;
+        if (*p == '\n') p++;
     }
 }
 
 static void refresh_share_list(void) {
-    void *fh;
-    int n;
     g_share_count = 0u;
 
     /* 1. Fujifilm Image Transfer Order: A:\MISC\AUTXFER.MRK */
@@ -369,42 +357,33 @@ static void refresh_share_list(void) {
     if (g_share_count > 0u) return;
 
     /* 3. Optional manual list: A:\SHARE.TXT */
-    fh = rtos_fs_open_rb("A:\\SHARE.TXT");
-    if (fh) {
-        n = rtos_fs_read(fh, g_mrk_buf, (uint32_t)(sizeof(g_mrk_buf) - 1u));
-        rtos_fs_close(fh);
-        if (n > 0) {
-            const char *p = (const char *)g_mrk_buf;
-            g_mrk_buf[n] = 0u;
-            while (*p != '\0' && g_share_count < ZQV24_MAX_SHARE_FILES) {
-                char line[64];
-                uint32_t li = 0u;
-                while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
-                if (*p == '\0') break;
-                while (*p != '\0' && *p != '\r' && *p != '\n' && li + 1u < sizeof(line)) {
-                    line[li++] = *p++;
-                }
-                line[li] = '\0';
-                if (li > 4u) {
-                    if (line[1] == ':') {
-                        add_share_path_sz(line, 0u);
-                    } else {
-                        char full[64];
-                        const char *pre = "A:\\DCIM\\100_FUJI\\";
-                        uint32_t fi = 0u, k = 0u;
-                        while (pre[k]) full[fi++] = pre[k++];
-                        for (k = 0u; k < li && fi + 1u < sizeof(full); k++) full[fi++] = line[k];
-                        full[fi] = '\0';
-                        add_share_path_sz(full, 0u);
-                    }
+    if (hw_sd_read_small("A:\\SHARE.TXT", g_mrk_buf, (uint32_t)(sizeof(g_mrk_buf) - 1u)) == 0) {
+        const char *p = (const char *)g_mrk_buf;
+        g_mrk_buf[sizeof(g_mrk_buf) - 1u] = 0u;
+        while (*p != '\0' && g_share_count < ZQV24_MAX_SHARE_FILES) {
+            char line[64];
+            uint32_t li = 0u;
+            while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
+            if (*p == '\0') break;
+            while (*p != '\0' && *p != '\r' && *p != '\n' && li + 1u < sizeof(line)) {
+                line[li++] = *p++;
+            }
+            line[li] = '\0';
+            if (li > 4u) {
+                if (line[1] == ':') {
+                    add_share_path_sz(line, 0u);
+                } else {
+                    char full[64];
+                    const char *pre = "A:\\DCIM\\100_FUJI\\";
+                    uint32_t fi = 0u, k = 0u;
+                    while (pre[k]) full[fi++] = pre[k++];
+                    for (k = 0u; k < li && fi + 1u < sizeof(full); k++) full[fi++] = line[k];
+                    full[fi] = '\0';
+                    add_share_path_sz(full, 0u);
                 }
             }
         }
     }
-    if (g_share_count > 0u) return;
-
-    /* 4. Zero-FS fallback: read X100F's own Wi-Fi RAM photo table if populated */
-    load_from_wifi_ram_table();
 }
 
 static int req_needs_share_list(const char *req) {
