@@ -79,6 +79,7 @@
 #define ADDR_SET212             UINT32_C(0x00BB6FFC) /* RAM-only Bank0/slot7 setter */
 #define ADDR_WLAN_SET_MODE      UINT32_C(0x014A2E2C) /* (9 = Smartphone Send / Playback Wi-Fi) */
 #define ADDR_UI_REQ_MODE        UINT32_C(0x0149DB30) /* (8 = UI_MODE_WIFI) */
+#define ADDR_PLAY_DPOF_IPC      UINT32_C(0x01530408) /* Task 29 DPOF IPC (subcmd 0x36 = CLEAR ALL) */
 
 #define ZQV24_MSG_HTTP      0x17FEu
 #define ZQV24_MSG_DNS       0x17FFu
@@ -104,6 +105,13 @@ typedef struct {
     void    *payload;
 } x100f_ipc_msg_t;
 
+typedef struct {
+    uint16_t subcmd;
+    uint16_t pad;
+    void    *result_ptr;
+    uint32_t seq_token;
+} x100f_dpof_ipc_req_t;
+
 /* Global state in Region C BSS */
 static int g_http_listen_fd = -1;
 static int g_dns_udp_fd = -1;
@@ -117,10 +125,12 @@ static volatile int g_fs_val = 0;
 volatile uint8_t g_v24_qr_ready = 0u;
 volatile uint8_t g_v24_send_after_dpof = 0u;
 volatile uint8_t g_v24_dpof_saved = 0u;
+static volatile uint8_t g_v24_clear_dpof_on_stop = 0u;
 
 static zqv24_share_file_t g_share_files[ZQV24_MAX_SHARE_FILES] ZQV24_BSS;
 static uint32_t g_share_count = 0u;
 static uint8_t g_share_loaded = 0u;
+static uint32_t g_v24_dpof_clr_status ZQV24_BSS;
 static char g_http_req_buf[1024] ZQV24_BSS;
 static uint8_t g_dns_pkt_buf[256] ZQV24_BSS;
 static uint8_t g_dns_rsp_buf[256] ZQV24_BSS;
@@ -636,15 +646,28 @@ void zqv24_osd_draw_qr(uint32_t surf_w, uint32_t surf_h) {
 
 /* --- Playback -> MENU/OK -> SEND VIA WI-FI -> DPOF Picker -> Auto Wi-Fi --- */
 
+static void send_dpof_clear_ipc(void) {
+    x100f_dpof_ipc_req_t req;
+    req.subcmd = 0x0036u; /* DPOF_CLEAR: wipes in-RAM DPOF list + A:\MISC\AUTPRINT.MRK */
+    req.pad = 0u;
+    req.result_ptr = &g_v24_dpof_clr_status;
+    req.seq_token = 0u;   /* invalid UI seq token -> reply 0x4142 ignored silently by UI task */
+    ((void (*)(const x100f_dpof_ipc_req_t *))(uintptr_t)ADDR_PLAY_DPOF_IPC)(&req);
+}
+
 void zqv24_clear_send_after_dpof(void) {
     g_v24_send_after_dpof = 0u;
     g_v24_dpof_saved = 0u;
+    g_v24_clear_dpof_on_stop = 0u;
 }
 
 void zqv24_on_send_via_wifi_selected(void) {
     typedef uint32_t (*set212_fn)(uint32_t, uint32_t, uint32_t, uint32_t);
     g_v24_send_after_dpof = 1u;
     g_v24_dpof_saved = 0u;
+    g_v24_clear_dpof_on_stop = 0u;
+    /* Clear any leftover selection in Task 29 FIFO before DPOF_SET_START (0x4B) runs */
+    send_dpof_clear_ipc();
     /* Select DPOF WITHOUT DATE (1) in working RAM only (0 NVRAM writes) */
     (void)((set212_fn)(uintptr_t)ADDR_SET212)(0x0375u, 1u, 0u, 7u);
 }
@@ -661,6 +684,7 @@ uint32_t zqv24_on_dpof_exit(void) {
     g_v24_send_after_dpof = 0u;
     g_v24_dpof_saved = 0u;
     if (launch) {
+        g_v24_clear_dpof_on_stop = 1u;
         ((mode_fn)(uintptr_t)ADDR_WLAN_SET_MODE)(9);
         ((mode_fn)(uintptr_t)ADDR_UI_REQ_MODE)(8);
         return 1u;
@@ -670,7 +694,7 @@ uint32_t zqv24_on_dpof_exit(void) {
 
 /* --- Public RTOS Hook Entrypoints called from x100f_v24_tramp.S --- */
 
-void zqv24_rtos_on_ap_stop(void) {
+static void rtos_close_sockets(void) {
     g_v24_qr_ready = 0u;
     g_v24_send_after_dpof = 0u;
     g_v24_dpof_saved = 0u;
@@ -688,12 +712,20 @@ void zqv24_rtos_on_ap_stop(void) {
     g_share_count = 0u;
 }
 
+void zqv24_rtos_on_ap_stop(void) {
+    rtos_close_sockets();
+    if (g_v24_clear_dpof_on_stop) {
+        g_v24_clear_dpof_on_stop = 0u;
+        send_dpof_clear_ipc();
+    }
+}
+
 void zqv24_rtos_on_ap_start(void) {
     treck_sockaddr_in_t sa;
     int one = 1;
     uint32_t i;
 
-    zqv24_rtos_on_ap_stop();
+    rtos_close_sockets();
     capture_ssid_and_encode_qr();
     for (i = 0u; i < sizeof(sa); i++) ((uint8_t *)&sa)[i] = 0u;
     sa.sin_len = 16u;
