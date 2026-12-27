@@ -35,10 +35,12 @@
     .extern zqv24_rtos_on_ap_stop
     .extern zqv24_rtos_handle_msg
     .extern zqv24_osd_draw_qr
+    .extern zqv24_clear_send_after_dpof
     .extern zqv24_on_send_via_wifi_selected
     .extern zqv24_on_dpof_saved
     .extern zqv24_on_dpof_exit
     .extern g_v24_qr_ready
+    .extern g_v24_send_after_dpof
 
 /* --------------------------------------------------------------------------
  * Hook 14: 0x029F0260 (ServerStart epilogue after tfDhcpdStart)
@@ -102,13 +104,18 @@ tramp_v24_t66_msg:
  * Displaced 1 word:
  *   0x00CAA900: 0xEB021039  bl 0x00D2E9EC (vgFinish)
  * At this site, r9 = surface width, r7 = surface height, OpenVG context active.
- * If g_v24_qr_ready != 0, draws centered QR + 192.168.0.1 card via vgWritePixels.
+ * Draws SEND VIA WI-FI picker header/footer OR QR + 192.168.0.1 card.
  * -------------------------------------------------------------------------- */
 tramp_v24_osd_qr:
     ldr     ip, .Lptr_qr_ready
     ldrb    ip, [ip]
     cmp     ip, #0
+    bne     .Losd_qr_draw
+    ldr     ip, .Lptr_send_after
+    ldrb    ip, [ip]
+    cmp     ip, #0
     beq     .Losd_qr_finish
+.Losd_qr_draw:
     push    {r0-r3, ip, lr}         /* 6 words = 24 B -> 8-byte aligned */
     mov     r0, r9                  /* arg0: surface width */
     mov     r1, r7                  /* arg1: surface height */
@@ -122,14 +129,21 @@ tramp_v24_osd_qr:
 /* --------------------------------------------------------------------------
  * Hook 18: 0x013AB5FC (Playback Menu OK handler; displaced: cmp r0, #0xb9)
  * If token == 0x00FD (SEND VIA WI-FI): arm DPOF->Wi-Fi and enter DPOF picker.
+ * If token == 0x00B9 (stock DPOF): clear any stale SEND VIA WI-FI flag.
  * -------------------------------------------------------------------------- */
 tramp_v24_play_ok:
     cmp     r0, #0xFD
-    bne     .Lplay_ok_stock
+    bne     .Lplay_ok_chk_b9
     push    {r0-r3, ip, lr}
     bl      zqv24_on_send_via_wifi_selected
     pop     {r0-r3, ip, lr}
     ldr     pc, .Lret_13ab614
+.Lplay_ok_chk_b9:
+    cmp     r0, #0xB9
+    bne     .Lplay_ok_stock
+    push    {r0-r3, ip, lr}
+    bl      zqv24_clear_send_after_dpof
+    pop     {r0-r3, ip, lr}
 .Lplay_ok_stock:
     cmp     r0, #0xB9
     ldr     pc, .Lret_13ab600
@@ -139,11 +153,17 @@ tramp_v24_play_ok:
  * -------------------------------------------------------------------------- */
 tramp_v24_play_ok2:
     cmp     r0, #0xFD
-    bne     .Lplay_ok2_stock
+    bne     .Lplay_ok2_chk_b9
     push    {r0-r3, ip, lr}
     bl      zqv24_on_send_via_wifi_selected
     pop     {r0-r3, ip, lr}
     ldr     pc, .Lret_13b3530
+.Lplay_ok2_chk_b9:
+    cmp     r0, #0xB9
+    bne     .Lplay_ok2_stock
+    push    {r0-r3, ip, lr}
+    bl      zqv24_clear_send_after_dpof
+    pop     {r0-r3, ip, lr}
 .Lplay_ok2_stock:
     cmp     r0, #0xB9
     ldr     pc, .Lret_13b351c
@@ -151,10 +171,14 @@ tramp_v24_play_ok2:
 /* --------------------------------------------------------------------------
  * Hook 19: 0x0141AD58 (DPOF SET_START token check; displaced: cmp r0, #1)
  * Accept token 0x00FD (SEND VIA WI-FI) as WITHOUT DATE (1) to open D-pad Up picker.
+ * For stock tokens (0/1), clear stale SEND VIA WI-FI flag before stock cmp.
  * -------------------------------------------------------------------------- */
 tramp_v24_dpof_tok:
     cmp     r0, #0xFD
     beq     .Ldpof_tok_match
+    push    {r0-r3, ip, lr}
+    bl      zqv24_clear_send_after_dpof
+    pop     {r0-r3, ip, lr}
     cmp     r0, #1
 .Ldpof_tok_match:
     ldr     pc, .Lret_141ad5c
@@ -205,6 +229,7 @@ tramp_v24_menu_ok_fd:
 .Lret_29eb628:      .word 0x029EB628
 .Lret_29eb654:      .word 0x029EB654
 .Lptr_qr_ready:     .word g_v24_qr_ready
+.Lptr_send_after:   .word g_v24_send_after_dpof
 .Lfn_vgFinish:      .word 0x00D2E9EC
 .Lret_caa904:       .word 0x00CAA904
 .Lret_13ab600:      .word 0x013AB600

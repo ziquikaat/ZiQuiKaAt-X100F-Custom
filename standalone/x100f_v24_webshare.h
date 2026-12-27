@@ -93,6 +93,22 @@ void zqv24_qr_render_band_rgb565(
     uint16_t *out_rgb565
 );
 
+/* Render horizontal band [y_top, y_top + band_h) of a 320px-wide dark UI banner
+ * (top header or bottom guide bar) into `out_rgb565`.
+ * `accent_bottom`: 1 = cyan accent line on bottom edge (header), 0 = on top edge (footer). */
+void zqv24_bar_render_band_rgb565(
+    const char *title,
+    uint32_t title_scale,
+    uint16_t title_color,
+    const char *subtitle,
+    uint32_t bar_h,
+    int accent_bottom,
+    uint32_t y_top,
+    uint32_t band_h,
+    int flip_y,
+    uint16_t *out_rgb565
+);
+
 #ifdef __cplusplus
 }
 #endif

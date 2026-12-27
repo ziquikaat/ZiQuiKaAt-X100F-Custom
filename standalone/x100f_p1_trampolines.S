@@ -215,6 +215,15 @@ tramp_get_string:
     cmp     r0, ip
     ldreq   r0, .Lconst_send_wifi_label
     bxeq    lr
+    movw    ip, #0x0907         /* Stock "PRINT ORDER (DPOF)" -> "SEND VIA WI-FI" while in SEND VIA WI-FI picker */
+    cmp     r0, ip
+    bne     .Lget_string_fs
+    ldr     ip, .Lconst_v24_send_dpof
+    ldrb    ip, [ip]
+    cmp     ip, #0
+    ldrne   r0, .Lconst_send_wifi_label
+    bxne    lr
+.Lget_string_fs:
     movw    ip, #0x0984
     sub     ip, r0, ip
     cmp     ip, #20
@@ -481,6 +490,7 @@ tramp_lv_upload:
 .Lconst_fs_utf16_ptrs:  .word g_zqp2_fs_utf16_ptrs
 .Lconst_iq_label:       .word g_zqp1_iq_label_utf16
 .Lconst_send_wifi_label:.word g_zqv24_send_wifi_label_utf16
+.Lconst_v24_send_dpof:  .word g_v24_send_after_dpof
 
 .Lret_14ca160:          .word 0x014CA160
 .Lret_14c834c:          .word 0x014C834C

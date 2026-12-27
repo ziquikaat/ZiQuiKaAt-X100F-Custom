@@ -969,3 +969,53 @@ void zqv24_qr_render_band_rgb565(
         qr_draw_text_row(row, y, "[BACK] STOP WI-FI", 248u, 1u, col_amber);
     }
 }
+
+void zqv24_bar_render_band_rgb565(
+    const char *title,
+    uint32_t title_scale,
+    uint16_t title_color,
+    const char *subtitle,
+    uint32_t bar_h,
+    int accent_bottom,
+    uint32_t y_top,
+    uint32_t band_h,
+    int flip_y,
+    uint16_t *out_rgb565
+) {
+    const uint16_t col_bg     = 0x0882u; /* #0E1117 dark slate */
+    const uint16_t col_accent = 0x3DFBu; /* #38BDF8 sky cyan */
+    const uint16_t col_sub    = 0xCE79u; /* #CCD0CC light gray */
+    uint32_t r;
+    uint32_t t_h = 7u * (title_scale ? title_scale : 1u);
+    uint32_t title_y;
+    uint32_t sub_y = 0u;
+
+    if (!out_rgb565 || band_h == 0u || bar_h == 0u) return;
+
+    if (subtitle && subtitle[0] != '\0') {
+        uint32_t gap = 4u;
+        uint32_t total = t_h + gap + 7u;
+        title_y = (bar_h > total) ? ((bar_h - total) / 2u) : 2u;
+        sub_y = title_y + t_h + gap;
+    } else {
+        title_y = (bar_h > t_h) ? ((bar_h - t_h) / 2u) : 2u;
+    }
+
+    for (r = 0u; r < band_h; r++) {
+        uint32_t y = y_top + r;
+        uint32_t dst_row = flip_y ? (band_h - 1u - r) : r;
+        uint16_t *row = out_rgb565 + dst_row * ZQV24_CARD_W;
+        uint32_t x;
+        int is_accent = accent_bottom ? (y + 2u >= bar_h && y < bar_h) : (y < 2u);
+        uint16_t fill = is_accent ? col_accent : col_bg;
+
+        for (x = 0u; x < ZQV24_CARD_W; x++) row[x] = fill;
+        if (y >= bar_h) continue;
+        if (title && title[0] != '\0') {
+            qr_draw_text_row(row, y, title, title_y, title_scale ? title_scale : 1u, title_color);
+        }
+        if (subtitle && subtitle[0] != '\0') {
+            qr_draw_text_row(row, y, subtitle, sub_y, 1u, col_sub);
+        }
+    }
+}

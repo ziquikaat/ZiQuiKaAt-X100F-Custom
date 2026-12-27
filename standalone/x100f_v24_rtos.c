@@ -293,8 +293,13 @@ static const zqv24_io_t g_rtos_io = {
 
 /* --- Photo list loader: AUTXFER.MRK -> AUTPRINT.MRK (DPOF) -> SHARE.TXT --- */
 
+static int name_eq(const char *a, const char *b) {
+    while (*a != '\0' && *a == *b) { a++; b++; }
+    return (*a == '\0' && *b == '\0');
+}
+
 static void add_share_path_sz(const char *full_path, uint32_t size) {
-    uint32_t i = 0u, last_sep = 0u, ni = 0u;
+    uint32_t i = 0u, last_sep = 0u, ni = 0u, k;
     zqv24_share_file_t *dst;
     if (g_share_count >= ZQV24_MAX_SHARE_FILES) return;
     dst = &g_share_files[g_share_count];
@@ -311,6 +316,9 @@ static void add_share_path_sz(const char *full_path, uint32_t size) {
     }
     dst->name[ni] = '\0';
     if (ni < 5u) return;
+    for (k = 0u; k < g_share_count; k++) {
+        if (name_eq(g_share_files[k].name, dst->name)) return;
+    }
     dst->size = size;
     dst->crc32 = 0u;
     dst->offset = 0u;
@@ -360,12 +368,13 @@ static void refresh_share_list(void) {
     int n;
     g_share_count = 0u;
 
-    /* 1. Fujifilm Image Transfer Order: A:\MISC\AUTXFER.MRK */
-    load_mrk_file("A:\\MISC\\AUTXFER.MRK");
+    /* 1. SEND VIA WI-FI / DPOF picker writes A:\MISC\AUTPRINT.MRK — prioritize it
+     *    so a stale AUTXFER.MRK on SD can never shadow freshly selected photos. */
+    load_mrk_file("A:\\MISC\\AUTPRINT.MRK");
     if (g_share_count > 0u) return;
 
-    /* 2. Fujifilm Print Order (DPOF): A:\MISC\AUTPRINT.MRK */
-    load_mrk_file("A:\\MISC\\AUTPRINT.MRK");
+    /* 2. Fallback: Fujifilm Image Transfer Order A:\MISC\AUTXFER.MRK */
+    load_mrk_file("A:\\MISC\\AUTXFER.MRK");
     if (g_share_count > 0u) return;
 
     /* 3. Optional manual list: A:\SHARE.TXT */
@@ -490,6 +499,7 @@ static void capture_ssid_and_encode_qr(void) {
         payload[p++] = ';';
         payload[p] = '\0';
         if (zqv24_qr_encode_v3(payload, g_v24_qr_bits)) {
+            __asm__ volatile ("dmb" ::: "memory");
             g_v24_qr_ready = 1u;
         } else {
             g_v24_qr_ready = 0u;
@@ -497,16 +507,79 @@ static void capture_ssid_and_encode_qr(void) {
     }
 }
 
-/* --- OpenVG LCD/EVF QR Overlay (called on UI render thread before vgFinish) --- */
+/* --- OpenVG LCD/EVF Overlay (called on UI render thread before vgFinish) --- */
+
+#define ADDR_PLAY_STATE UINT32_C(0x01B560CE) /* uint16_t: 14 == DPOF picker active */
+
+static void osd_draw_full_bar(
+    uint32_t surf_w,
+    uint32_t surf_h,
+    uint32_t bar_y_top,
+    uint32_t bar_h,
+    int accent_bottom,
+    const char *title,
+    uint32_t title_scale,
+    uint16_t title_color,
+    const char *subtitle
+) {
+    typedef void (*vg_write_fn)(const void *, int, uint32_t, int, int, int, int);
+    uint32_t center_x = (surf_w > ZQV24_CARD_W) ? ((surf_w - ZQV24_CARD_W) / 2u) : 0u;
+    uint32_t y;
+
+    for (y = 0u; y < bar_h; y += ZQV24_CARD_BAND_H) {
+        uint32_t bh = bar_h - y;
+        int vg_dy;
+        uint32_t x;
+        if (bh > ZQV24_CARD_BAND_H) bh = ZQV24_CARD_BAND_H;
+        vg_dy = (int)(surf_h - (bar_y_top + y + bh));
+
+        /* 1. Fill left & right wings with plain dark slate + accent edge */
+        if (center_x > 0u) {
+            zqv24_bar_render_band_rgb565(
+                NULL, 1u, 0xFFFFu, NULL, bar_h, accent_bottom, y, bh, 1, g_v24_qr_strip
+            );
+            for (x = 0u; x < center_x; x += ZQV24_CARD_W) {
+                uint32_t w = center_x - x;
+                if (w > ZQV24_CARD_W) w = ZQV24_CARD_W;
+                ((vg_write_fn)(uintptr_t)ADDR_VG_WRITE_PIXELS)(
+                    g_v24_qr_strip, (int)(ZQV24_CARD_W * 2u), VG_SRGB_565,
+                    (int)x, vg_dy, (int)w, (int)bh
+                );
+            }
+            for (x = center_x + ZQV24_CARD_W; x < surf_w; x += ZQV24_CARD_W) {
+                uint32_t w = surf_w - x;
+                if (w > ZQV24_CARD_W) w = ZQV24_CARD_W;
+                ((vg_write_fn)(uintptr_t)ADDR_VG_WRITE_PIXELS)(
+                    g_v24_qr_strip, (int)(ZQV24_CARD_W * 2u), VG_SRGB_565,
+                    (int)x, vg_dy, (int)w, (int)bh
+                );
+            }
+        }
+
+        /* 2. Draw centered 320px title/guide strip */
+        zqv24_bar_render_band_rgb565(
+            title, title_scale, title_color, subtitle, bar_h, accent_bottom, y, bh, 1, g_v24_qr_strip
+        );
+        ((vg_write_fn)(uintptr_t)ADDR_VG_WRITE_PIXELS)(
+            g_v24_qr_strip, (int)(ZQV24_CARD_W * 2u), VG_SRGB_565,
+            (int)center_x, vg_dy, (int)ZQV24_CARD_W, (int)bh
+        );
+    }
+}
 
 void zqv24_osd_draw_qr(uint32_t surf_w, uint32_t surf_h) {
     int saved_scissor;
     uint32_t dx, dy_top, y;
+    uint8_t qr_on = g_v24_qr_ready;
+    uint8_t picker_on = (uint8_t)(
+        !qr_on && g_v24_send_after_dpof &&
+        (*(const volatile uint16_t *)(uintptr_t)ADDR_PLAY_STATE == 14u)
+    );
     typedef int  (*vg_geti_fn)(uint32_t);
     typedef void (*vg_seti_fn)(uint32_t, int);
     typedef void (*vg_write_fn)(const void *, int, uint32_t, int, int, int, int);
 
-    if (!g_v24_qr_ready) return;
+    if (!qr_on && !picker_on) return;
     if (surf_w < ZQV24_CARD_W || surf_h < ZQV24_CARD_H) return;
 
     saved_scissor = ((vg_geti_fn)(uintptr_t)ADDR_VG_GETI)(VG_SCISSORING);
@@ -514,26 +587,45 @@ void zqv24_osd_draw_qr(uint32_t surf_w, uint32_t surf_h) {
         ((vg_seti_fn)(uintptr_t)ADDR_VG_SETI)(VG_SCISSORING, 0);
     }
 
-    dx = (surf_w - ZQV24_CARD_W) / 2u;
-    dy_top = (surf_h - ZQV24_CARD_H) / 2u;
+    if (picker_on) {
+        /* Sync SEND VIA WI-FI picker UI: cover stock DPOF title/printer bar & bottom legend */
+        osd_draw_full_bar(
+            surf_w, surf_h, 0u, 44u, 1,
+            "SEND VIA WI-FI", 2u, 0xFFFFu, "SELECT PHOTOS TO SHARE"
+        );
+        osd_draw_full_bar(
+            surf_w, surf_h, surf_h - 30u, 30u, 0,
+            "[UP] SELECT   [OK] START WI-FI   [BACK] EXIT", 1u, 0xFDE4u, NULL
+        );
+    } else {
+        /* Wi-Fi AP active: top SEND VIA WI-FI banner + centered QR & 192.168.0.1 card */
+        osd_draw_full_bar(
+            surf_w, surf_h, 0u, 38u, 1,
+            "SEND VIA WI-FI", 2u, 0x3DFBu, NULL
+        );
 
-    for (y = 0u; y < ZQV24_CARD_H; y += ZQV24_CARD_BAND_H) {
-        uint32_t bh = ZQV24_CARD_H - y;
-        int vg_dy;
-        if (bh > ZQV24_CARD_BAND_H) bh = ZQV24_CARD_BAND_H;
-        zqv24_qr_render_band_rgb565(
-            g_v24_qr_bits, g_v24_ssid, y, bh, 1 /* OpenVG bottom-up */, g_v24_qr_strip
-        );
-        vg_dy = (int)(surf_h - (dy_top + y + bh));
-        ((vg_write_fn)(uintptr_t)ADDR_VG_WRITE_PIXELS)(
-            g_v24_qr_strip,
-            (int)(ZQV24_CARD_W * 2u),
-            VG_SRGB_565,
-            (int)dx,
-            vg_dy,
-            (int)ZQV24_CARD_W,
-            (int)bh
-        );
+        dx = (surf_w - ZQV24_CARD_W) / 2u;
+        dy_top = (surf_h - ZQV24_CARD_H) / 2u;
+        if (dy_top < 42u && surf_h >= ZQV24_CARD_H + 42u) dy_top = 42u;
+
+        for (y = 0u; y < ZQV24_CARD_H; y += ZQV24_CARD_BAND_H) {
+            uint32_t bh = ZQV24_CARD_H - y;
+            int vg_dy;
+            if (bh > ZQV24_CARD_BAND_H) bh = ZQV24_CARD_BAND_H;
+            zqv24_qr_render_band_rgb565(
+                g_v24_qr_bits, g_v24_ssid, y, bh, 1 /* OpenVG bottom-up */, g_v24_qr_strip
+            );
+            vg_dy = (int)(surf_h - (dy_top + y + bh));
+            ((vg_write_fn)(uintptr_t)ADDR_VG_WRITE_PIXELS)(
+                g_v24_qr_strip,
+                (int)(ZQV24_CARD_W * 2u),
+                VG_SRGB_565,
+                (int)dx,
+                vg_dy,
+                (int)ZQV24_CARD_W,
+                (int)bh
+            );
+        }
     }
 
     if (saved_scissor) {
@@ -542,6 +634,11 @@ void zqv24_osd_draw_qr(uint32_t surf_w, uint32_t surf_h) {
 }
 
 /* --- Playback -> MENU/OK -> SEND VIA WI-FI -> DPOF Picker -> Auto Wi-Fi --- */
+
+void zqv24_clear_send_after_dpof(void) {
+    g_v24_send_after_dpof = 0u;
+    g_v24_dpof_saved = 0u;
+}
 
 void zqv24_on_send_via_wifi_selected(void) {
     typedef uint32_t (*set212_fn)(uint32_t, uint32_t, uint32_t, uint32_t);
@@ -574,6 +671,8 @@ uint32_t zqv24_on_dpof_exit(void) {
 
 void zqv24_rtos_on_ap_stop(void) {
     g_v24_qr_ready = 0u;
+    g_v24_send_after_dpof = 0u;
+    g_v24_dpof_saved = 0u;
     if (g_http_listen_fd >= 0) {
         (void)tk_close(g_http_listen_fd);
         g_http_listen_fd = -1;

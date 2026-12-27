@@ -204,6 +204,34 @@ int main(int argc, char **argv) {
             }
             assert(text_lit > 200u);
         }
+
+        /* 10. Test SEND VIA WI-FI header/footer RGB565 banner renderer */
+        {
+            uint16_t hdr_td[ZQV24_CARD_W * ZQV24_CARD_BAND_H];
+            uint16_t hdr_vg[ZQV24_CARD_W * ZQV24_CARD_BAND_H];
+            uint32_t hdr_lit = 0u;
+            for (uint32_t y = 0u; y < 44u; y += ZQV24_CARD_BAND_H) {
+                uint32_t bh = 44u - y;
+                if (bh > ZQV24_CARD_BAND_H) bh = ZQV24_CARD_BAND_H;
+                zqv24_bar_render_band_rgb565("SEND VIA WI-FI", 2u, 0xFFFFu, "SELECT PHOTOS TO SHARE", 44u, 1, y, bh, 0, hdr_td);
+                zqv24_bar_render_band_rgb565("SEND VIA WI-FI", 2u, 0xFFFFu, "SELECT PHOTOS TO SHARE", 44u, 1, y, bh, 1, hdr_vg);
+                for (uint32_t r = 0u; r < bh; r++) {
+                    assert(memcmp(
+                        hdr_td + r * ZQV24_CARD_W,
+                        hdr_vg + (bh - 1u - r) * ZQV24_CARD_W,
+                        ZQV24_CARD_W * sizeof(uint16_t)
+                    ) == 0);
+                }
+                for (uint32_t i = 0u; i < bh * ZQV24_CARD_W; i++) {
+                    if (hdr_td[i] == 0xFFFFu) hdr_lit++;
+                }
+                if (43u >= y && 43u < y + bh) {
+                    /* Bottom accent line of header is sky cyan 0x3DFB */
+                    assert(hdr_td[(43u - y) * ZQV24_CARD_W] == 0x3DFBu);
+                }
+            }
+            assert(hdr_lit > 100u);
+        }
     }
 
     puts("test_x100f_v24_webshare: ALL PASS");
