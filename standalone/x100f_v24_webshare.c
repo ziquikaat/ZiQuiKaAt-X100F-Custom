@@ -866,6 +866,7 @@ static uint32_t qr_cstr_len(const char *s) {
 
 static void qr_draw_text_row(
     uint16_t *row_buf,
+    uint32_t row_w,
     uint32_t card_y,
     const char *text,
     uint32_t text_y,
@@ -879,7 +880,7 @@ static void qr_draw_text_row(
     len = qr_cstr_len(text);
     if (len == 0u) return;
     total_w = len * char_w - scale;
-    start_x = (total_w < ZQV24_CARD_W) ? ((ZQV24_CARD_W - total_w) / 2u) : 0u;
+    start_x = (total_w < row_w) ? ((row_w - total_w) / 2u) : 0u;
     gy = (card_y - text_y) / scale;
     for (i = 0u; i < len; i++) {
         unsigned char ch = (unsigned char)text[i];
@@ -892,7 +893,7 @@ static void qr_draw_text_row(
                 uint32_t sx;
                 for (sx = 0u; sx < scale; sx++) {
                     uint32_t px = cx + col * scale + sx;
-                    if (px < ZQV24_CARD_W) row_buf[px] = color;
+                    if (px < row_w) row_buf[px] = color;
                 }
             }
         }
@@ -901,73 +902,113 @@ static void qr_draw_text_row(
 
 void zqv24_qr_render_band_rgb565(
     const uint8_t qr_bits[ZQV24_QR_BUF_BYTES],
-    const char *ssid,
     uint32_t y_top,
     uint32_t band_h,
     int flip_y,
     uint16_t *out_rgb565
 ) {
-    /* Colors in RGB565 */
-    const uint16_t col_bg     = 0x0882u; /* #0E1117 dark slate */
+    /* Left half of LCD: 300x300 panel with 2px cyan border, 32px (4.0-module) white quiet zone,
+     * and 29x29 QR modules at 8px each = 232x232 px (x=34..265, y=34..265). */
     const uint16_t col_border = 0x3DFBu; /* #38BDF8 sky cyan */
     const uint16_t col_white  = 0xFFFFu; /* #FFFFFF */
     const uint16_t col_black  = 0x0000u; /* #000000 */
-    const uint16_t col_muted  = 0xCE79u; /* #CCD0CC light gray */
-    const uint16_t col_amber  = 0xFDE4u; /* #FBBF24 warm amber */
-
-    /* QR quiet-zone box: 175x175 centered (x=72..246, y=10..184).
-     * 29x29 QR modules at 5px each = 145x145 (x=87..231, y=25..169) -> 15px quiet zone! */
-    const uint32_t box_x0 = 72u, box_x1 = 247u;
-    const uint32_t box_y0 = 10u, box_y1 = 185u;
-    const uint32_t qr_x0  = 87u, qr_y0  = 25u;
-    const uint32_t qr_px  = 5u;
-
+    const uint32_t qr_x0 = 34u;
+    const uint32_t qr_y0 = 34u;
+    const uint32_t qr_px = 8u;
     uint32_t r;
-    const char *show_ssid = (ssid && ssid[0] != '\0') ? ssid : "FUJIFILM-X100F";
-    uint32_t ssid_scale = (qr_cstr_len(show_ssid) <= 25u) ? 2u : 1u;
-    uint32_t ssid_y = (ssid_scale == 2u) ? 193u : 196u;
 
     if (!out_rgb565 || band_h == 0u) return;
 
     for (r = 0u; r < band_h; r++) {
         uint32_t y = y_top + r;
         uint32_t dst_row = flip_y ? (band_h - 1u - r) : r;
-        uint16_t *row = out_rgb565 + dst_row * ZQV24_CARD_W;
+        uint16_t *row = out_rgb565 + dst_row * ZQV24_PANEL_W;
         uint32_t x;
-        int is_h_border = (y < 2u || y + 2u >= ZQV24_CARD_H);
+        int is_h_border = (y < 2u || (y + 2u >= ZQV24_PANEL_H && y < ZQV24_PANEL_H));
 
-        if (y >= ZQV24_CARD_H) {
-            for (x = 0u; x < ZQV24_CARD_W; x++) row[x] = col_bg;
+        if (y >= ZQV24_PANEL_H) {
+            for (x = 0u; x < ZQV24_PANEL_W; x++) row[x] = col_white;
             continue;
         }
 
-        for (x = 0u; x < ZQV24_CARD_W; x++) {
-            if (is_h_border || x < 2u || x + 2u >= ZQV24_CARD_W) {
+        for (x = 0u; x < ZQV24_PANEL_W; x++) {
+            if (is_h_border || x < 2u || x + 2u >= ZQV24_PANEL_W) {
+                row[x] = col_border;
+            } else {
+                row[x] = col_white;
+            }
+        }
+
+        if (qr_bits && y >= qr_y0 && y < qr_y0 + ZQV24_QR_SIZE * qr_px) {
+            uint32_t my = (y - qr_y0) / qr_px;
+            uint32_t mx;
+            for (mx = 0u; mx < ZQV24_QR_SIZE; mx++) {
+                if (zqv24_qr_get_module(qr_bits, mx, my)) {
+                    uint32_t px0 = qr_x0 + mx * qr_px;
+                    uint32_t k;
+                    for (k = 0u; k < qr_px; k++) row[px0 + k] = col_black;
+                }
+            }
+        }
+    }
+}
+
+void zqv24_info_render_band_rgb565(
+    const char *ssid,
+    uint32_t y_top,
+    uint32_t band_h,
+    int flip_y,
+    uint16_t *out_rgb565
+) {
+    /* Right half of LCD: 300x300 dark slate instructions card with large typography. */
+    const uint16_t col_bg      = 0x0882u; /* #0E1117 dark slate */
+    const uint16_t col_border  = 0x3DFBu; /* #38BDF8 sky cyan */
+    const uint16_t col_divider = 0x320Au; /* #334155 subtle divider */
+    const uint16_t col_white   = 0xFFFFu; /* #FFFFFF */
+    const uint16_t col_muted   = 0xCE79u; /* #CCD0CC light gray */
+    const uint16_t col_amber   = 0xFDE4u; /* #FBBF24 warm amber */
+    const char *show_ssid = (ssid && ssid[0] != '\0') ? ssid : "FUJIFILM-X100F";
+    uint32_t ssid_scale = (qr_cstr_len(show_ssid) <= 23u) ? 2u : 1u;
+    uint32_t ssid_y = (ssid_scale == 2u) ? 56u : 60u;
+    uint32_t r;
+
+    if (!out_rgb565 || band_h == 0u) return;
+
+    for (r = 0u; r < band_h; r++) {
+        uint32_t y = y_top + r;
+        uint32_t dst_row = flip_y ? (band_h - 1u - r) : r;
+        uint16_t *row = out_rgb565 + dst_row * ZQV24_PANEL_W;
+        uint32_t x;
+        int is_h_border = (y < 2u || (y + 2u >= ZQV24_PANEL_H && y < ZQV24_PANEL_H));
+
+        if (y >= ZQV24_PANEL_H) {
+            for (x = 0u; x < ZQV24_PANEL_W; x++) row[x] = col_bg;
+            continue;
+        }
+
+        for (x = 0u; x < ZQV24_PANEL_W; x++) {
+            if (is_h_border || x < 2u || x + 2u >= ZQV24_PANEL_W) {
                 row[x] = col_border;
             } else {
                 row[x] = col_bg;
             }
         }
 
-        if (y >= box_y0 && y < box_y1) {
-            for (x = box_x0; x < box_x1; x++) row[x] = col_white;
-            if (qr_bits && y >= qr_y0 && y < qr_y0 + ZQV24_QR_SIZE * qr_px) {
-                uint32_t my = (y - qr_y0) / qr_px;
-                uint32_t mx;
-                for (mx = 0u; mx < ZQV24_QR_SIZE; mx++) {
-                    if (zqv24_qr_get_module(qr_bits, mx, my)) {
-                        uint32_t px0 = qr_x0 + mx * qr_px;
-                        uint32_t k;
-                        for (k = 0u; k < qr_px; k++) row[px0 + k] = col_black;
-                    }
-                }
-            }
+        if (y == 102u || y == 228u) {
+            for (x = 18u; x < ZQV24_PANEL_W - 18u; x++) row[x] = col_divider;
         }
 
-        qr_draw_text_row(row, y, show_ssid, ssid_y, ssid_scale, col_white);
-        qr_draw_text_row(row, y, "HTTP://192.168.0.1", 214u, 2u, col_border);
-        qr_draw_text_row(row, y, "1.SCAN QR TO JOIN WI-FI  2.OPEN BROWSER", 236u, 1u, col_muted);
-        qr_draw_text_row(row, y, "[BACK] STOP WI-FI", 248u, 1u, col_amber);
+        qr_draw_text_row(row, ZQV24_PANEL_W, y, "1. SCAN QR", 18u, 2u, col_border);
+        qr_draw_text_row(row, ZQV24_PANEL_W, y, "OR CONNECT TO WI-FI:", 40u, 1u, col_muted);
+        qr_draw_text_row(row, ZQV24_PANEL_W, y, show_ssid, ssid_y, ssid_scale, col_white);
+        qr_draw_text_row(row, ZQV24_PANEL_W, y, "OPEN WI-FI (NO PASSWORD)", 78u, 1u, col_muted);
+
+        qr_draw_text_row(row, ZQV24_PANEL_W, y, "2. OPEN BROWSER", 120u, 2u, col_border);
+        qr_draw_text_row(row, ZQV24_PANEL_W, y, "192.168.0.1", 148u, 3u, col_white);
+        qr_draw_text_row(row, ZQV24_PANEL_W, y, "HTTP://192.168.0.1", 180u, 2u, col_border);
+        qr_draw_text_row(row, ZQV24_PANEL_W, y, "DOWNLOAD PHOTOS OR ZIP", 204u, 1u, col_muted);
+
+        qr_draw_text_row(row, ZQV24_PANEL_W, y, "[BACK] STOP WI-FI", 252u, 2u, col_amber);
     }
 }
 
@@ -1013,10 +1054,10 @@ void zqv24_bar_render_band_rgb565(
         for (x = 0u; x < ZQV24_CARD_W; x++) row[x] = fill;
         if (y >= bar_h) continue;
         if (title && title[0] != '\0') {
-            qr_draw_text_row(row, y, title, title_y, title_scale ? title_scale : 1u, title_color);
+            qr_draw_text_row(row, ZQV24_CARD_W, y, title, title_y, title_scale ? title_scale : 1u, title_color);
         }
         if (subtitle && subtitle[0] != '\0') {
-            qr_draw_text_row(row, y, subtitle, sub_y, 1u, col_sub);
+            qr_draw_text_row(row, ZQV24_CARD_W, y, subtitle, sub_y, 1u, col_sub);
         }
     }
 }

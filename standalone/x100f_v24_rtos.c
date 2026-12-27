@@ -607,36 +607,64 @@ void zqv24_osd_draw_qr(uint32_t surf_w, uint32_t surf_h) {
             "SEND VIA WI-FI", 2u, 0xFFFFu, "[UP] SELECT PHOTO   [OK] START WI-FI"
         );
     } else {
+        uint32_t total_w = ZQV24_PANEL_W * 2u + ZQV24_PANEL_GAP;
+        uint32_t left_x, right_x;
+        int split_ok = (surf_w >= total_w);
+
         /* Wipe stock "WIRELESS COMMUNICATION / START UP / HELP" clutter completely */
         ((vg_clear_fn)(uintptr_t)ADDR_VG_CLEAR)(0, 0, (int)surf_w, (int)surf_h);
 
-        /* Clean full-width top header + centered QR & 192.168.0.1 card */
+        /* Clean full-width top header */
         osd_draw_full_bar(
-            surf_w, surf_h, 0u, 40u, 1,
+            surf_w, surf_h, 0u, 44u, 1,
             "SEND VIA WI-FI", 2u, 0x3DFBu, NULL
         );
 
-        dx = (surf_w - ZQV24_CARD_W) / 2u;
-        dy_top = 40u + ((surf_h - 40u - ZQV24_CARD_H) / 2u);
+        dy_top = (surf_h > 44u + ZQV24_PANEL_H)
+            ? (44u + (surf_h - 44u - ZQV24_PANEL_H) / 2u)
+            : 44u;
+        left_x = split_ok
+            ? ((surf_w - total_w) / 2u)
+            : ((surf_w > ZQV24_PANEL_W) ? ((surf_w - ZQV24_PANEL_W) / 2u) : 0u);
+        right_x = left_x + ZQV24_PANEL_W + ZQV24_PANEL_GAP;
 
-        for (y = 0u; y < ZQV24_CARD_H; y += ZQV24_CARD_BAND_H) {
-            uint32_t bh = ZQV24_CARD_H - y;
+        for (y = 0u; y < ZQV24_PANEL_H; y += ZQV24_CARD_BAND_H) {
+            uint32_t bh = ZQV24_PANEL_H - y;
             int vg_dy;
             if (bh > ZQV24_CARD_BAND_H) bh = ZQV24_CARD_BAND_H;
-            zqv24_qr_render_band_rgb565(
-                g_v24_qr_bits, g_v24_ssid, y, bh, 1 /* OpenVG bottom-up */, g_v24_qr_strip
-            );
             vg_dy = (int)(surf_h - (dy_top + y + bh));
+
+            /* Left half: giant 300x300 QR panel (232x232 QR @ 8px/module + 32px quiet zone) */
+            zqv24_qr_render_band_rgb565(
+                g_v24_qr_bits, y, bh, 1 /* OpenVG bottom-up */, g_v24_qr_strip
+            );
             ((vg_write_fn)(uintptr_t)ADDR_VG_WRITE_PIXELS)(
                 g_v24_qr_strip,
-                (int)(ZQV24_CARD_W * 2u),
+                (int)(ZQV24_PANEL_W * 2u),
                 VG_SRGB_565,
-                (int)dx,
+                (int)left_x,
                 vg_dy,
-                (int)ZQV24_CARD_W,
+                (int)ZQV24_PANEL_W,
                 (int)bh
             );
+
+            /* Right half: 300x300 instructions panel (SSID, 192.168.0.1 @ 3x, [BACK] STOP WI-FI) */
+            if (split_ok) {
+                zqv24_info_render_band_rgb565(
+                    g_v24_ssid, y, bh, 1 /* OpenVG bottom-up */, g_v24_qr_strip
+                );
+                ((vg_write_fn)(uintptr_t)ADDR_VG_WRITE_PIXELS)(
+                    g_v24_qr_strip,
+                    (int)(ZQV24_PANEL_W * 2u),
+                    VG_SRGB_565,
+                    (int)right_x,
+                    vg_dy,
+                    (int)ZQV24_PANEL_W,
+                    (int)bh
+                );
+            }
         }
+        (void)dx;
     }
 
     if (saved_scissor) {

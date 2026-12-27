@@ -76,16 +76,30 @@ int zqv24_qr_encode_v3(const char *text, uint8_t out_bits[ZQV24_QR_BUF_BYTES]);
 /* Read module (x, y) in 0..28 from encoded QR matrix (1 = black, 0 = white). */
 int zqv24_qr_get_module(const uint8_t bits[ZQV24_QR_BUF_BYTES], uint32_t x, uint32_t y);
 
-/* LCD/EVF QR Card overlay dimensions (centered on OpenVG surface via vgWritePixels). */
+/* LCD/EVF OSD overlay dimensions (rendered in 8-row strips into 320x8 RGB565 buffer). */
 #define ZQV24_CARD_W       320u
 #define ZQV24_CARD_H       264u
 #define ZQV24_CARD_BAND_H  8u
+#define ZQV24_PANEL_W      300u
+#define ZQV24_PANEL_H      300u
+#define ZQV24_PANEL_GAP    16u
 
-/* Render horizontal band [y_top, y_top + band_h) of the 320x264 QR + instructions card
- * into `out_rgb565` (length >= ZQV24_CARD_W * band_h).
+/* Render horizontal band [y_top, y_top + band_h) of the left 300x300 large QR panel
+ * (29x29 modules @ 8px = 232x232 + 32px white quiet zone + 2px cyan border)
+ * into `out_rgb565` (stride ZQV24_PANEL_W).
  * Set `flip_y = 1` for OpenVG bottom-up pixel order (vgWritePixels), `0` for top-down. */
 void zqv24_qr_render_band_rgb565(
     const uint8_t qr_bits[ZQV24_QR_BUF_BYTES],
+    uint32_t y_top,
+    uint32_t band_h,
+    int flip_y,
+    uint16_t *out_rgb565
+);
+
+/* Render horizontal band [y_top, y_top + band_h) of the right 300x300 instructions panel
+ * (SSID, 192.168.0.1 at 3x scale, HTTP://192.168.0.1, [BACK] STOP WI-FI)
+ * into `out_rgb565` (stride ZQV24_PANEL_W). */
+void zqv24_info_render_band_rgb565(
     const char *ssid,
     uint32_t y_top,
     uint32_t band_h,
