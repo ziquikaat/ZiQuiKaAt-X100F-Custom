@@ -77,7 +77,8 @@ def emit_v2_data_c(out_path: Path) -> None:
     lines.append("};")
     lines.append("")
 
-    # 5 custom hardware ISP FilmSim UTF-16LE names & descriptions (0x0A47..0x0A50)
+    # 5 baked custom hardware ISP FilmSim UTF-16LE names & descriptions (0x0984..0x0988, 0x098E..0x0992)
+    # + 5 dynamic SD FilmSim UTF-16LE buffers in Region A (0x0989..0x098D, 0x0993..0x0997)
     for idx, (_tok, name, desc, _th, _bar) in enumerate(p1.P2B_CUSTOM_FILMSIMS):
         lines.append(
             f"static const uint16_t g_fs_n_{idx}[] = {{ "
@@ -88,24 +89,31 @@ def emit_v2_data_c(out_path: Path) -> None:
             + ", ".join(f"0x{ord(c):04X}u" for c in desc) + ", 0x0000u };"
         )
     lines.append("__attribute__((section(\".rodata.zqv2_desc\"), aligned(4), used))")
-    lines.append("const uint16_t * const g_zqp2_fs_utf16_ptrs[10] = {")
+    lines.append("const uint16_t * const g_zqp2_fs_utf16_ptrs[20] = {")
     lines.append("    " + ", ".join(f"g_fs_n_{i}" for i in range(5)) + ",")
-    lines.append("    " + ", ".join(f"g_fs_d_{i}" for i in range(5)))
+    lines.append("    " + ", ".join(f"g_zqp2_sd_name_u16[{i}]" for i in range(5)) + ",")
+    lines.append("    " + ", ".join(f"g_fs_d_{i}" for i in range(5)) + ",")
+    lines.append("    " + ", ".join(f"g_zqp2_sd_desc_u16[{i}]" for i in range(5)))
     lines.append("};")
     lines.append("")
 
-    # Extended Fn3 & I.Q. FilmSim rows + disp tables (9 stock + 5 custom)
+    # Extended Fn3 & I.Q. FilmSim rows (mutable .data: 9 stock + 5 baked + sentinel + 5 spare SD slots)
+    # and disp tables (9 stock + 5 baked + 5 SD slots)
+    fs_name_base = 0x0984
+    fs_desc_base = 0x098E
     for label, rows, is_iq in (
         ("g_zqp2_fn3_fs", p1.STOCK_FN3_FS_ROWS, False),
         ("g_zqp2_iq_fs",  p1.STOCK_IQ_FS_ROWS,  True),
     ):
-        lines.append("__attribute__((section(\".rodata.zqv2_desc\"), aligned(4), used))")
-        lines.append(f"const uint32_t {label}_rows[] = {{")
+        lines.append("__attribute__((section(\".data.zqv2_fs_rows\"), aligned(4), used))")
+        lines.append(f"uint32_t {label}_rows[] = {{")
         for tok, sub in rows:
             lines.append(f"    0x{tok:08X}u, 0x{sub:08X}u,")
         for tok, *_ in p1.P2B_CUSTOM_FILMSIMS:
             lines.append(f"    0x{tok:08X}u, 0x00000000u,")
-        lines.append("    0x7FFFFFFEu, 0x00000000u")
+        lines.append("    0x7FFFFFFEu, 0x00000000u,")
+        for _ in range(5):
+            lines.append("    0x00000000u, 0x00000000u,")
         lines.append("};")
         lines.append("__attribute__((section(\".rodata.zqv2_desc\"), aligned(4), used))")
         lines.append(f"const uint32_t {label}_disp[] = {{")
@@ -115,8 +123,14 @@ def emit_v2_data_c(out_path: Path) -> None:
         for idx, (_tok, _n, _d, th, _bar) in enumerate(p1.P2B_CUSTOM_FILMSIMS):
             th_val = th if is_iq else 0
             bar_id = gvff_icons.CUSTOM_ICON_IDS[idx]
-            nsid = p1.P2B_FS_STR_NAME_BASE + idx
-            dsid = p1.P2B_FS_STR_DESC_BASE + idx
+            nsid = fs_name_base + idx
+            dsid = fs_desc_base + idx
+            lines.append(f"    0x0000044Au, 0x{th_val:08X}u, 0x{nsid:08X}u, 0x{dsid:08X}u, 0x{bar_id:08X}u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,")
+        for sd_idx in range(5):
+            th_val = 0xFF00058D if is_iq else 0
+            bar_id = 0xFF000478
+            nsid = fs_name_base + 5 + sd_idx
+            dsid = fs_desc_base + 5 + sd_idx
             lines.append(f"    0x0000044Au, 0x{th_val:08X}u, 0x{nsid:08X}u, 0x{dsid:08X}u, 0x{bar_id:08X}u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,")
         lines.append("};")
         lines.append("")
@@ -145,9 +159,13 @@ def write_v2_linker_script(out_path: Path) -> None:
         """ENTRY(tramp_avail)
 MEMORY {
     REGION_A (rwx) : ORIGIN = 0x00100000, LENGTH = 0x00003000
-    REGION_B (rwx) : ORIGIN = 0x00103200, LENGTH = 0x00004A00
+    REGION_B (rwx) : ORIGIN = 0x00103200, LENGTH = 0x00004BC0
 }
 SECTIONS {
+    .region_a_rodata : {
+        *(.rodata.zqv2_region_a)
+    } > REGION_A
+
     .region_a (NOLOAD) : {
         *(.bss.zqv2_region_a)
     } > REGION_A
@@ -222,6 +240,13 @@ def compile_and_link_v2(work: Path) -> dict:
         if vfp_pat.search(line):
             raise RuntimeError(f"VFP/NEON instruction detected: {line}")
 
+    reg_a_bin = work / "region_a_rodata.bin"
+    subprocess.run(
+        ["arm-none-eabi-objcopy", "-O", "binary", "--only-section=.region_a_rodata", str(elf_path), str(reg_a_bin)],
+        check=True,
+    )
+    reg_a_bytes = reg_a_bin.read_bytes()
+
     reg_b_bin = work / "region_b.bin"
     subprocess.run(
         ["arm-none-eabi-objcopy", "-O", "binary", "--only-section=.region_b_code", str(elf_path), str(reg_b_bin)],
@@ -229,7 +254,13 @@ def compile_and_link_v2(work: Path) -> dict:
     )
     reg_b_bytes = reg_b_bin.read_bytes()
     size_out = subprocess.check_output(["arm-none-eabi-size", str(elf_path)], text=True)
-    return {"elf": elf_path, "symbols": symbols, "region_b": reg_b_bytes, "size_out": size_out}
+    return {
+        "elf": elf_path,
+        "symbols": symbols,
+        "region_a": reg_a_bytes,
+        "region_b": reg_b_bytes,
+        "size_out": size_out,
+    }
 
 
 def build_v2(baseline_path: Path, out_path: Path) -> None:
@@ -241,7 +272,10 @@ def build_v2(baseline_path: Path, out_path: Path) -> None:
         res = compile_and_link_v2(Path(td))
         print(res["size_out"].strip())
         syms = res["symbols"]
+        reg_a = res["region_a"]
         reg_b = res["region_b"]
+        if len(reg_a) > p1.REGION_A_SIZE:
+            raise RuntimeError(f"Region A overflow: {len(reg_a)} > {p1.REGION_A_SIZE}")
         if len(reg_b) > p1.REGION_B_SIZE:
             raise RuntimeError(f"Region B overflow: {len(reg_b)} > {p1.REGION_B_SIZE}")
 
@@ -252,7 +286,8 @@ def build_v2(baseline_path: Path, out_path: Path) -> None:
         if any(buf[p1.REGION_B_BASE : p1.REGION_B_BASE + p1.REGION_B_SIZE]):
             raise RuntimeError("Region B not zero in baseline")
 
-        # 2. Place Region B code/rodata (Region A is NOLOAD BSS -> already zero!)
+        # 2. Place Region A rodata (5 baked ISP profiles) and Region B code/rodata
+        buf[p1.REGION_A_BASE : p1.REGION_A_BASE + len(reg_a)] = reg_a
         buf[p1.REGION_B_BASE : p1.REGION_B_BASE + len(reg_b)] = reg_b
 
         # 3. Patch L2 cap

@@ -93,7 +93,7 @@ static void init_mock_isp(uint8_t out[0x1674], uint8_t in[0x180]) {
 
 static void test_profiles_math_invariants(void) {
     uint8_t id;
-    for (id = 1u; id <= ZQP2_CUSTOM_SIM_COUNT; id++) {
+    for (id = 1u; id <= ZQP2_BUILTIN_SIM_COUNT; id++) {
         const zqp2_isp_profile *p = zqp2_get_profile(id);
         int r;
         assert(p != NULL);
@@ -112,7 +112,7 @@ static void test_profiles_math_invariants(void) {
                p->cl_knees[2] < p->cl_knees[3]);
     }
     assert(zqp2_get_profile(0u) == NULL);
-    assert(zqp2_get_profile(ZQP2_CUSTOM_SIM_COUNT + 1u) == NULL);
+    assert(zqp2_get_profile(ZQP2_BUILTIN_SIM_COUNT + 1u) == NULL);
 }
 
 static void test_stock_noop_and_non_provia_guard(void) {
@@ -155,7 +155,7 @@ static void test_stock_noop_and_non_provia_guard(void) {
 
 static void test_all_five_hardware_profiles(void) {
     uint8_t id;
-    for (id = 1u; id <= ZQP2_CUSTOM_SIM_COUNT; id++) {
+    for (id = 1u; id <= ZQP2_BUILTIN_SIM_COUNT; id++) {
         uint8_t out[0x1674], in[0x180];
         uint32_t i;
         uint16_t pr = 0u, pg = 0u, pb = 0u;
@@ -277,14 +277,19 @@ static void test_isp_blob_loader_and_color_chrome(void) {
     assert(off == ZQP2_ISP_BLOB_SIZE);
     wr_u16(blob, 6u, test_crc16(blob + 8u, ZQP2_ISP_BLOB_SIZE - 8u));
 
-    /* Corrupt CRC must be rejected */
-    blob[6] ^= 0xFFu;
+    /* Built-in baked slots 1..5 MUST remain immutable */
     assert(zqp2_load_isp_blob(ZQP2_SIM_CLASSIC_NEG, blob, sizeof(blob)) == 0);
+
+    /* Corrupt CRC on SD slot 6 must be rejected */
+    blob[6] ^= 0xFFu;
+    assert(zqp2_load_isp_blob(ZQP2_SIM_SD_FIRST, blob, sizeof(blob)) == 0);
     blob[6] ^= 0xFFu;
 
-    /* Valid blob loads cleanly */
-    assert(zqp2_load_isp_blob(ZQP2_SIM_CLASSIC_NEG, blob, sizeof(blob)) == 1);
-    assert(zqp2_get_profile(ZQP2_SIM_CLASSIC_NEG)->cbcr_m00 == 850);
+    /* Valid blob appends cleanly into SD slot 6 without touching baked NC */
+    assert(zqp2_load_isp_blob(ZQP2_SIM_SD_FIRST, blob, sizeof(blob)) == 1);
+    assert(g_zqp2_sd_sim_count == 1u);
+    assert(zqp2_get_profile(ZQP2_SIM_SD_FIRST)->cbcr_m00 == 850);
+    assert(zqp2_get_profile(ZQP2_SIM_CLASSIC_NEG)->cbcr_m00 == orig->cbcr_m00);
 
     /* Color Chrome Blue/Red deepens CCM while keeping row sums == 1024 and LV == Still parity */
     {

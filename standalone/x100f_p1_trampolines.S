@@ -89,7 +89,7 @@ tramp_avail:
     cmp     r0, ip
     bne     .Lavail_chk_iq
     sub     ip, r1, #0x20
-    cmp     ip, #5
+    cmp     ip, #10
     blo     .Lavail_enter
     b       .Lavail_stock
 .Lavail_chk_iq:
@@ -208,9 +208,9 @@ tramp_get_string:
     cmp     r0, ip
     ldreq   r0, .Lconst_iq_label
     bxeq    lr
-    movw    ip, #0x0A47
+    movw    ip, #0x0984
     sub     ip, r0, ip
-    cmp     ip, #10
+    cmp     ip, #20
     ldrlo   r0, .Lconst_fs_utf16_ptrs
     ldrlo   r0, [r0, ip, lsl #2]
     bxlo    lr
@@ -394,7 +394,7 @@ tramp_prop_check:
     cmp     r1, ip
     bne     .Lprop_chk_stock
     sub     ip, r2, #0x20
-    cmp     ip, #5
+    cmp     ip, #10
     movlo   r2, #0
 .Lprop_chk_stock:
     push    {r4, r5, fp, lr}

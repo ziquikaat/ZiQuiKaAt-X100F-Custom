@@ -6,6 +6,8 @@
 #include <stddef.h>
 
 extern const uint32_t g_zqp1_ui_desc[10];
+extern uint32_t g_zqp2_fn3_fs_rows[];
+extern uint32_t g_zqp2_iq_fs_rows[];
 
 /*
  * ZiQuiKaAt X100F Custom v2.0 — Native ARM32 Driver (Dynamic SD /RECIPE/ + 5 Hardware FilmSims)
@@ -179,9 +181,23 @@ static void ensure_ui_sentinel(void) {
 }
 
 static void ensure_isp_loaded(void) {
+    uint32_t n;
+    uint32_t i;
     if (g_zqv2_isp_loaded) return;
     g_zqv2_isp_loaded = 1u;
-    (void)zqv2_load_isp_overrides(hw_sd_read, zqp2_load_isp_blob);
+    n = zqv2_load_sd_filmsims(hw_sd_read, zqp2_load_isp_blob);
+    for (i = 0u; i < n && i < ZQV2_SD_FS_MAX; i++) {
+        uint32_t row = 14u + i;
+        uint32_t tok = ZQV2_FS_SD1 + i;
+        g_zqp2_fn3_fs_rows[row * 2u]      = tok;
+        g_zqp2_fn3_fs_rows[row * 2u + 1u] = 0u;
+        g_zqp2_iq_fs_rows[row * 2u]       = tok;
+        g_zqp2_iq_fs_rows[row * 2u + 1u]  = 0u;
+    }
+    g_zqp2_fn3_fs_rows[(14u + n) * 2u]      = 0x7FFFFFFEu;
+    g_zqp2_fn3_fs_rows[(14u + n) * 2u + 1u] = 0u;
+    g_zqp2_iq_fs_rows[(14u + n) * 2u]       = 0x7FFFFFFEu;
+    g_zqp2_iq_fs_rows[(14u + n) * 2u + 1u]  = 0u;
 }
 
 static void ensure_sd_loaded(void) {
@@ -261,8 +277,14 @@ static void apply_recipe_index(uint32_t idx, uint32_t send_ipc) {
     uint32_t src = (uint32_t)zqv2_wb_source[wb];
     uint32_t is_color_fs = 1u;
 
-    if (r->film_sim >= ZQV2_FS_CLASSIC_NEG && r->film_sim <= ZQV2_FS_REALA_ACE) {
-        g_zqp2_custom_sim = (uint8_t)((r->film_sim - ZQV2_FS_CLASSIC_NEG) + 1u);
+    if (r->film_sim >= ZQV2_FS_CLASSIC_NEG && r->film_sim <= ZQV2_FS_SD5) {
+        uint8_t sid = (uint8_t)((r->film_sim - ZQV2_FS_CLASSIC_NEG) + 1u);
+        if (sid <= ZQP2_BUILTIN_SIM_COUNT ||
+            sid < (uint8_t)(ZQP2_SIM_SD_FIRST + g_zqp2_sd_sim_count)) {
+            g_zqp2_custom_sim = sid;
+        } else {
+            g_zqp2_custom_sim = 0u; /* SD slot not loaded -> safe PROVIA fallback */
+        }
         (void)hw_set212(0x1D6u, 0u, 0u, 7u); /* PROVIA stock base */
     } else {
         g_zqp2_custom_sim = 0u;
@@ -316,8 +338,12 @@ uint32_t zqp1_hook_availability(uint32_t lr, uint32_t prop_id, uint32_t token) {
     (void)lr;
     if (g_zqv2_in_hook) return ZQP1_PASSTHROUGH_U32;
     if (prop_id == ZQP2_PROP_FILMSIM &&
-        token >= ZQV2_FS_CLASSIC_NEG && token <= ZQV2_FS_REALA_ACE) {
-        return 0u; /* 0 = selectable */
+        token >= ZQV2_FS_CLASSIC_NEG && token <= ZQV2_FS_SD5) {
+        g_zqv2_in_hook = 1u;
+        ensure_isp_loaded();
+        g_zqv2_in_hook = 0u;
+        if (token <= ZQV2_FS_REALA_ACE) return 0u;
+        return ((token - ZQV2_FS_SD1) < (uint32_t)g_zqp2_sd_sim_count) ? 0u : 2u;
     }
     if (prop_id == ZQR_PROP_IQ_MENU && token == 0x01F0u) {
         ensure_ui_sentinel();
@@ -344,8 +370,11 @@ uint32_t zqp1_hook_current_token(
     (void)arg0; (void)arg1;
     if (g_zqv2_in_hook) return ZQP1_PASSTHROUGH_U32;
     if (prop_id == ZQP2_PROP_FILMSIM) {
+        g_zqv2_in_hook = 1u;
+        ensure_isp_loaded();
+        g_zqv2_in_hook = 0u;
         if (g_zqp2_custom_sim >= ZQP2_SIM_CLASSIC_NEG &&
-            g_zqp2_custom_sim <= ZQP2_SIM_REALA_ACE &&
+            g_zqp2_custom_sim <= ZQP2_SIM_SD_LAST &&
             (req_id == ZQP2_REQ_FN3_FILMSIM || req_id == ZQR_REQ_IQ_MENU)) {
             return ZQV2_FS_CLASSIC_NEG + (uint32_t)(g_zqp2_custom_sim - 1u);
         }
@@ -450,10 +479,15 @@ uint32_t zqp1_hook_filmsim_apply(uint32_t token) {
     uint8_t prev = g_zqp2_custom_sim;
     if (g_zqv2_in_hook) return 0u;
     g_zqv2_user_touched_fs = 1u;
-    if (token >= ZQV2_FS_CLASSIC_NEG && token <= ZQV2_FS_REALA_ACE) {
+    if (token >= ZQV2_FS_CLASSIC_NEG && token <= ZQV2_FS_SD5) {
         uint8_t next_sim = (uint8_t)((token - ZQV2_FS_CLASSIC_NEG) + 1u);
         g_zqv2_in_hook = 1u;
         ensure_isp_loaded();
+        if (next_sim > ZQP2_BUILTIN_SIM_COUNT &&
+            next_sim >= (uint8_t)(ZQP2_SIM_SD_FIRST + g_zqp2_sd_sim_count)) {
+            g_zqv2_in_hook = 0u;
+            return 0u;
+        }
         if (next_sim != prev || g_zqp2_chrome_blue || g_zqp2_chrome_red) g_zqp2_lv_dirty = 1u;
         g_zqp2_custom_sim = next_sim;
         g_zqp2_chrome_blue = 0u;

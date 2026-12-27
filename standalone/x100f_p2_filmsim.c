@@ -1,9 +1,20 @@
 #include "x100f_p2_filmsim.h"
 
 volatile uint8_t g_zqp2_custom_sim = ZQP2_SIM_NONE;
+volatile uint8_t g_zqp2_sd_sim_count = 0u;
 volatile uint8_t g_zqp2_lv_dirty = 0u;
 volatile uint8_t g_zqp2_chrome_blue = 0u;
 volatile uint8_t g_zqp2_chrome_red = 0u;
+
+#ifdef __arm__
+#define ZQP2_REGION_A        __attribute__((section(".bss.zqv2_region_a")))
+#define ZQP2_REGION_A_RODATA __attribute__((section(".rodata.zqv2_region_a"), aligned(4)))
+#else
+#define ZQP2_REGION_A
+#define ZQP2_REGION_A_RODATA
+#endif
+
+static zqp2_isp_profile g_zqp2_sd_profiles[ZQP2_SD_SIM_MAX] ZQP2_REGION_A;
 
 /* Verified stock Color (-4..+4 -> idx 0..8) gain curve from ZQP2IQ.BIN
  * (0x01896FD4 -> 0x9FC6..0x9FCE), Q7 where 128 = 1.000x. */
@@ -11,10 +22,9 @@ static const uint8_t zqp2_color_gain_q7[9] = {
     102u, 109u, 115u, 122u, 128u, 134u, 141u, 147u, 154u
 };
 
-/* Five genuine X-Processor Pro hardware ISP Film Simulation profiles (mutable RAM,
- * pre-initialized to hardware-verified v2.2 defaults; optionally overridden from
- * A:\FILMSIM\{NC,E,EB,NN,RA}.ISP at runtime). Every 3x3 CCM row sums to exact 1024. */
-static zqp2_isp_profile g_zqp2_profiles[ZQP2_CUSTOM_SIM_COUNT] = {
+/* Five baked X-Processor Pro hardware ISP Film Simulation profiles (immutable .rodata,
+ * hardware-verified v2.2 calibration). Every 3x3 CCM row sums to exact 1024. */
+static const zqp2_isp_profile g_zqp2_profiles[ZQP2_BUILTIN_SIM_COUNT] ZQP2_REGION_A_RODATA = {
     /* 1: CLASSIC Neg. (tok 0x20) — v2.2 calibrated
      * Hard Superia-style S-curve, cool cyan-emerald shadows, brick-rust reds,
      * deep muted olive/emerald greens, restrained clean cyan-blue skies,
@@ -363,10 +373,12 @@ static uint16_t crc16_ccitt(const uint8_t *data, uint32_t len) {
 int zqp2_load_isp_blob(uint8_t custom_sim_id, const uint8_t *buf, uint32_t len) {
     zqp2_isp_profile tmp;
     uint32_t i, off = 8u;
-    if (custom_sim_id == 0u || custom_sim_id > ZQP2_CUSTOM_SIM_COUNT) return 0;
+    uint16_t ver;
+    if (custom_sim_id < ZQP2_SIM_SD_FIRST || custom_sim_id > ZQP2_SIM_SD_LAST) return 0;
     if (!buf || len < ZQP2_ISP_BLOB_SIZE) return 0;
-    if (buf[0] != 'Z' || buf[1] != 'Q' || buf[2] != 'I' || buf[3] != '1') return 0;
-    if (rd_u16(buf, 4u) != 1u) return 0;
+    if (buf[0] != 'Z' || buf[1] != 'Q' || buf[2] != 'I') return 0;
+    ver = rd_u16(buf, 4u);
+    if (!((buf[3] == '1' && ver == 1u) || (buf[3] == '2' && ver == 2u))) return 0;
     if (rd_u16(buf, 6u) != crc16_ccitt(buf + 8u, ZQP2_ISP_BLOB_SIZE - 8u)) return 0;
 
     for (i = 0u; i < 9u; i++, off += 2u) tmp.ccm[i] = (int16_t)rd_u16(buf, off);
@@ -401,7 +413,13 @@ int zqp2_load_isp_blob(uint8_t custom_sim_id, const uint8_t *buf, uint32_t len) 
         if (tmp.cl_gain[i] > 512u) return 0;
     }
 
-    g_zqp2_profiles[custom_sim_id - 1u] = tmp;
+    {
+        uint8_t sd_idx = (uint8_t)(custom_sim_id - ZQP2_SIM_SD_FIRST);
+        g_zqp2_sd_profiles[sd_idx] = tmp;
+        if ((uint8_t)(sd_idx + 1u) > g_zqp2_sd_sim_count) {
+            g_zqp2_sd_sim_count = (uint8_t)(sd_idx + 1u);
+        }
+    }
     return 1;
 }
 
@@ -454,10 +472,14 @@ static void apply_color_chrome_overlay(
 }
 
 const zqp2_isp_profile *zqp2_get_profile(uint8_t custom_sim_id) {
-    if (custom_sim_id == 0u || custom_sim_id > ZQP2_CUSTOM_SIM_COUNT) {
-        return (const zqp2_isp_profile *)0;
+    if (custom_sim_id >= 1u && custom_sim_id <= ZQP2_BUILTIN_SIM_COUNT) {
+        return &g_zqp2_profiles[custom_sim_id - 1u];
     }
-    return &g_zqp2_profiles[custom_sim_id - 1u];
+    if (custom_sim_id >= ZQP2_SIM_SD_FIRST &&
+        custom_sim_id < (uint8_t)(ZQP2_SIM_SD_FIRST + g_zqp2_sd_sim_count)) {
+        return &g_zqp2_sd_profiles[custom_sim_id - ZQP2_SIM_SD_FIRST];
+    }
+    return (const zqp2_isp_profile *)0;
 }
 
 static const zqp2_isp_profile *resolve_active_profile(
@@ -465,18 +487,17 @@ static const zqp2_isp_profile *resolve_active_profile(
     const uint8_t *in_params,
     int32_t *out_gain_q7
 ) {
-    uint8_t sid = g_zqp2_custom_sim;
+    const zqp2_isp_profile *p;
     uint8_t color_idx;
     if (!out_isp_regs || !in_params) return (const zqp2_isp_profile *)0;
-    if (sid == ZQP2_SIM_NONE || sid > ZQP2_CUSTOM_SIM_COUNT) {
-        return (const zqp2_isp_profile *)0;
-    }
+    p = zqp2_get_profile(g_zqp2_custom_sim);
+    if (!p) return (const zqp2_isp_profile *)0;
     /* Only apply when base FilmSim in in_params is PROVIA (0).
      * Leaves ACROS/Monochrome/other stock modes completely untouched. */
     if (in_params[ZQP2_IN_OFF_FILMSIM] != 0u) return (const zqp2_isp_profile *)0;
     color_idx = in_params[ZQP2_IN_OFF_COLOR];
     *out_gain_q7 = (color_idx < 9u) ? (int32_t)zqp2_color_gain_q7[color_idx] : 128;
-    return &g_zqp2_profiles[sid - 1u];
+    return p;
 }
 
 void zqp2_apply_still_isp(uint8_t *out_isp_regs, const uint8_t *in_params) {

@@ -20,7 +20,7 @@
 
 #define ZQV2_MAX_RECIPES     50u
 #define ZQV2_NAME_MAX        24u   /* ASCII chars (NUL-terminated -> 25 UTF-16LE units) */
-#define ZQV2_DESC_MAX        28u   /* ASCII chars (NUL-terminated -> 29 UTF-16LE units) */
+#define ZQV2_DESC_MAX        22u   /* ASCII chars (NUL-terminated -> 23 UTF-16LE units) */
 #define ZQV2_READ_BUF_SIZE   384u
 #define ZQV2_INDEX_BUF_SIZE  768u
 
@@ -50,11 +50,20 @@
 #define ZQV2_FS_ETERNA_BLEACH  0x22u
 #define ZQV2_FS_NOSTALGIC_NEG  0x23u
 #define ZQV2_FS_REALA_ACE      0x24u
+#define ZQV2_FS_SD1            0x25u
+#define ZQV2_FS_SD2            0x26u
+#define ZQV2_FS_SD3            0x27u
+#define ZQV2_FS_SD4            0x28u
+#define ZQV2_FS_SD5            0x29u
+
+#define ZQV2_SD_FS_MAX         5u
+#define ZQV2_SD_FS_NAME_MAX    17u
+#define ZQV2_SD_FS_DESC_MAX    21u
 
 typedef struct {
     uint8_t  valid;
-    uint8_t  film_sim;     /* stock 0..18 or custom 0x20..0x24 */
-    uint8_t  wb_mode;      /* stock WB token (3=Auto, 6=Daylight, 7=Shade, 8..10=Fluor, 11=Incand, 12=UW, 15=Kelvin) */
+    uint8_t  film_sim;     /* stock 0..18, baked 0x20..0x24, or appended SD 0x25..0x29 */
+    uint8_t  wb_mode;      /* 0=Auto, 1=Daylight, 2=Shade, 3..5=Fluor, 6=Incand, 7=UW, 8=Kelvin */
     uint8_t  dr_mode;      /* 0=Auto, 1=DR100, 2=DR200, 3=DR400 */
     uint8_t  grain;        /* 0=Off, 1=Weak, 2=Strong */
     int8_t   wb_r;         /* -9..+9 */
@@ -68,14 +77,13 @@ typedef struct {
     uint8_t  chrome_blue;  /* 0=Off, 1=Weak, 2=Strong (Color Chrome FX Blue approx) */
     uint8_t  chrome_red;   /* 0=Off, 1=Weak, 2=Strong (Color Chrome Effect approx) */
     char     name[ZQV2_NAME_MAX + 1u];
-    char     desc[ZQV2_DESC_MAX + 1u];
 } zqv2_recipe_t;
 
 /* Callback for reading a file from SD card: returns 0 on success, non-zero on error.
- * Implementation MUST NUL-terminate buf[max_len - 1] = 0. */
+ * Implementation MUST NUL-terminate buf[max_len - 1] = 0 for text reads. */
 typedef int (*zqv2_sd_read_fn)(char *path_mut, uint8_t *buf, uint32_t max_len);
 
-/* Callback to validate and commit a 164-byte ZQI1 .ISP blob into RAM slot 1..5. */
+/* Callback to validate and commit a 164/192-byte ZQI1/ZQI2 .ISP blob into appended SD slot 6..10. */
 typedef int (*zqv2_isp_commit_fn)(uint8_t sim_id, const uint8_t *buf, uint32_t len);
 
 /* Parse a single .txt or .json recipe buffer into *out (with fallback_name).
@@ -89,18 +97,20 @@ int zqv2_parse_recipe_text(const char *text,
  * Returns number of recipes loaded (0..50). */
 uint32_t zqv2_load_from_sd(zqv2_sd_read_fn sd_read);
 
-/* Optionally load custom 164-byte ZQI1 .ISP profiles from A:\FILMSIM\
- * (NC.ISP, E.ISP, EB.ISP, NN.ISP, RA.ISP). Reuses g_zqv2_file_buf (0 extra BSS).
- * Returns number of valid .ISP profiles loaded (0..5). */
-uint32_t zqv2_load_isp_overrides(zqv2_sd_read_fn sd_read, zqv2_isp_commit_fn commit_fn);
+/* Optionally load up to 5 additional custom FilmSims from A:\FILMSIM\01.ISP..05.ISP
+ * (appended AFTER the 5 baked built-in FilmSims NC/E/EB/NN/RA; never overwrites them).
+ * Populates g_zqp2_sd_name_u16 / g_zqp2_sd_desc_u16 and returns count loaded (0..5). */
+uint32_t zqv2_load_sd_filmsims(zqv2_sd_read_fn sd_read, zqv2_isp_commit_fn commit_fn);
 
 /* Accessors for UI & native hooks */
 uint32_t zqv2_recipe_count(void);
 const zqv2_recipe_t *zqv2_get_recipe(uint32_t index);
 const uint16_t *zqv2_get_string(uint32_t str_id);
 
-/* Dynamic UI menu tables (placed in Region A RW DRAM) */
+/* Dynamic UI menu tables & SD FilmSim strings (placed in Region A RW DRAM) */
 extern uint32_t g_zqv2_ui_rows[(ZQV2_MAX_RECIPES + 1u) * 2u];
 extern uint32_t g_zqv2_ui_disp[ZQV2_MAX_RECIPES * 12u];
+extern uint16_t g_zqp2_sd_name_u16[ZQV2_SD_FS_MAX][ZQV2_SD_FS_NAME_MAX + 1u];
+extern uint16_t g_zqp2_sd_desc_u16[ZQV2_SD_FS_MAX][ZQV2_SD_FS_DESC_MAX + 1u];
 
 #endif /* ZIQUIKAAT_X100F_V2_SD_RECIPES_H */

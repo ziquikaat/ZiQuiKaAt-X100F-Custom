@@ -577,12 +577,19 @@
               <span data-i18n="rfFilm">Film Simulation (film)</span>
             </label>
             <select class="f-select" id="rfFilm">
-              <optgroup label="★ 5 Custom Hardware ISP (X100F v2.1+)">
+              <optgroup label="★ 5 Baked Hardware ISP (NC / E / EB / NN / RA)">
                 <option value="CLASSIC_NEG">CLASSIC Neg. (NC)</option>
                 <option value="ETERNA">ETERNA/CINEMA (E)</option>
                 <option value="ETERNA_BLEACH">ETERNA BLEACH (EB)</option>
                 <option value="NOSTALGIC_NEG">NOSTALGIC Neg. (NN)</option>
                 <option value="REALA_ACE">REALA ACE (RA)</option>
+              </optgroup>
+              <optgroup label="★ 5 Appended SD FilmSims (/FILMSIM/01..05.ISP)">
+                <option value="CUSTOM1">SD FilmSim #1 (FILMSIM/01.ISP)</option>
+                <option value="CUSTOM2">SD FilmSim #2 (FILMSIM/02.ISP)</option>
+                <option value="CUSTOM3">SD FilmSim #3 (FILMSIM/03.ISP)</option>
+                <option value="CUSTOM4">SD FilmSim #4 (FILMSIM/04.ISP)</option>
+                <option value="CUSTOM5">SD FilmSim #5 (FILMSIM/05.ISP)</option>
               </optgroup>
               <optgroup label="Stock X100F Film Simulations">
                 <option value="PROVIA">PROVIA / Standard</option>
@@ -714,33 +721,34 @@
   <!-- TAB 3: ISP COLOR LAB (CUSTOM FILMSIM .ISP DESIGNER) -->
   <div id="tabIspLab" class="tab-panel">
     <div class="notice" data-i18n="ispIntro">
-      <strong>🧪 ISP Color Lab (v2.3 — 100% Offline):</strong> Tự pha màu Film Simulation phần cứng X-Processor Pro (3×3 CCM, Split-tone Gamma R/G/B, Tone22, Cb/Cr, Highlight Chroma Roll-off), xem trước trực tiếp trên ảnh mẫu hoặc ảnh riêng của bạn, rồi xuất file <code>NC.ISP / E.ISP / EB.ISP / NN.ISP / RA.ISP</code> (chỉ 164 byte/file) vào thư mục <code>FILMSIM/</code> trên thẻ SD — <strong>không cần build lại <code>ffboot.bin</code>!</strong>
+      <strong>🧪 ISP Color Lab (v2.3 — 100% Offline):</strong> 5 Film Simulation gắn cứng (<code>NC / E / EB / NN / RA</code>) luôn được <strong>giữ nguyên</strong>. Tại đây anh có thể tự pha thêm tối đa <strong>5 Film Simulation mới</strong> (<code>01.ISP..05.ISP</code>, mỗi file 192 byte kèm tên hiển thị riêng) chép vào thư mục <code>FILMSIM/</code> trên thẻ SD — máy sẽ <strong>tự thêm mới vào danh sách Film Simulation</strong> (dưới REALA ACE), không ghi đè màu có sẵn và <strong>không cần build lại <code>ffboot.bin</code>!</strong>
     </div>
 
     <div class="card" style="margin-top:14px">
       <div class="rec-head-row" style="flex-wrap:wrap; gap:10px">
         <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center">
-          <label style="font-size:13px; font-weight:700; color:var(--muted)" for="ispSlotSel" data-i18n="ispSlotLbl">Khe ghi đè trên máy:</label>
+          <label style="font-size:13px; font-weight:700; color:var(--muted)" for="ispSlotSel" data-i18n="ispSlotLbl">Thêm mới vào khe SD:</label>
           <select class="f-select" id="ispSlotSel" style="width:auto">
-            <option value="NC">NC.ISP (CLASSIC Neg.)</option>
-            <option value="E">E.ISP (ETERNA/CINEMA)</option>
-            <option value="EB">EB.ISP (ETERNA BLEACH)</option>
-            <option value="NN">NN.ISP (NOSTALGIC Neg.)</option>
-            <option value="RA">RA.ISP (REALA ACE)</option>
+            <option value="01">01.ISP (Khe thêm mới #1)</option>
+            <option value="02">02.ISP (Khe thêm mới #2)</option>
+            <option value="03">03.ISP (Khe thêm mới #3)</option>
+            <option value="04">04.ISP (Khe thêm mới #4)</option>
+            <option value="05">05.ISP (Khe thêm mới #5)</option>
           </select>
+          <input class="f-input" id="ispNameInput" type="text" maxlength="17" placeholder="Tên trên máy (<=17 ký tự)" style="width:190px">
           <select class="f-select" id="ispPresetSel" style="width:auto">
-            <option value="v22_NC">Mẫu gốc: v2.2 CLASSIC Neg.</option>
-            <option value="v22_E">Mẫu gốc: v2.2 ETERNA/CINEMA</option>
-            <option value="v22_EB">Mẫu gốc: v2.2 ETERNA BLEACH</option>
-            <option value="v22_NN">Mẫu gốc: v2.2 NOSTALGIC Neg.</option>
-            <option value="v22_RA">Mẫu gốc: v2.2 REALA ACE</option>
             <option value="portra400">★ Kodak Portra 400 Warm</option>
-            <option value="cinestill800t">★ CineStill 800T Teal/Tungsten</option>
-            <option value="superia400">★ Fujicolor Superia 400 Green</option>
+            <option value="cinestill800t">★ CineStill 800T Teal</option>
+            <option value="superia400">★ Fujicolor Superia 400</option>
+            <option value="v22_NC">Mẫu nền: v2.2 CLASSIC Neg.</option>
+            <option value="v22_E">Mẫu nền: v2.2 ETERNA/CINEMA</option>
+            <option value="v22_EB">Mẫu nền: v2.2 ETERNA BLEACH</option>
+            <option value="v22_NN">Mẫu nền: v2.2 NOSTALGIC Neg.</option>
+            <option value="v22_RA">Mẫu nền: v2.2 REALA ACE</option>
           </select>
         </div>
         <div class="btn-row" style="margin-top:0; gap:6px">
-          <button type="button" class="btn btn-primary btn-sm" id="btnIspDlOne" data-i18n="ispBtnDlOne">⬇ Tải file .ISP (164 B)</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnIspDlOne" data-i18n="ispBtnDlOne">⬇ Tải file .ISP (192 B)</button>
           <button type="button" class="btn btn-success btn-sm" id="btnIspDlZip" data-i18n="ispBtnDlZip">⬇ Tải gói FILMSIM.zip</button>
         </div>
       </div>
@@ -1138,11 +1146,17 @@
     ETERNABLEACH: "ETERNA_BLEACH", ETERNABLEACHBYPASS: "ETERNA_BLEACH", BLEACH: "ETERNA_BLEACH",
     NOSTALGICNEG: "NOSTALGIC_NEG", NOSTALGICNEGATIVE: "NOSTALGIC_NEG", NN: "NOSTALGIC_NEG",
     REALAACE: "REALA_ACE", REALA: "REALA_ACE",
+    CUSTOM1: "CUSTOM1", SD1: "CUSTOM1",
+    CUSTOM2: "CUSTOM2", SD2: "CUSTOM2",
+    CUSTOM3: "CUSTOM3", SD3: "CUSTOM3",
+    CUSTOM4: "CUSTOM4", SD4: "CUSTOM4",
+    CUSTOM5: "CUSTOM5", SD5: "CUSTOM5",
   };
   const VALID_FILMS = new Set([
     "PROVIA","VELVIA","ASTIA","CLASSIC_CHROME","PRO_NEG_HI","PRO_NEG_STD",
     "ACROS","ACROS+YE","ACROS+R","ACROS+G","MONOCHROME","MONO+YE","MONO+R","MONO+G","SEPIA",
     "CLASSIC_NEG","ETERNA","ETERNA_BLEACH","NOSTALGIC_NEG","REALA_ACE",
+    "CUSTOM1","CUSTOM2","CUSTOM3","CUSTOM4","CUSTOM5",
   ]);
   const WB_ALIAS_MAP = {
     AUTO: "AUTO", AWB: "AUTO",
@@ -1576,17 +1590,17 @@
     return { recipe: out, hits };
   }
 
-  // --- Pure-JS ISP Color Lab Engine (Exact 164-byte ZQI1 binary format for A:\FILMSIM\*.ISP) ---
-  const ISP_BLOB_SIZE = 164;
+  // --- Pure-JS ISP Color Lab Engine (Exact 192-byte ZQI2 binary format for A:\FILMSIM\01..05.ISP) ---
+  const ISP_BLOB_SIZE = 192;
   const ISP_PRESETS = {
-    v22_NC:       { contrast: 20, shLift: -6, hiRoll: 0,   shTint: -20, hiTint: 16, cb: 84, cr: 111, hiSat: 74, green: -20, blue: 0 },
-    v22_E:        { contrast: -18, shLift: 16, hiRoll: -18, shTint: -8,  hiTint: 5,  cb: 77, cr: 80,  hiSat: 70, green: -4,  blue: 10 },
-    v22_EB:       { contrast: 30, shLift: -10, hiRoll: 8,  shTint: -9,  hiTint: 2,  cb: 57, cr: 61,  hiSat: 62, green: -12, blue: 15 },
-    v22_NN:       { contrast: 4,  shLift: 8,  hiRoll: -8,  shTint: -5,  hiTint: 24, cb: 91, cr: 112, hiSat: 82, green: -8,  blue: 6 },
-    v22_RA:       { contrast: 15, shLift: -4, hiRoll: 2,   shTint: -1,  hiTint: 2,  cb: 95, cr: 99,  hiSat: 78, green: 6,   blue: 0 },
-    portra400:    { contrast: 6,  shLift: 10, hiRoll: -10, shTint: -3,  hiTint: 14, cb: 88, cr: 104, hiSat: 76, green: -14, blue: 12 },
-    cinestill800t:{ contrast: 18, shLift: -4, hiRoll: -6,  shTint: -24, hiTint: 18, cb: 96, cr: 108, hiSat: 82, green: -18, blue: -24 },
-    superia400:   { contrast: 16, shLift: 2,  hiRoll: -4,  shTint: -16, hiTint: 10, cb: 90, cr: 106, hiSat: 75, green: 22,  blue: 8 },
+    portra400:    { name: "KODAK PORTRA 400", contrast: 6,  shLift: 10, hiRoll: -10, shTint: -3,  hiTint: 14, cb: 88, cr: 104, hiSat: 76, green: -14, blue: 12 },
+    cinestill800t:{ name: "CINESTILL 800T",   contrast: 18, shLift: -4, hiRoll: -6,  shTint: -24, hiTint: 18, cb: 96, cr: 108, hiSat: 82, green: -18, blue: -24 },
+    superia400:   { name: "SUPERIA 400",      contrast: 16, shLift: 2,  hiRoll: -4,  shTint: -16, hiTint: 10, cb: 90, cr: 106, hiSat: 75, green: 22,  blue: 8 },
+    v22_NC:       { name: "CLASSIC Neg. MOD", contrast: 20, shLift: -6, hiRoll: 0,   shTint: -20, hiTint: 16, cb: 84, cr: 111, hiSat: 74, green: -20, blue: 0 },
+    v22_E:        { name: "ETERNA MOD",       contrast: -18, shLift: 16, hiRoll: -18, shTint: -8,  hiTint: 5,  cb: 77, cr: 80,  hiSat: 70, green: -4,  blue: 10 },
+    v22_EB:       { name: "BLEACH MOD",       contrast: 30, shLift: -10, hiRoll: 8,  shTint: -9,  hiTint: 2,  cb: 57, cr: 61,  hiSat: 62, green: -12, blue: 15 },
+    v22_NN:       { name: "NOSTALGIC MOD",    contrast: 4,  shLift: 8,  hiRoll: -8,  shTint: -5,  hiTint: 24, cb: 91, cr: 112, hiSat: 82, green: -8,  blue: 6 },
+    v22_RA:       { name: "REALA ACE MOD",    contrast: 15, shLift: -4, hiRoll: 2,   shTint: -1,  hiTint: 2,  cb: 95, cr: 99,  hiSat: 78, green: 6,   blue: 0 },
   };
 
   function crc16Ccitt(bytes) {
@@ -1659,11 +1673,11 @@
     };
   }
 
-  function packIspBlob(prof) {
+  function packIspBlob(prof, displayName) {
     const out = new Uint8Array(ISP_BLOB_SIZE);
     const dv = new DataView(out.buffer);
-    out[0] = 0x5A; out[1] = 0x51; out[2] = 0x49; out[3] = 0x31; // "ZQI1"
-    dv.setUint16(4, 1, true);
+    out[0] = 0x5A; out[1] = 0x51; out[2] = 0x49; out[3] = 0x32; // "ZQI2"
+    dv.setUint16(4, 2, true);
     let off = 8;
     for (let i = 0; i < 9; i++, off += 2) dv.setInt16(off, prof.ccm[i], true);
     dv.setInt16(off, prof.cbcr_m00, true); off += 2;
@@ -1677,8 +1691,12 @@
     for (let i = 0; i < 28; i++, off++) dv.setInt8(off, prof.gamma_r_split[i]);
     for (let i = 0; i < 28; i++, off++) dv.setInt8(off, prof.gamma_b_split[i]);
     for (let i = 0; i < 22; i++, off++) dv.setInt8(off, prof.tone22_delta[i]);
-    const crc = crc16Ccitt(out.subarray(8));
+    const crc = crc16Ccitt(out.subarray(8, 164));
     dv.setUint16(6, crc, true);
+    const cleanName = sanitizeAscii(displayName || "", 17);
+    for (let i = 0; i < cleanName.length && i < 17; i++) {
+      out[164 + i] = cleanName.charCodeAt(i) & 0x7F;
+    }
     return out;
   }
 
@@ -1846,9 +1864,9 @@
       recBtnAutoNum: "01..50",
       smartPasteTitle: "📋 Smart Paste from Fuji X Weekly / Facebook",
       smartPasteBtn: "⚡ Parse into active recipe",
-      ispIntro: "<strong>🧪 ISP Color Lab (v2.3 — 100% Offline):</strong> Design custom X-Processor Pro hardware ISP profiles (3×3 CCM, R/G/B split-tone gamma, tone22, Cb/Cr, highlight chroma roll-off), preview live on the test chart or your own local photo, and export <code>NC.ISP / E.ISP / EB.ISP / NN.ISP / RA.ISP</code> (164 B each) to <code>FILMSIM/</code> on your SD card — <strong>no firmware rebuild needed!</strong>",
-      ispSlotLbl: "Camera Slot:",
-      ispBtnDlOne: "⬇ Download .ISP (164 B)",
+      ispIntro: "<strong>🧪 ISP Color Lab (v2.3 — 100% Offline):</strong> All 5 baked Film Simulations (<code>NC / E / EB / NN / RA</code>) stay <strong>untouched</strong>. Design up to <strong>5 additional Film Simulations</strong> (<code>01.ISP..05.ISP</code>, 192 B each with custom camera display name) and copy them into <code>FILMSIM/</code> on your SD card — the camera <strong>appends them as new entries</strong> below REALA ACE with <strong>no firmware rebuild needed!</strong>",
+      ispSlotLbl: "Append to SD Slot:",
+      ispBtnDlOne: "⬇ Download .ISP (192 B)",
       ispBtnDlZip: "⬇ Download FILMSIM.zip",
       ispSplitLbl: "Before / After Split:",
       ispLoadImg: "🖼️ Load Photo",
@@ -2327,11 +2345,11 @@
 
   // --- Tab 3: ISP Color Lab Live Canvas Controller ---
   const ispSlotState = {
-    NC: Object.assign({}, ISP_PRESETS.v22_NC),
-    E:  Object.assign({}, ISP_PRESETS.v22_E),
-    EB: Object.assign({}, ISP_PRESETS.v22_EB),
-    NN: Object.assign({}, ISP_PRESETS.v22_NN),
-    RA: Object.assign({}, ISP_PRESETS.v22_RA),
+    "01": Object.assign({}, ISP_PRESETS.portra400),
+    "02": Object.assign({}, ISP_PRESETS.cinestill800t),
+    "03": Object.assign({}, ISP_PRESETS.superia400),
+    "04": Object.assign({}, ISP_PRESETS.v22_NN, { name: "CUSTOM FILM 4" }),
+    "05": Object.assign({}, ISP_PRESETS.v22_RA, { name: "CUSTOM FILM 5" }),
   };
   let ispSourceImgData = null;
 
@@ -2385,6 +2403,7 @@
   }
 
   function loadIspSliders(p) {
+    $("ispNameInput").value = p.name || "";
     $("sIspContrast").value = p.contrast; $("vIspContrast").textContent = p.contrast;
     $("sIspShLift").value   = p.shLift;   $("vIspShLift").textContent   = p.shLift;
     $("sIspHiRoll").value   = p.hiRoll;   $("vIspHiRoll").textContent   = p.hiRoll;
@@ -2399,6 +2418,7 @@
 
   function readIspSliders() {
     const p = {
+      name:     sanitizeAscii($("ispNameInput").value, 17) || ("CUSTOM FILM " + parseInt($("ispSlotSel").value, 10)),
       contrast: parseInt($("sIspContrast").value, 10),
       shLift:   parseInt($("sIspShLift").value, 10),
       hiRoll:   parseInt($("sIspHiRoll").value, 10),
@@ -2411,7 +2431,16 @@
       blue:     parseInt($("sIspBlue").value, 10),
     };
     ispSlotState[$("ispSlotSel").value] = p;
-    loadIspSliders(p);
+    $("vIspContrast").textContent = p.contrast;
+    $("vIspShLift").textContent   = p.shLift;
+    $("vIspHiRoll").textContent   = p.hiRoll;
+    $("vIspShTint").textContent   = p.shTint;
+    $("vIspHiTint").textContent   = p.hiTint;
+    $("vIspCb").textContent       = (p.cb / 100).toFixed(2);
+    $("vIspCr").textContent       = (p.cr / 100).toFixed(2);
+    $("vIspHiSat").textContent    = (p.hiSat / 100).toFixed(2);
+    $("vIspGreen").textContent    = p.green;
+    $("vIspBlue").textContent     = p.blue;
     return p;
   }
 
@@ -2478,15 +2507,15 @@
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(splitX, 0); ctx.lineTo(splitX, cv.height); ctx.stroke();
 
-    const blob = packIspBlob(prof);
+    const blob = packIspBlob(prof, p.name);
     const crcHex = ((blob[7] << 8) | blob[6]).toString(16).padStart(4, "0").toUpperCase();
     $("ispCcmInfo").textContent =
-      "Slot: FILMSIM/" + $("ispSlotSel").value + ".ISP (164 B, ZQI1, CRC16=0x" + crcHex + ")\n" +
+      "Append: FILMSIM/" + $("ispSlotSel").value + ".ISP -> \"" + (p.name || "CUSTOM") + "\" (192 B, ZQI2, CRC16=0x" + crcHex + ")\n" +
       "CCM R:[" + c.slice(0,3).join(",") + "] G:[" + c.slice(3,6).join(",") + "] B:[" + c.slice(6,9).join(",") + "]\n" +
       "CbCr:[" + prof.cbcr_m00 + "," + prof.cbcr_m01 + "," + prof.cbcr_m10 + "," + prof.cbcr_m11 + "] HiGain:" + prof.cl_gain[4] + "/256";
   }
 
-  ["sIspContrast","sIspShLift","sIspHiRoll","sIspShTint","sIspHiTint","sIspCb","sIspCr","sIspHiSat","sIspGreen","sIspBlue"].forEach((id) => {
+  ["ispNameInput","sIspContrast","sIspShLift","sIspHiRoll","sIspShTint","sIspHiTint","sIspCb","sIspCr","sIspHiSat","sIspGreen","sIspBlue"].forEach((id) => {
     $(id).addEventListener("input", () => { readIspSliders(); renderIspCanvas(); });
   });
   $("ispSplit").addEventListener("input", renderIspCanvas);
@@ -2519,13 +2548,15 @@
   });
   $("btnIspDlOne").addEventListener("click", () => {
     const slot = $("ispSlotSel").value;
-    const blob = packIspBlob(buildProfileFromParams(ispSlotState[slot]));
+    const st = ispSlotState[slot];
+    const blob = packIspBlob(buildProfileFromParams(st), st.name);
     triggerDownload(blob, slot + ".ISP");
   });
   $("btnIspDlZip").addEventListener("click", () => {
     const blobs = {};
-    for (const slot of ["NC", "E", "EB", "NN", "RA"]) {
-      blobs[slot] = packIspBlob(buildProfileFromParams(ispSlotState[slot]));
+    for (const slot of ["01", "02", "03", "04", "05"]) {
+      const st = ispSlotState[slot];
+      blobs[slot] = packIspBlob(buildProfileFromParams(st), st.name);
     }
     triggerDownload(buildFilmSimZip(blobs), "FILMSIM.zip");
   });
@@ -2533,7 +2564,7 @@
   if (PATCH && PATCH.name) {
     $("footerMeta").textContent = PATCH.name + " · GNU GPL v2";
   }
-  loadIspSliders(ispSlotState.NC);
+  loadIspSliders(ispSlotState["01"]);
   loadActiveIntoForm();
   setLang("vi");
   updateControls();

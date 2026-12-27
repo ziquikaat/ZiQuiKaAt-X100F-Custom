@@ -36,13 +36,13 @@ SEC6_EPILOGUE_ORIG = 0xE8BD89F0  # pop {r4-r8, fp, pc}
 SEC7_EPILOGUE_SITE = 0x00CC0C38
 SEC7_EPILOGUE_ORIG = 0xE8BD88F0  # pop {r4-r7, fp, pc}
 
-# Placement of compact fast-boot runtime patcher inside free tail of Region B [0x00107C00..0x00108000)
-PATCHER_BASE = 0x00107C00
-APPLY_ADDR   = 0x00107C00
-HOOK1_ADDR   = 0x00107C60
-HOOK2_ADDR   = 0x00107CC0
-HOOK3_ADDR   = 0x00107D00
-TABLES_ADDR  = 0x00107D40
+# Placement of compact fast-boot runtime patcher inside free tail of Region B [0x00107DC0..0x00108000)
+PATCHER_BASE = 0x00107DC0
+APPLY_ADDR   = 0x00107DC0
+HOOK1_ADDR   = 0x00107E10
+HOOK2_ADDR   = 0x00107E30
+HOOK3_ADDR   = 0x00107E50
+TABLES_ADDR  = 0x00107E70
 
 # Stock loader words to restore from preloaded-RAM mode back to normal NOR-flash-load mode
 STOCK_LOADER_RESTORE = [
@@ -197,10 +197,10 @@ def build_fastboot(baseline_path: Path, v2_full_path: Path, out_path: Path) -> N
         raise RuntimeError("Loader hook site 0x00000698 mismatch!")
     struct.pack_into("<I", out, LOADER_HOOK_SITE, enc_b(LOADER_HOOK_SITE, HOOK1_ADDR, link=True))
 
-    # 2. Copy early-led-arm [0x103000..0x103200) and ZiQuiKaAt v2.0 Region B [0x103200..0x107000)
+    # 2. Copy Region A [0x100000..0x103000), early-led-arm [0x103000..0x103200), and Region B [0x103200..PATCHER_BASE)
     if any(v2[PATCHER_BASE:FAST_IMAGE_SIZE]):
-        raise RuntimeError("Region B overlaps fast-boot patcher at 0x00107000!")
-    out[0x103000:PATCHER_BASE] = v2[0x103000:PATCHER_BASE]
+        raise RuntimeError(f"Region B overlaps fast-boot patcher at 0x{PATCHER_BASE:08X}!")
+    out[0x100000:PATCHER_BASE] = v2[0x100000:PATCHER_BASE]
 
     # 3. Place fast-boot patcher code & tables at [0x107000..end_tables)
     out[APPLY_ADDR : APPLY_ADDR + len(b_apply)] = b_apply

@@ -28,6 +28,9 @@ static uint16_t g_zqv2_name_u16[ZQV2_MAX_RECIPES][ZQV2_NAME_MAX + 1u] ZQV2_REGIO
 static uint16_t g_zqv2_desc_u16[ZQV2_MAX_RECIPES][ZQV2_DESC_MAX + 1u] ZQV2_REGION_A;
 const uint16_t *g_zqp1_utf16_ptrs[ZQV2_MAX_RECIPES * 2u] ZQV2_REGION_A;
 
+uint16_t g_zqp2_sd_name_u16[ZQV2_SD_FS_MAX][ZQV2_SD_FS_NAME_MAX + 1u] ZQV2_REGION_A;
+uint16_t g_zqp2_sd_desc_u16[ZQV2_SD_FS_MAX][ZQV2_SD_FS_DESC_MAX + 1u] ZQV2_REGION_A;
+
 static char to_upper_ascii(char c) {
     if (c >= 'a' && c <= 'z') return (char)(c - ('a' - 'A'));
     return c;
@@ -145,6 +148,11 @@ static int parse_film_sim(const char *val, uint8_t *out) {
         {"ETERNABLEACH", ZQV2_FS_ETERNA_BLEACH}, {"ETERNABLEACHBYPASS", ZQV2_FS_ETERNA_BLEACH}, {"BLEACH", ZQV2_FS_ETERNA_BLEACH},
         {"NOSTALGICNEG", ZQV2_FS_NOSTALGIC_NEG}, {"NOSTALGICNEGATIVE", ZQV2_FS_NOSTALGIC_NEG}, {"NN", ZQV2_FS_NOSTALGIC_NEG},
         {"REALAACE", ZQV2_FS_REALA_ACE}, {"REALA", ZQV2_FS_REALA_ACE},
+        {"CUSTOM1", ZQV2_FS_SD1}, {"SD1", ZQV2_FS_SD1},
+        {"CUSTOM2", ZQV2_FS_SD2}, {"SD2", ZQV2_FS_SD2},
+        {"CUSTOM3", ZQV2_FS_SD3}, {"SD3", ZQV2_FS_SD3},
+        {"CUSTOM4", ZQV2_FS_SD4}, {"SD4", ZQV2_FS_SD4},
+        {"CUSTOM5", ZQV2_FS_SD5}, {"SD5", ZQV2_FS_SD5},
         {NULL, 0u}
     };
     return lookup_kv(tbl, val, out);
@@ -218,19 +226,20 @@ static void append_signed(char *dst, uint32_t max_len, uint32_t *pos, int v) {
     dst[*pos] = '\0';
 }
 
-static void build_default_desc(zqv2_recipe_t *r) {
+static void build_default_desc(const zqv2_recipe_t *r, char *desc_out) {
     uint32_t pos = 0u;
-    r->desc[0] = '\0';
-    append_str(r->desc, ZQV2_DESC_MAX, &pos, film_short_name(r->film_sim));
-    append_str(r->desc, ZQV2_DESC_MAX, &pos, " R");
-    append_signed(r->desc, ZQV2_DESC_MAX, &pos, (int)r->wb_r);
-    append_str(r->desc, ZQV2_DESC_MAX, &pos, " B");
-    append_signed(r->desc, ZQV2_DESC_MAX, &pos, (int)r->wb_b);
+    desc_out[0] = '\0';
+    append_str(desc_out, ZQV2_DESC_MAX, &pos, film_short_name(r->film_sim));
+    append_str(desc_out, ZQV2_DESC_MAX, &pos, " R");
+    append_signed(desc_out, ZQV2_DESC_MAX, &pos, (int)r->wb_r);
+    append_str(desc_out, ZQV2_DESC_MAX, &pos, " B");
+    append_signed(desc_out, ZQV2_DESC_MAX, &pos, (int)r->wb_b);
 }
 
-int zqv2_parse_recipe_text(const char *text,
+static int parse_recipe_ex(const char *text,
                            const char *fallback_name,
-                           zqv2_recipe_t *out) {
+                           zqv2_recipe_t *out,
+                           char *desc_out) {
     const char *p = text;
     int parsed_fields = 0;
 
@@ -241,6 +250,7 @@ int zqv2_parse_recipe_text(const char *text,
         uint8_t *b = (uint8_t *)out;
         for (uint32_t i = 0u; i < sizeof(*out); i++) b[i] = 0u;
     }
+    if (desc_out) desc_out[0] = '\0';
     out->film_sim = ZQV2_FS_PROVIA;
     out->wb_mode = 0u; /* AUTO */
     out->dr_mode = 1u; /* DR100 */
@@ -306,7 +316,7 @@ int zqv2_parse_recipe_text(const char *text,
             copy_ascii(out->name, ZQV2_NAME_MAX, val);
             parsed_fields++;
         } else if (eq_ci(key, "desc") || eq_ci(key, "description") || eq_ci(key, "note")) {
-            copy_ascii(out->desc, ZQV2_DESC_MAX, val);
+            if (desc_out) copy_ascii(desc_out, ZQV2_DESC_MAX, val);
             parsed_fields++;
         } else if (eq_ci(key, "film") || eq_ci(key, "filmsim") || eq_ci(key, "film_simulation")) {
             if (parse_film_sim(val, &out->film_sim)) parsed_fields++;
@@ -358,9 +368,15 @@ int zqv2_parse_recipe_text(const char *text,
 
     if (parsed_fields <= 0) return 0;
     if (out->name[0] == '\0') copy_ascii(out->name, ZQV2_NAME_MAX, "Custom Recipe");
-    if (out->desc[0] == '\0') build_default_desc(out);
+    if (desc_out && desc_out[0] == '\0') build_default_desc(out, desc_out);
     out->valid = 1u;
     return 1;
+}
+
+int zqv2_parse_recipe_text(const char *text,
+                           const char *fallback_name,
+                           zqv2_recipe_t *out) {
+    return parse_recipe_ex(text, fallback_name, out, NULL);
 }
 
 static void strip_extension(char *dst, uint32_t max_len, const char *filename) {
@@ -410,7 +426,6 @@ static void rebuild_ui_tables(void) {
         d[4] = ZQV2_FILM_BAR_ICON_ID;
 
         ascii_to_u16(g_zqv2_name_u16[i], ZQV2_NAME_MAX, g_zqv2_recipes[i].name);
-        ascii_to_u16(g_zqv2_desc_u16[i], ZQV2_DESC_MAX, g_zqv2_recipes[i].desc);
     }
     g_zqv2_ui_rows[g_zqv2_count * 2u]      = ZQV2_ROW_SENTINEL;
     g_zqv2_ui_rows[g_zqv2_count * 2u + 1u] = 0u;
@@ -419,6 +434,7 @@ static void rebuild_ui_tables(void) {
 static int try_load_one(zqv2_sd_read_fn sd_read, const char *filename) {
     char path[64];
     char fallback[ZQV2_NAME_MAX + 1u];
+    char desc_buf[ZQV2_DESC_MAX + 1u];
     uint8_t *file_buf = ((uint8_t *)g_zqv2_ui_disp) + ZQV2_INDEX_BUF_SIZE;
     uint32_t pos = 0u;
 
@@ -433,7 +449,8 @@ static int try_load_one(zqv2_sd_read_fn sd_read, const char *filename) {
     file_buf[ZQV2_READ_BUF_SIZE - 1u] = 0u;
 
     strip_extension(fallback, ZQV2_NAME_MAX, filename);
-    if (zqv2_parse_recipe_text((const char *)file_buf, fallback, &g_zqv2_recipes[g_zqv2_count])) {
+    if (parse_recipe_ex((const char *)file_buf, fallback, &g_zqv2_recipes[g_zqv2_count], desc_buf)) {
+        ascii_to_u16(g_zqv2_desc_u16[g_zqv2_count], ZQV2_DESC_MAX, desc_buf);
         g_zqv2_count++;
         return 1;
     }
@@ -504,24 +521,47 @@ uint32_t zqv2_load_from_sd(zqv2_sd_read_fn sd_read) {
     return g_zqv2_count;
 }
 
-uint32_t zqv2_load_isp_overrides(zqv2_sd_read_fn sd_read, zqv2_isp_commit_fn commit_fn) {
-    static const char *const isp_names[5] = {
-        "NC.ISP", "E.ISP", "EB.ISP", "NN.ISP", "RA.ISP"
-    };
+uint32_t zqv2_load_sd_filmsims(zqv2_sd_read_fn sd_read, zqv2_isp_commit_fn commit_fn) {
     uint8_t isp_buf[192] __attribute__((aligned(32)));
     uint32_t loaded = 0u;
-    uint32_t idx;
+    uint32_t slot;
     if (!sd_read || !commit_fn) return 0u;
-    for (idx = 0u; idx < 5u; idx++) {
-        char path[32];
+    for (slot = 0u; slot < ZQV2_SD_FS_MAX; slot++) {
+        char path[28];
+        char name_buf[ZQV2_SD_FS_NAME_MAX + 1u];
+        char desc_buf[ZQV2_SD_FS_DESC_MAX + 1u];
         uint32_t pos = 0u;
-        append_str(path, (uint32_t)(sizeof(path) - 1u), &pos, "A:\\FILMSIM\\");
-        append_str(path, (uint32_t)(sizeof(path) - 1u), &pos, isp_names[idx]);
-        if (sd_read(path, isp_buf, 164u) == 0) {
-            if (commit_fn((uint8_t)(idx + 1u), isp_buf, 164u)) {
-                loaded++;
-            }
+        uint32_t i;
+
+        append_str(path, (uint32_t)(sizeof(path) - 1u), &pos, "A:\\FILMSIM\\0");
+        path[pos++] = (char)('1' + slot);
+        path[pos] = '\0';
+        append_str(path, (uint32_t)(sizeof(path) - 1u), &pos, ".ISP");
+
+        for (i = 0u; i < 192u; i++) isp_buf[i] = 0u;
+        if (sd_read(path, isp_buf, 192u) != 0) continue;
+        if (!commit_fn((uint8_t)(6u + loaded), isp_buf, 192u)) continue;
+
+        name_buf[0] = '\0';
+        if (isp_buf[3] == '2' && isp_buf[164] >= 0x20u && isp_buf[164] <= 0x7Eu) {
+            isp_buf[164u + ZQV2_SD_FS_NAME_MAX] = 0u;
+            copy_ascii(name_buf, ZQV2_SD_FS_NAME_MAX, (const char *)&isp_buf[164]);
         }
+        if (name_buf[0] == '\0') {
+            uint32_t np = 0u;
+            append_str(name_buf, ZQV2_SD_FS_NAME_MAX, &np, "CUSTOM FILM ");
+            name_buf[np++] = (char)('1' + slot);
+            name_buf[np] = '\0';
+        }
+        pos = 0u;
+        append_str(desc_buf, ZQV2_SD_FS_DESC_MAX, &pos, "SD /FILMSIM/0");
+        desc_buf[pos++] = (char)('1' + slot);
+        desc_buf[pos] = '\0';
+        append_str(desc_buf, ZQV2_SD_FS_DESC_MAX, &pos, ".ISP");
+
+        ascii_to_u16(g_zqp2_sd_name_u16[loaded], ZQV2_SD_FS_NAME_MAX, name_buf);
+        ascii_to_u16(g_zqp2_sd_desc_u16[loaded], ZQV2_SD_FS_DESC_MAX, desc_buf);
+        loaded++;
     }
     return loaded;
 }

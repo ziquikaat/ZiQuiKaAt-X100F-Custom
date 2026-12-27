@@ -402,15 +402,15 @@ assert.strictEqual(recipe.wb, 'DAYLIGHT');
 assert.strictEqual(recipe.wb_r, 3);
 assert.strictEqual(recipe.wb_b, -5);
 
-// 2. Pack all 5 slots from ISP presets into FILMSIM.zip
+// 2. Pack all 5 appended SD slots (01..05.ISP, 192-byte ZQI2 with custom names) into FILMSIM.zip
 const blobs = {
-  NC: I.packIspBlob(I.buildProfileFromParams(I.ISP_PRESETS.portra400)),
-  E:  I.packIspBlob(I.buildProfileFromParams(I.ISP_PRESETS.cinestill800t)),
-  EB: I.packIspBlob(I.buildProfileFromParams(I.ISP_PRESETS.v22_EB)),
-  NN: I.packIspBlob(I.buildProfileFromParams(I.ISP_PRESETS.superia400)),
-  RA: I.packIspBlob(I.buildProfileFromParams(I.ISP_PRESETS.v22_RA)),
+  "01": I.packIspBlob(I.buildProfileFromParams(I.ISP_PRESETS.portra400), "KODAK PORTRA 400"),
+  "02": I.packIspBlob(I.buildProfileFromParams(I.ISP_PRESETS.cinestill800t), "CINESTILL 800T"),
+  "03": I.packIspBlob(I.buildProfileFromParams(I.ISP_PRESETS.superia400), "SUPERIA 400"),
+  "04": I.packIspBlob(I.buildProfileFromParams(I.ISP_PRESETS.v22_NN), "CUSTOM FILM 4"),
+  "05": I.packIspBlob(I.buildProfileFromParams(I.ISP_PRESETS.v22_RA), "CUSTOM FILM 5"),
 };
-for (const b of Object.values(blobs)) assert.strictEqual(b.length, 164);
+for (const b of Object.values(blobs)) assert.strictEqual(b.length, 192);
 fs.writeFileSync(process.argv[2], Buffer.from(I.buildFilmSimZip(blobs)));
 console.log('ISP_LAB_JS_PASS');
 """
@@ -422,7 +422,7 @@ console.log('ISP_LAB_JS_PASS');
                 self.assertIsNone(zf.testzip())
                 self.assertEqual(
                     zf.namelist(),
-                    ["FILMSIM/NC.ISP", "FILMSIM/E.ISP", "FILMSIM/EB.ISP", "FILMSIM/NN.ISP", "FILMSIM/RA.ISP"],
+                    ["FILMSIM/01.ISP", "FILMSIM/02.ISP", "FILMSIM/03.ISP", "FILMSIM/04.ISP", "FILMSIM/05.ISP"],
                 )
                 zf.extractall(td_path)
 
@@ -431,17 +431,20 @@ console.log('ISP_LAB_JS_PASS');
                 """
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 #include "x100f_p2_filmsim.h"
 int main(int argc, char **argv) {
     assert(argc == 6);
-    for (int i = 1; i <= 5; i++) {
-        uint8_t buf[ZQP2_ISP_BLOB_SIZE];
-        FILE *f = fopen(argv[i], "rb");
+    for (int i = 0; i < 5; i++) {
+        uint8_t buf[ZQP2_ISP_BLOB_V2_SIZE];
+        FILE *f = fopen(argv[i + 1], "rb");
         assert(f != NULL);
         assert(fread(buf, 1, sizeof(buf), f) == sizeof(buf));
         fclose(f);
-        assert(zqp2_load_isp_blob((uint8_t)i, buf, sizeof(buf)) == 1);
+        assert(zqp2_load_isp_blob((uint8_t)(ZQP2_SIM_SD_FIRST + i), buf, sizeof(buf)) == 1);
+        if (i == 0) assert(strcmp((const char *)&buf[164], "KODAK PORTRA 400") == 0);
     }
+    assert(g_zqp2_sd_sim_count == 5u);
     puts("C99_ISP_BLOB_PARITY_PASS");
     return 0;
 }
@@ -462,7 +465,7 @@ int main(int argc, char **argv) {
             )
             self.assertEqual(comp.returncode, 0, f"gcc failed:\n{comp.stderr}")
             run_c = subprocess.run(
-                [str(c_bin)] + [str(td_path / "FILMSIM" / f"{s}.ISP") for s in ("NC", "E", "EB", "NN", "RA")],
+                [str(c_bin)] + [str(td_path / "FILMSIM" / f"0{i}.ISP") for i in range(1, 6)],
                 capture_output=True,
                 text=True,
             )
