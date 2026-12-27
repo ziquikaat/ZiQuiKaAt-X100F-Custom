@@ -7,7 +7,7 @@
  * Zero libc, zero heap, zero floating-point/VFP.
  */
 
-#define ZQV2_FILM_ICON_ID     0x044Au
+#define ZQV2_FILM_ICON_ID     0x04F9u
 #define ZQV2_FILM_BAR_ICON_ID 0xFF000475u
 #define ZQV2_ROW_SENTINEL     0x7FFFFFFEu
 
@@ -27,8 +27,6 @@ uint32_t g_zqv2_ui_disp[ZQV2_MAX_RECIPES * 12u] ZQV2_REGION_A;
 static uint16_t g_zqv2_name_u16[ZQV2_MAX_RECIPES][ZQV2_NAME_MAX + 1u] ZQV2_REGION_A;
 static uint16_t g_zqv2_desc_u16[ZQV2_MAX_RECIPES][ZQV2_DESC_MAX + 1u] ZQV2_REGION_A;
 const uint16_t *g_zqp1_utf16_ptrs[ZQV2_MAX_RECIPES * 2u] ZQV2_REGION_A;
-
-static uint8_t g_zqv2_file_buf[ZQV2_READ_BUF_SIZE];
 
 static char to_upper_ascii(char c) {
     if (c >= 'a' && c <= 'z') return (char)(c - ('a' - 'A'));
@@ -421,20 +419,21 @@ static void rebuild_ui_tables(void) {
 static int try_load_one(zqv2_sd_read_fn sd_read, const char *filename) {
     char path[64];
     char fallback[ZQV2_NAME_MAX + 1u];
+    uint8_t *file_buf = ((uint8_t *)g_zqv2_ui_disp) + ZQV2_INDEX_BUF_SIZE;
     uint32_t pos = 0u;
 
     if (g_zqv2_count >= ZQV2_MAX_RECIPES) return 0;
     append_str(path, (uint32_t)(sizeof(path) - 1u), &pos, "A:\\RECIPE\\");
     append_str(path, (uint32_t)(sizeof(path) - 1u), &pos, filename);
 
-    for (uint32_t i = 0u; i < ZQV2_READ_BUF_SIZE; i++) g_zqv2_file_buf[i] = 0u;
-    if (sd_read(path, g_zqv2_file_buf, ZQV2_READ_BUF_SIZE - 1u) != 0) {
+    for (uint32_t i = 0u; i < ZQV2_READ_BUF_SIZE; i++) file_buf[i] = 0u;
+    if (sd_read(path, file_buf, ZQV2_READ_BUF_SIZE - 1u) != 0) {
         return 0;
     }
-    g_zqv2_file_buf[ZQV2_READ_BUF_SIZE - 1u] = 0u;
+    file_buf[ZQV2_READ_BUF_SIZE - 1u] = 0u;
 
     strip_extension(fallback, ZQV2_NAME_MAX, filename);
-    if (zqv2_parse_recipe_text((const char *)g_zqv2_file_buf, fallback, &g_zqv2_recipes[g_zqv2_count])) {
+    if (zqv2_parse_recipe_text((const char *)file_buf, fallback, &g_zqv2_recipes[g_zqv2_count])) {
         g_zqv2_count++;
         return 1;
     }
@@ -509,6 +508,7 @@ uint32_t zqv2_load_isp_overrides(zqv2_sd_read_fn sd_read, zqv2_isp_commit_fn com
     static const char *const isp_names[5] = {
         "NC.ISP", "E.ISP", "EB.ISP", "NN.ISP", "RA.ISP"
     };
+    uint8_t isp_buf[192] __attribute__((aligned(32)));
     uint32_t loaded = 0u;
     uint32_t idx;
     if (!sd_read || !commit_fn) return 0u;
@@ -517,8 +517,8 @@ uint32_t zqv2_load_isp_overrides(zqv2_sd_read_fn sd_read, zqv2_isp_commit_fn com
         uint32_t pos = 0u;
         append_str(path, (uint32_t)(sizeof(path) - 1u), &pos, "A:\\FILMSIM\\");
         append_str(path, (uint32_t)(sizeof(path) - 1u), &pos, isp_names[idx]);
-        if (sd_read(path, g_zqv2_file_buf, 164u) == 0) {
-            if (commit_fn((uint8_t)(idx + 1u), g_zqv2_file_buf, 164u)) {
+        if (sd_read(path, isp_buf, 164u) == 0) {
+            if (commit_fn((uint8_t)(idx + 1u), isp_buf, 164u)) {
                 loaded++;
             }
         }

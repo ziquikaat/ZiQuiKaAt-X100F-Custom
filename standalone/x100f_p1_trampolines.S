@@ -54,6 +54,9 @@
     .extern g_zqp1_back_pressed
     .extern g_zqp2_custom_sim
     .extern g_zqp2_lv_dirty
+    .extern g_zqp2_chrome_blue
+    .extern g_zqp2_chrome_red
+    .extern g_zqv2_user_touched_fs
     .extern g_zqp1_utf16_ptrs
     .extern g_zqp2_fs_utf16_ptrs
     .extern g_zqp1_iq_label_utf16
@@ -249,8 +252,11 @@ tramp_prop_apply:
 .Lprop_apply_chk_mono:
     cmp     ip, #3                  /* 0x01D7 (ACROS) or 0x01D8 (MONOCHROME) */
     bhs     .Lprop_apply_chk_lib
-    ldr     ip, .Lconst_custom_sim
     push    {r0}
+    mov     r0, #1
+    ldr     ip, .Lconst_user_touched_fs
+    strb    r0, [ip]
+    ldr     ip, .Lconst_custom_sim
     ldrb    r0, [ip]
     cmp     r0, #0
     beq     .Lprop_apply_mono_done
@@ -282,6 +288,8 @@ tramp_prop_apply:
  * Active while g_zqp1_overlay_active != 0 OR g_zqp2_custom_sim != 0:
  *   - 0x00BB650C never overwrites Bank0 RAM from EEPROM!
  *   - 0x00BB639C never flushes RAM-only recipes/FilmSims to EEPROM (0 NVRAM writes)!
+ * On SD boot (g_zqv2_user_touched_fs == 0), forces Bank0[0x1D6] (0x01122E3C+0x112)
+ * to PROVIA (0) in DRAM after EEPROM reload so boot never defaults to SEPIA.
  * -------------------------------------------------------------------------- */
 tramp_guard_bb650c:
     ldr     ip, .Lconst_overlay_active
@@ -292,6 +300,23 @@ tramp_guard_bb650c:
     ldrb    ip, [ip]
     cmp     ip, #0
     bne     .Lguard_ret0
+    ldr     ip, .Lconst_user_touched_fs
+    ldrb    ip, [ip]
+    cmp     ip, #0
+    bne     .Lbb650c_stock
+    ldr     ip, .Lconst_bank0_ram
+    cmp     r0, ip
+    bne     .Lbb650c_stock
+    push    {r0, lr}                /* 2 words = 8 B -> strict 8-byte aligned */
+    adr     lr, .Lbb650c_post_provia
+    push    {r4, fp, lr}
+    ldr     pc, .Lret_bb6510
+.Lbb650c_post_provia:
+    pop     {r1, lr}                /* r1 = 0x01122E3C, lr = orig_lr; r0 preserved */
+    mov     ip, #0
+    strb    ip, [r1, #0x112]        /* Bank0[0x1D6] @ 0x01122F4E = PROVIA (0) */
+    bx      lr
+.Lbb650c_stock:
     push    {r4, fp, lr}
     ldr     pc, .Lret_bb6510
 
@@ -340,7 +365,16 @@ tramp_isp_post:
     ldr     ip, .Lconst_custom_sim
     ldrb    ip, [ip]
     cmp     ip, #0
+    bne     .Lisp_post_call
+    ldr     ip, .Lconst_chrome_blue
+    ldrb    ip, [ip]
+    cmp     ip, #0
+    bne     .Lisp_post_call
+    ldr     ip, .Lconst_chrome_red
+    ldrb    ip, [ip]
+    cmp     ip, #0
     beq     .Lisp_post_ret
+.Lisp_post_call:
     push    {r0-r3, lr}             /* 5 words = 20 B -> strict 8-byte aligned */
     mov     r0, r5                  /* arg0: out_isp_regs (5,748 B) */
     mov     r1, r4                  /* arg1: in_params */
@@ -397,13 +431,22 @@ tramp_t3_fs_diff:
  * live-update (0x01658BD0 in 0x01658640, which bypasses 0x014D7860!).
  * Entry: r0 = out_isp_regs (0x01B58668), r1 = lv_mask ([in_params + 0x6C]).
  * Both callers place in_params at r0 - 0x144 (0x01B58524).
- * When g_zqp2_custom_sim == 0: 4 instructions, 0 stack, 100% stock output.
+ * When custom_sim == 0 && chrome_blue == 0 && chrome_red == 0: 100% stock output.
  * -------------------------------------------------------------------------- */
 tramp_lv_upload:
     ldr     ip, .Lconst_custom_sim
     ldrb    ip, [ip]
     cmp     ip, #0
+    bne     .Llv_upload_call
+    ldr     ip, .Lconst_chrome_blue
+    ldrb    ip, [ip]
+    cmp     ip, #0
+    bne     .Llv_upload_call
+    ldr     ip, .Lconst_chrome_red
+    ldrb    ip, [ip]
+    cmp     ip, #0
     beq     .Llv_upload_stock
+.Llv_upload_call:
     push    {r0-r3, ip, lr}         /* 6 words = 24 B -> strict 8-byte aligned */
     mov     r2, r1                  /* arg2: lv_mask */
     sub     r1, r0, #0x144          /* arg1: in_params (r0 - 0x144) */
@@ -418,11 +461,15 @@ tramp_lv_upload:
 .Lconst_lr_cur_tok:     .word 0x01366BA8
 .Lconst_lr_cur_tok2:    .word 0x01362FC8
 .Lconst_prop_lib:       .word 0x000007FE
+.Lconst_bank0_ram:      .word 0x01122E3C
 .Lconst_ui_open:        .word g_zqp1_ui_open
 .Lconst_overlay_active: .word g_zqp1_overlay_active
 .Lconst_back_pressed:   .word g_zqp1_back_pressed
 .Lconst_custom_sim:     .word g_zqp2_custom_sim
 .Lconst_lv_dirty:       .word g_zqp2_lv_dirty
+.Lconst_chrome_blue:    .word g_zqp2_chrome_blue
+.Lconst_chrome_red:     .word g_zqp2_chrome_red
+.Lconst_user_touched_fs:.word g_zqv2_user_touched_fs
 .Lconst_utf16_ptrs:     .word g_zqp1_utf16_ptrs
 .Lconst_fs_utf16_ptrs:  .word g_zqp2_fs_utf16_ptrs
 .Lconst_iq_label:       .word g_zqp1_iq_label_utf16

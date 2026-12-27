@@ -66,6 +66,7 @@ typedef struct {
 volatile uint8_t g_zqp1_ui_open = 0u;
 volatile uint8_t g_zqp1_overlay_active = 0u;
 volatile uint8_t g_zqp1_back_pressed = 0u;
+volatile uint8_t g_zqv2_user_touched_fs = 0u;
 
 static uint8_t g_zqv2_sd_loaded = 0u;
 static uint8_t g_zqv2_isp_loaded = 0u;
@@ -305,6 +306,7 @@ static void apply_recipe_index(uint32_t idx, uint32_t send_ipc) {
         (void)hw_rec_setparam();
     }
     g_zqv2_active_idx = idx;
+    g_zqv2_user_touched_fs = 1u;
     g_zqp1_overlay_active = 1u;
 }
 
@@ -447,6 +449,7 @@ uint32_t zqp1_hook_notify(
 uint32_t zqp1_hook_filmsim_apply(uint32_t token) {
     uint8_t prev = g_zqp2_custom_sim;
     if (g_zqv2_in_hook) return 0u;
+    g_zqv2_user_touched_fs = 1u;
     if (token >= ZQV2_FS_CLASSIC_NEG && token <= ZQV2_FS_REALA_ACE) {
         uint8_t next_sim = (uint8_t)((token - ZQV2_FS_CLASSIC_NEG) + 1u);
         g_zqv2_in_hook = 1u;
