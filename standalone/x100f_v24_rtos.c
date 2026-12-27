@@ -62,14 +62,20 @@
 #define ADDR_OS_SEND_MSG    UINT32_C(0x00CCB12C)
 #define ADDR_DCACHE_CLEAN   UINT32_C(0x00058F84)
 
-#define ADDR_FS_OPEN        UINT32_C(0x00CC901C)
-#define ADDR_FS_READ        UINT32_C(0x00CC9118)
-#define ADDR_FS_CLOSE       UINT32_C(0x00CC9178)
+#define ADDR_FS_OPEN            UINT32_C(0x00CC901C)
+#define ADDR_FS_READ            UINT32_C(0x00CC9118)
+#define ADDR_FS_CLOSE           UINT32_C(0x00CC9178)
+#define ADDR_FS_FIND_FIRST      UINT32_C(0x00CC9484)
+#define ADDR_FS_FIND_NEXT       UINT32_C(0x00CC94DC)
+#define ADDR_FS_FIND_DIR_FIRST  UINT32_C(0x00CC952C)
+#define ADDR_FS_FIND_DIR_NEXT   UINT32_C(0x00CC9584)
 
 #define ZQV24_MSG_HTTP      0x17FEu
 #define ZQV24_MSG_DNS       0x17FFu
 #define ZQV24_FS_EVT_MASK   0x2022u
 #define TM_EWOULDBLOCK      235
+#define TM_CB_ACCEPT        2
+#define TM_CB_RECV          4
 
 typedef struct {
     uint8_t  sin_len;
@@ -99,10 +105,12 @@ static volatile int g_fs_val = 0;
 
 static zqv24_share_file_t g_share_files[ZQV24_MAX_SHARE_FILES] ZQV24_BSS;
 static uint32_t g_share_count = 0u;
+static uint8_t g_share_loaded = 0u;
 static char g_http_req_buf[1024] ZQV24_BSS;
 static uint8_t g_dns_pkt_buf[256] ZQV24_BSS;
 static uint8_t g_dns_rsp_buf[256] ZQV24_BSS;
 static uint8_t g_mrk_buf[4096] ZQV24_BSS;
+static uint8_t g_find_buf[128] ZQV24_BSS;
 
 /* --- Treck & RTOS thin call wrappers --- */
 
@@ -261,9 +269,13 @@ static const zqv24_io_t g_rtos_io = {
     rtos_fs_open_rb, rtos_fs_read, rtos_fs_close, rtos_sock_send_all
 };
 
-/* --- Photo list loader: A:\MISC\AUTXFER.MRK (camera Transfer Order) or A:\SHARE.TXT --- */
+/* --- Photo list loader: AUTXFER.MRK -> AUTPRINT.MRK (DPOF) -> SHARE.TXT -> Auto DCIM scan --- */
 
-static void add_share_path(const char *full_path) {
+static uint32_t read_le32_unaligned(const uint8_t *p) {
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+static void add_share_path_sz(const char *full_path, uint32_t size) {
     uint32_t i = 0u, last_sep = 0u, ni = 0u;
     zqv24_share_file_t *dst;
     if (g_share_count >= ZQV24_MAX_SHARE_FILES) return;
@@ -281,11 +293,171 @@ static void add_share_path(const char *full_path) {
     }
     dst->name[ni] = '\0';
     if (ni < 5u) return;
-    dst->size = 0u;
+    dst->size = size;
     dst->crc32 = 0u;
     dst->offset = 0u;
     dst->selected = 1u;
     g_share_count++;
+}
+
+static void load_mrk_file(const char *mrk_path) {
+    void *fh = rtos_fs_open_rb(mrk_path);
+    int n;
+    if (!fh) return;
+    n = rtos_fs_read(fh, g_mrk_buf, (uint32_t)(sizeof(g_mrk_buf) - 1u));
+    rtos_fs_close(fh);
+    if (n <= 0) return;
+    {
+        const char *p = (const char *)g_mrk_buf;
+        g_mrk_buf[n] = 0u;
+        while (*p != '\0' && g_share_count < ZQV24_MAX_SHARE_FILES) {
+            if (p[0] == 'S' && p[1] == 'R' && p[2] == 'C') {
+                while (*p != '\0' && *p != '"' && *p != '\n') p++;
+                if (*p == '"') {
+                    char tmp[64];
+                    uint32_t ti = 0u;
+                    p++;
+                    if (p[0] == '.' && p[1] == '.' && (p[2] == '/' || p[2] == '\\')) {
+                        tmp[ti++] = 'A'; tmp[ti++] = ':';
+                        p += 2;
+                    }
+                    while (*p != '\0' && *p != '"' && *p != '\r' && *p != '\n' && ti + 1u < sizeof(tmp)) {
+                        tmp[ti++] = *p++;
+                    }
+                    tmp[ti] = '\0';
+                    if (ti > 6u) add_share_path_sz(tmp, 0u);
+                }
+            }
+            while (*p != '\0' && *p != '\n') p++;
+            if (*p == '\n') p++;
+        }
+    }
+}
+
+static int rtos_fs_find_first(uint32_t fn_addr, const char *dir_path, const char *pattern) {
+    uint32_t evt = 0u;
+    dcache_clean(g_find_buf, sizeof(g_find_buf));
+    g_fs_tid = os_get_tid();
+    g_fs_err = -1;
+    os_clr_evt();
+    ((void (*)(int, void (*)(int), void *, const char *, const char *))(uintptr_t)fn_addr)(
+        (int)'A', fs_close_cb, g_find_buf, dir_path, pattern
+    );
+    os_wait_evt(ZQV24_FS_EVT_MASK, &evt, -1);
+    dcache_clean(g_find_buf, sizeof(g_find_buf));
+    return g_fs_err;
+}
+
+static int rtos_fs_find_next(uint32_t fn_addr) {
+    uint32_t evt = 0u;
+    dcache_clean(g_find_buf, sizeof(g_find_buf));
+    g_fs_tid = os_get_tid();
+    g_fs_err = -1;
+    os_clr_evt();
+    ((void (*)(int, void (*)(int), void *))(uintptr_t)fn_addr)(
+        (int)'A', fs_close_cb, g_find_buf
+    );
+    os_wait_evt(ZQV24_FS_EVT_MASK, &evt, -1);
+    dcache_clean(g_find_buf, sizeof(g_find_buf));
+    return g_fs_err;
+}
+
+static void scan_dcim_folder(const char *folder_name) {
+    char dir_path[40];
+    uint32_t di = 0u, k = 0u;
+    const char *pre = "A:\\DCIM\\";
+    uint32_t ring_wr = 0u, ring_total = 0u;
+    uint32_t guard;
+
+    while (pre[k]) dir_path[di++] = pre[k++];
+    for (k = 0u; folder_name[k] != '\0' && di + 1u < sizeof(dir_path); k++) {
+        dir_path[di++] = folder_name[k];
+    }
+    dir_path[di] = '\0';
+
+    if (rtos_fs_find_first(ADDR_FS_FIND_FIRST, dir_path, "*.JPG") != 0) return;
+
+    /* Ring-buffer into g_share_files so we always capture the latest 64 JPEGs */
+    for (guard = 0u; guard < 1024u; guard++) {
+        const char *fname = (const char *)(g_find_buf + 2u);
+        uint32_t fsz = read_le32_unaligned(g_find_buf + 0x34u);
+        if (fname[0] != '\0' && fname[0] != '.') {
+            zqv24_share_file_t *dst = &g_share_files[ring_wr];
+            uint32_t pi = 0u, ni = 0u;
+            for (k = 0u; k < di && pi + 1u < sizeof(dst->path); k++) dst->path[pi++] = dir_path[k];
+            if (pi + 1u < sizeof(dst->path)) dst->path[pi++] = '\\';
+            while (fname[ni] != '\0' && ni + 1u < sizeof(dst->name) && pi + 1u < sizeof(dst->path)) {
+                dst->name[ni] = fname[ni];
+                dst->path[pi++] = fname[ni];
+                ni++;
+            }
+            dst->name[ni] = '\0';
+            dst->path[pi] = '\0';
+            dst->size = fsz;
+            dst->crc32 = 0u;
+            dst->offset = 0u;
+            dst->selected = 1u;
+            ring_wr = (ring_wr + 1u) % ZQV24_MAX_SHARE_FILES;
+            ring_total++;
+        }
+        if (rtos_fs_find_next(ADDR_FS_FIND_NEXT) != 0) break;
+    }
+
+    if (ring_total == 0u) return;
+    g_share_count = (ring_total < ZQV24_MAX_SHARE_FILES) ? ring_total : ZQV24_MAX_SHARE_FILES;
+
+    /* Reorder newest-first (most recently shot photo at index 0) */
+    if (ring_total > ZQV24_MAX_SHARE_FILES) {
+        /* Rotate ring so oldest is at 0, then reverse */
+        uint32_t rot = ring_wr;
+        uint32_t a, b;
+        /* Reverse [0..rot-1], [rot..N-1], then whole array -> oldest..newest;
+           to get newest..oldest, reverse [0..rot-1] and [rot..N-1] only! */
+        for (a = 0u, b = rot; a + 1u < b; a++, b--) {
+            zqv24_share_file_t tmp = g_share_files[a];
+            g_share_files[a] = g_share_files[b - 1u];
+            g_share_files[b - 1u] = tmp;
+        }
+        for (a = rot, b = ZQV24_MAX_SHARE_FILES; a + 1u < b; a++, b--) {
+            zqv24_share_file_t tmp = g_share_files[a];
+            g_share_files[a] = g_share_files[b - 1u];
+            g_share_files[b - 1u] = tmp;
+        }
+    } else {
+        uint32_t a, b;
+        for (a = 0u, b = g_share_count; a + 1u < b; a++, b--) {
+            zqv24_share_file_t tmp = g_share_files[a];
+            g_share_files[a] = g_share_files[b - 1u];
+            g_share_files[b - 1u] = tmp;
+        }
+    }
+}
+
+static void scan_dcim_auto(void) {
+    char last_folder[16];
+    uint32_t guard;
+    last_folder[0] = '\0';
+
+    /* Find the latest DCF subfolder under A:\DCIM (e.g. 100_FUJI, 101_FUJI...) */
+    if (rtos_fs_find_first(ADDR_FS_FIND_DIR_FIRST, "A:\\DCIM", "*") == 0) {
+        for (guard = 0u; guard < 64u; guard++) {
+            const char *dname = (const char *)(g_find_buf + 2u);
+            if (dname[0] >= '1' && dname[0] <= '9') {
+                uint32_t i = 0u;
+                while (dname[i] != '\0' && i + 1u < sizeof(last_folder)) {
+                    last_folder[i] = dname[i];
+                    i++;
+                }
+                last_folder[i] = '\0';
+            }
+            if (rtos_fs_find_next(ADDR_FS_FIND_DIR_NEXT) != 0) break;
+        }
+    }
+    if (last_folder[0] != '\0') {
+        scan_dcim_folder(last_folder);
+    } else {
+        scan_dcim_folder("100_FUJI");
+    }
 }
 
 static void refresh_share_list(void) {
@@ -293,41 +465,15 @@ static void refresh_share_list(void) {
     int n;
     g_share_count = 0u;
 
-    /* 1. Try Fujifilm DPOF Image Transfer Order: A:\MISC\AUTXFER.MRK */
-    fh = rtos_fs_open_rb("A:\\MISC\\AUTXFER.MRK");
-    if (fh) {
-        n = rtos_fs_read(fh, g_mrk_buf, (uint32_t)(sizeof(g_mrk_buf) - 1u));
-        rtos_fs_close(fh);
-        if (n > 0) {
-            const char *p = (const char *)g_mrk_buf;
-            g_mrk_buf[n] = 0u;
-            while (*p != '\0' && g_share_count < ZQV24_MAX_SHARE_FILES) {
-                /* Look for SRC = "../DCIM/..." */
-                if (p[0] == 'S' && p[1] == 'R' && p[2] == 'C') {
-                    while (*p != '\0' && *p != '"' && *p != '\n') p++;
-                    if (*p == '"') {
-                        char tmp[64];
-                        uint32_t ti = 0u;
-                        p++;
-                        if (p[0] == '.' && p[1] == '.' && (p[2] == '/' || p[2] == '\\')) {
-                            tmp[ti++] = 'A'; tmp[ti++] = ':';
-                            p += 2;
-                        }
-                        while (*p != '\0' && *p != '"' && *p != '\r' && *p != '\n' && ti + 1u < sizeof(tmp)) {
-                            tmp[ti++] = *p++;
-                        }
-                        tmp[ti] = '\0';
-                        if (ti > 6u) add_share_path(tmp);
-                    }
-                }
-                while (*p != '\0' && *p != '\n') p++;
-                if (*p == '\n') p++;
-            }
-        }
-    }
+    /* 1. Fujifilm Image Transfer Order: A:\MISC\AUTXFER.MRK */
+    load_mrk_file("A:\\MISC\\AUTXFER.MRK");
     if (g_share_count > 0u) return;
 
-    /* 2. Fallback: A:\SHARE.TXT (one path or filename per line) */
+    /* 2. Fujifilm Print Order (DPOF): A:\MISC\AUTPRINT.MRK */
+    load_mrk_file("A:\\MISC\\AUTPRINT.MRK");
+    if (g_share_count > 0u) return;
+
+    /* 3. Optional manual list: A:\SHARE.TXT */
     fh = rtos_fs_open_rb("A:\\SHARE.TXT");
     if (fh) {
         n = rtos_fs_read(fh, g_mrk_buf, (uint32_t)(sizeof(g_mrk_buf) - 1u));
@@ -346,7 +492,7 @@ static void refresh_share_list(void) {
                 line[li] = '\0';
                 if (li > 4u) {
                     if (line[1] == ':') {
-                        add_share_path(line);
+                        add_share_path_sz(line, 0u);
                     } else {
                         char full[64];
                         const char *pre = "A:\\DCIM\\100_FUJI\\";
@@ -354,12 +500,16 @@ static void refresh_share_list(void) {
                         while (pre[k]) full[fi++] = pre[k++];
                         for (k = 0u; k < li && fi + 1u < sizeof(full); k++) full[fi++] = line[k];
                         full[fi] = '\0';
-                        add_share_path(full);
+                        add_share_path_sz(full, 0u);
                     }
                 }
             }
         }
     }
+    if (g_share_count > 0u) return;
+
+    /* 4. Zero-setup default: automatically scan latest 64 JPEGs in A:\DCIM\ */
+    scan_dcim_auto();
 }
 
 /* --- Treck Socket Callbacks (post lightweight IPC msg to Task 0x66) --- */
@@ -376,7 +526,7 @@ static void post_t66_msg(uint16_t msg_id) {
 
 static void http_accept_cb(int fd, int flags) {
     (void)fd;
-    if ((flags & 2) != 0 && !g_http_pending) {
+    if ((flags & TM_CB_ACCEPT) != 0 && !g_http_pending) {
         g_http_pending = 1u;
         post_t66_msg(ZQV24_MSG_HTTP);
     }
@@ -384,7 +534,7 @@ static void http_accept_cb(int fd, int flags) {
 
 static void dns_recv_cb(int fd, int flags) {
     (void)fd;
-    if ((flags & 1) != 0 && !g_dns_pending) {
+    if ((flags & TM_CB_RECV) != 0 && !g_dns_pending) {
         g_dns_pending = 1u;
         post_t66_msg(ZQV24_MSG_DNS);
     }
@@ -403,6 +553,8 @@ void zqv24_rtos_on_ap_stop(void) {
     }
     g_http_pending = 0u;
     g_dns_pending = 0u;
+    g_share_loaded = 0u;
+    g_share_count = 0u;
 }
 
 void zqv24_rtos_on_ap_start(void) {
@@ -423,7 +575,7 @@ void zqv24_rtos_on_ap_start(void) {
         if (tk_bind(g_http_listen_fd, &sa, 16) >= 0 &&
             tk_listen(g_http_listen_fd, 4) >= 0 &&
             tk_blocking(g_http_listen_fd, 0) >= 0) {
-            (void)tk_reg_cb(g_http_listen_fd, http_accept_cb, 2); /* TM_CB_ACCEPT */
+            (void)tk_reg_cb(g_http_listen_fd, http_accept_cb, TM_CB_ACCEPT);
         } else {
             (void)tk_close(g_http_listen_fd);
             g_http_listen_fd = -1;
@@ -437,7 +589,7 @@ void zqv24_rtos_on_ap_start(void) {
         (void)tk_setsockopt(g_dns_udp_fd, 0xFFFF, 4, &one, 4);
         if (tk_bind(g_dns_udp_fd, &sa, 16) >= 0 &&
             tk_blocking(g_dns_udp_fd, 0) >= 0) {
-            (void)tk_reg_cb(g_dns_udp_fd, dns_recv_cb, 1); /* TM_CB_RECV */
+            (void)tk_reg_cb(g_dns_udp_fd, dns_recv_cb, TM_CB_RECV);
         } else {
             (void)tk_close(g_dns_udp_fd);
             g_dns_udp_fd = -1;
@@ -449,7 +601,7 @@ void zqv24_rtos_handle_msg(uint32_t msg_id) {
     if (msg_id == ZQV24_MSG_DNS) {
         g_dns_pending = 0u;
         if (g_dns_udp_fd < 0) return;
-        for (uint32_t iter = 0u; iter < 8u; iter++) {
+        for (uint32_t iter = 0u; iter < 16u; iter++) {
             treck_sockaddr_in_t peer;
             int plen = 16;
             int n = tk_recvfrom(g_dns_udp_fd, g_dns_pkt_buf, (int)sizeof(g_dns_pkt_buf), 0, &peer, &plen);
@@ -490,7 +642,10 @@ void zqv24_rtos_handle_msg(uint32_t msg_id) {
                     }
                 }
                 if (got > 0) {
-                    refresh_share_list();
+                    if (!g_share_loaded) {
+                        refresh_share_list();
+                        g_share_loaded = 1u;
+                    }
                     zqv24_handle_http_request(
                         cfd, g_http_req_buf, (uint32_t)got,
                         g_share_files, g_share_count, &g_rtos_io
