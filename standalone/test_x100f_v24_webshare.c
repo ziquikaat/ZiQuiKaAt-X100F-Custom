@@ -164,6 +164,46 @@ int main(int argc, char **argv) {
         assert(zqv24_qr_get_module(qr, 8u, 21u) == 1);
         /* Reject >53 byte overflow */
         assert(zqv24_qr_encode_v3("012345678901234567890123456789012345678901234567890123", qr) == 0);
+
+        /* 9. Test RGB565 LCD QR Card band renderer (top-down & OpenVG flip_y=1) */
+        assert(zqv24_qr_encode_v3("WIFI:T:nopass;S:FUJIFILM-X100F-1234;;", qr) == 1);
+        {
+            uint16_t band_td[ZQV24_CARD_W * ZQV24_CARD_BAND_H];
+            uint16_t band_vg[ZQV24_CARD_W * ZQV24_CARD_BAND_H];
+            uint32_t text_lit = 0u;
+            for (uint32_t y = 0u; y < ZQV24_CARD_H; y += ZQV24_CARD_BAND_H) {
+                uint32_t bh = ZQV24_CARD_H - y;
+                if (bh > ZQV24_CARD_BAND_H) bh = ZQV24_CARD_BAND_H;
+                zqv24_qr_render_band_rgb565(qr, "FUJIFILM-X100F-1234", y, bh, 0, band_td);
+                zqv24_qr_render_band_rgb565(qr, "FUJIFILM-X100F-1234", y, bh, 1, band_vg);
+                /* Verify flip_y=1 is exact vertical mirror of flip_y=0 */
+                for (uint32_t r = 0u; r < bh; r++) {
+                    assert(memcmp(
+                        band_td + r * ZQV24_CARD_W,
+                        band_vg + (bh - 1u - r) * ZQV24_CARD_W,
+                        ZQV24_CARD_W * sizeof(uint16_t)
+                    ) == 0);
+                }
+                if (y == 0u) {
+                    /* Top border (y=0) is cyan 0x3DFB */
+                    assert(band_td[0] == 0x3DFBu);
+                }
+                if (12u >= y && 12u < y + bh) {
+                    /* Quiet zone (y=12, x=80) is white 0xFFFF */
+                    assert(band_td[(12u - y) * ZQV24_CARD_W + 80u] == 0xFFFFu);
+                }
+                if (25u >= y && 25u < y + bh) {
+                    /* QR module (0,0) at card (87,25) is black 0x0000 */
+                    assert(band_td[(25u - y) * ZQV24_CARD_W + 87u] == 0x0000u);
+                }
+                if (y >= 192u) {
+                    for (uint32_t i = 0u; i < bh * ZQV24_CARD_W; i++) {
+                        if (band_td[i] == 0xFFFFu || band_td[i] == 0xFDE4u) text_lit++;
+                    }
+                }
+            }
+            assert(text_lit > 200u);
+        }
     }
 
     puts("test_x100f_v24_webshare: ALL PASS");

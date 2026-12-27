@@ -76,6 +76,23 @@ int zqv24_qr_encode_v3(const char *text, uint8_t out_bits[ZQV24_QR_BUF_BYTES]);
 /* Read module (x, y) in 0..28 from encoded QR matrix (1 = black, 0 = white). */
 int zqv24_qr_get_module(const uint8_t bits[ZQV24_QR_BUF_BYTES], uint32_t x, uint32_t y);
 
+/* LCD/EVF QR Card overlay dimensions (centered on OpenVG surface via vgWritePixels). */
+#define ZQV24_CARD_W       320u
+#define ZQV24_CARD_H       264u
+#define ZQV24_CARD_BAND_H  8u
+
+/* Render horizontal band [y_top, y_top + band_h) of the 320x264 QR + instructions card
+ * into `out_rgb565` (length >= ZQV24_CARD_W * band_h).
+ * Set `flip_y = 1` for OpenVG bottom-up pixel order (vgWritePixels), `0` for top-down. */
+void zqv24_qr_render_band_rgb565(
+    const uint8_t qr_bits[ZQV24_QR_BUF_BYTES],
+    const char *ssid,
+    uint32_t y_top,
+    uint32_t band_h,
+    int flip_y,
+    uint16_t *out_rgb565
+);
+
 #ifdef __cplusplus
 }
 #endif

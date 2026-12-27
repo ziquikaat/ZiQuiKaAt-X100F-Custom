@@ -16,20 +16,25 @@
 | Instant EXIF Thumbnails (`GET /thumb/<name>`) | **PASS** | Extracts ~10–15 KB embedded EXIF JPEG from first 32 KB in 1 `FS_Read` call |
 | Full-Res Individual JPEG Download (`GET /dl/<name>`) | **PASS** | Fast after `SO_SNDBUF=64KB` + `TCP_NODELAY=1` + `1ms` poll + `32KB` chunk reads; all 4/4 photos downloaded cleanly |
 | Streaming ZIP STORE (`GET /all.zip[?f=...]`, zero SD temp files) | **PASS** | All 4 photos downloaded & unzipped cleanly on phone |
-| Wi-Fi "Could not find Fujifilm app" timeout removal | **PARTIAL / OPEN** | Patching `0x029F63B8` (`109,999 ms` network timer) alone did **not** stop the UI-layer timeout; camera still times out after waiting for Fujifilm app |
-| LCD QR Code + `Playback -> MENU/OK -> SEND VIA WI-FI` UX | **NEXT** | Pure-C ISO/IEC 18004 QR Version 3-L (`29x29`) encoder `zqv24_qr_encode_v3()` is already implemented & ASan/UBSan-verified in `standalone/x100f_v24_webshare.c` |
+| Wi-Fi "Could not find Fujifilm app" timeout removal | **IMPLEMENTED (HW NOT RUN)** | Added UI-layer NOPs for `UI_TIMER_WLAN_SEARCH` (`0x01499854`), `UI_TIMER_WLAN_RETRY` (`0x01499878`), and `UI_TIMER_WLAN_NO_OPE` (`0x0149989C`) alongside network timer `0x029F63B8`; **BACK** exit (`UI_EXE_PLAY_WLAN_SEARCH_CANCEL`) remains instant |
+| LCD QR Code + `Playback -> MENU/OK -> SEND VIA WI-FI` UX | **IMPLEMENTED (HW NOT RUN)** | Hook 17 (`0x00CAA900` before `vgFinish`) draws centered `320x264` RGB565 QR + `http://192.168.0.1` card via `vgWritePixels`; Playback Menu `0x00E6AB68` row `[0]` (`SEND VIA WI-FI`, token `0x00FD`) launches D-pad Up DPOF picker and auto-starts Wi-Fi on `MENU/OK` confirm |
 
 ---
 
 ## 2. Architecture & Key Files
 
 - `web/x100f_share_index.html` -> compiled by `tools/gen_v24_web_assets.py` into `standalone/x100f_v24_web_html_gz.h` (`1,978 B`).
-- `standalone/x100f_v24_webshare.h` / `standalone/x100f_v24_webshare.c`: Freestanding C99 HTTP/1.1 router (`/`, `/list.json`, `/thumb/<name>`, `/img/<name>`, `/dl/<name>`, `/all.zip[?f=...]`), EXIF thumbnail extractor, streaming ZIP STORE + CRC-32, DNS reply builder, and ISO/IEC 18004 QR Version 3-L (`29x29`) encoder.
-- `standalone/x100f_v24_rtos.c`: X100F 2.12 Treck TCP/IP + Task `0x66` IPC + guarded async FAT32 (`0x00CC901C`/`0x00CC9118`/`0x00CC9178` with `A:\` prefix & `fd` range `1..0x0FFFFFFD` checks and `1500 ms` finite event timeout).
-- `standalone/x100f_v24_tramp.S`: 3 pure ARM32 hooks in Region C:
-  - Hook 14 (`0x029F0260`): `ServerStart` epilogue -> `zqv24_rtos_on_ap_start()`
-  - Hook 15 (`0x029F0268`): `ServerStop` entry -> `zqv24_rtos_on_ap_stop()`
+- `standalone/x100f_v24_webshare.h` / `standalone/x100f_v24_webshare.c`: Freestanding C99 HTTP/1.1 router (`/`, `/list.json`, `/thumb/<name>`, `/img/<name>`, `/dl/<name>`, `/all.zip[?f=...]`), EXIF thumbnail extractor, streaming ZIP STORE + CRC-32, DNS reply builder, ISO/IEC 18004 QR Version 3-L (`29x29`) encoder, and 5x7 bitmap font + RGB565 QR card band renderer (`zqv24_qr_render_band_rgb565`).
+- `standalone/x100f_v24_rtos.c`: X100F 2.12 Treck TCP/IP + Task `0x66` IPC + guarded async FAT32 (`0x00CC901C`/`0x00CC9118`/`0x00CC9178`), SoftAP SSID capture (`0x0216E618` / `0x0227ADEC`), OpenVG QR overlay (`0x00D2EE58`/`0x00D2ECF8`/`0x00D30B54`), and Playback `SEND VIA WI-FI` -> DPOF -> Auto Wi-Fi (`0x014A2E2C(9)` + `0x0149DB30(8)`).
+- `standalone/x100f_v24_tramp.S`: Pure ARM32 hooks in Region C:
+  - Hook 14 (`0x029F0260`): `ServerStart` epilogue -> `zqv24_rtos_on_ap_start()` (HTTP :80 + SSID capture + QR encode)
+  - Hook 15 (`0x029F0268`): `ServerStop` entry -> `zqv24_rtos_on_ap_stop()` (close sockets + clear QR overlay)
   - Hook 16 (`0x029EB64C`): Task `0x66` message dispatch -> `zqv24_rtos_handle_msg()` (`0x17FE` HTTP, `0x17FF` DNS)
+  - Hook 17 (`0x00CAA900`): OpenVG OSD frame renderer before `vgFinish` -> `zqv24_osd_draw_qr(r9, r7)`
+  - Hooks 18/18b (`0x013AB5FC` / `0x013B3518`): Playback Menu OK -> arm DPOF->Wi-Fi for `SEND VIA WI-FI` (`0x00FD`)
+  - Hook 19 (`0x0141AD58`): DPOF `SET_START` token check -> accept `0x00FD` as `WITHOUT DATE` (`1`)
+  - Hook 20 (`0x013B92E4`): DPOF save complete (`ev=23, st=6`) -> mark `g_v24_dpof_saved = 1`
+  - Hook 21 (`0x013AAEE4`): Playback State 14 DPOF exit epilogue -> auto-launch Wi-Fi AP on confirmed save
 - `tools/build_v2_sd_recipes.py`, `tools/build_v21_fastboot.py`, `tools/export_public_builder.py`, `builder/build_card.py`, `tools/html_builder_template.html`: Full Region C + zero-firmware public builder pipeline (`tests/test_public_builder.py` 9/9 PASS).
 
 ### Important Hardware Lessons Learned (Do NOT Repeat!)
@@ -41,18 +46,14 @@
 
 ---
 
-## 3. Next Tasks for Next Session
+## 3. Next Tasks (Hardware Verification & Release Prep)
 
-1. **Truly disable the Wi-Fi app-wait timeout** (without breaking the **BACK** button):
-   - `0x029F63B8` (`109,999 ms`) was only one timer; locate the UI-layer timer that pops up *"Could not find Fujifilm Camera Remote app"* and triggers `0x029EC240` (`ServerStop`), and suppress/extend it while keeping user **BACK** exit instant and clean.
-2. **Render Wi-Fi QR Code + instructions directly on X100F LCD**:
-   - Locate X100F SoftAP SSID RAM string (`FUJIFILM-X100F-xxxx`, passed via `r0` to `0x029EC0A8` / `0x029EBFB8`) and LCD OSD framebuffer address + pixel format (check `0x025Dxxxx` OpenVG/OSD layer).
-   - Call existing `zqv24_qr_encode_v3("WIFI:T:nopass;S:<SSID>;;", qr_bits)` and draw crisp black/white QR + clear text underneath:
-     - *"Quét QR kết nối Wi-Fi, sau đó mở trình duyệt vào `http://192.168.0.1` để tải ảnh"* (or concise English/ASCII bitmap font: `CONNECT WI-FI -> OPEN 192.168.0.1`).
-3. **Add `SEND VIA WI-FI` item directly into `Playback -> MENU/OK`**:
-   - Locate the Playback Menu descriptor (same structure as `I.Q.` menu descriptor `0x00E6751C`), prepend `SEND VIA WI-FI` at row 0.
-   - Flow requested by owner: `Playback -> MENU/OK -> SEND VIA WI-FI` -> select photos with **D-pad Up (▲)** (reuse native DPOF picker that writes `A:\MISC\AUTPRINT.MRK`) -> press **MENU/OK** to confirm -> auto-start Wi-Fi AP + render QR code + `192.168.0.1` guide immediately.
-4. **Release Prep (only after hardware PASS)**:
+1. **Real X100F 2.12 Hardware Verification (NOT RUN)**:
+   - Build `ffboot_v24_b8` against Owner Full baseline (`bfbdda4c...`) and test on real X100F 2.12:
+     - `Playback -> MENU/OK -> SEND VIA WI-FI` -> mark photos with **D-pad Up** -> confirm with **MENU/OK** -> verify Wi-Fi AP starts automatically and LCD renders crisp scannable QR code + `HTTP://192.168.0.1` guide.
+     - Confirm Wi-Fi stays alive past 2+ minutes without "Could not find Fujifilm app" timeout, and pressing **BACK** stops Wi-Fi cleanly and immediately.
+     - Verify pressing **BACK** inside the D-pad Up picker cancels cleanly back to Playback without starting Wi-Fi.
+2. **Release Prep (only after hardware PASS)**:
    - Update `README.md`, `ZiQuiKaAt-FujiOS-Builder.html`, and merge `v2.4-wifi-web-share` into `main` only after owner confirms real-camera test pass.
 
 ---

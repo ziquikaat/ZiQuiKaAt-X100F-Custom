@@ -161,6 +161,55 @@ def emit_v2_data_c(out_path: Path) -> None:
     lines.append("};")
     lines.append("")
 
+    # v2.4 Playback Menu row [0]: "SEND VIA WI-FI" (token 0x00FD, str_id 0x0998)
+    # Placed in Region C (.rodata.zqv24_play) to keep Region B headroom untouched.
+    send_wifi_label = "SEND VIA WI-FI"
+    lines.append("/* Playback Menu row [0] label UTF-16LE: \"SEND VIA WI-FI\" */")
+    lines.append("__attribute__((section(\".rodata.zqv24_play\"), aligned(2), used))")
+    lines.append(
+        "const uint16_t g_zqv24_send_wifi_label_utf16[] = { "
+        + ", ".join(f"0x{ord(c):04X}u" for c in send_wifi_label)
+        + ", 0x0000u };"
+    )
+    lines.append("")
+    stock_play_rows = [
+        (0x000000A4, 0x00E8E1C0),
+        (0x000000AB, 0x00E70808),
+        (0x000000B2, 0x00E9A8C8),
+        (0x000000B3, 0x00E8A1F4),
+        (0x000000AF, 0x00E8D680),
+        (0x000000AD, 0x00E9BE6C),
+        (0x000000AC, 0x00E9E99C),
+        (0x000000A2, 0x00E6CC5C),
+        (0x000000B8, 0x00E6A96C),
+        (0x000000A1, 0x00E689FC),
+        (0x000000A3, 0x00E8E6B4),
+        (0x000000B9, 0x00E8D4CC),
+        (0x000000BA, 0x00000000),
+        (0x000000BB, 0x00E6A678),
+    ]
+    stock_play_str_ids = [
+        0x000008F3, 0x000008F4, 0x000008F9, 0x000008FA,
+        0x000008FB, 0x000008FF, 0x00000900, 0x00000903,
+        0x00000904, 0x00000905, 0x00000906, 0x00000907,
+        0x0000090B, 0x0000090C,
+    ]
+    lines.append("__attribute__((section(\".rodata.zqv24_play\"), aligned(4), used))")
+    lines.append("const uint32_t g_zqv24_play_rows[] = {")
+    lines.append("    0x000000FDu, 0x00000000u, /* [0] SEND VIA WI-FI */")
+    for tok, sub in stock_play_rows:
+        lines.append(f"    0x{tok:08X}u, 0x{sub:08X}u,")
+    lines.append("    0x7FFFFFFEu, 0x00000000u")
+    lines.append("};")
+    lines.append("")
+    lines.append("__attribute__((section(\".rodata.zqv24_play\"), aligned(4), used))")
+    lines.append("const uint32_t g_zqv24_play_disp[] = {")
+    lines.append("    0x000005A7u, 0x00000998u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,")
+    for sid in stock_play_str_ids:
+        lines.append(f"    0x000005A7u, 0x{sid:08X}u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,")
+    lines.append("};")
+    lines.append("")
+
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -175,6 +224,7 @@ MEMORY {
 SECTIONS {
     .region_c_code : {
         KEEP(*(.text.zqv24_tramp))
+        KEEP(*(.rodata.zqv24_play))
         *x100f_v24_*.o(.text* .rodata* .data*)
     } > REGION_C
 
@@ -330,12 +380,18 @@ def build_v2(baseline_path: Path, out_path: Path) -> None:
             raise RuntimeError("L2 cap mismatch")
         struct.pack_into("<I", buf, p1.ADDR_L2_CAP, NEW_L2_CAP_416)
 
-        # 4. Patch all 12 base hook sites + Hook 13 (GVFF icon) + Hooks 14-16 (v2.4 Wi-Fi Web Share)
+        # 4. Patch all 12 base hook sites + Hook 13 (GVFF icon) + Hooks 14-21 (v2.4 Wi-Fi Web Share + QR + Playback Menu)
         v2_hooks = list(p1.HOOK_SITES) + [
-            ("tramp_get_icon_ptr", 0x025DAD9C, [0xE52DB004, 0xE28DB000], "ldr_pc"),
-            ("tramp_v24_ap_start", 0x029F0260, [0xE24BD010, 0xE8BD8870], "ldr_pc"),
-            ("tramp_v24_ap_stop",  0x029F0268, [0xE92D4800, 0xE28DB004], "ldr_pc"),
-            ("tramp_v24_t66_msg",  0x029EB64C, [0xE1D400B4, 0xE30137F1], "ldr_pc"),
+            ("tramp_get_icon_ptr",   0x025DAD9C, [0xE52DB004, 0xE28DB000], "ldr_pc"),
+            ("tramp_v24_ap_start",   0x029F0260, [0xE24BD010, 0xE8BD8870], "ldr_pc"),
+            ("tramp_v24_ap_stop",    0x029F0268, [0xE92D4800, 0xE28DB004], "ldr_pc"),
+            ("tramp_v24_t66_msg",    0x029EB64C, [0xE1D400B4, 0xE30137F1], "ldr_pc"),
+            ("tramp_v24_osd_qr",     0x00CAA900, [0xEB021039], "b"),
+            ("tramp_v24_play_ok",    0x013AB5FC, [0xE35000B9], "b"),
+            ("tramp_v24_play_ok2",   0x013B3518, [0xE35000B9], "b"),
+            ("tramp_v24_dpof_tok",   0x0141AD58, [0xE3500001], "b"),
+            ("tramp_v24_dpof_saved", 0x013B92E4, [0xE92D4818], "b"),
+            ("tramp_v24_dpof_exit",  0x013AAEE4, [0xE1A00004], "b"),
         ]
         for sym, site, expect_words, kind in v2_hooks:
             for idx, ew in enumerate(expect_words):
@@ -348,13 +404,20 @@ def build_v2(baseline_path: Path, out_path: Path) -> None:
             elif kind == "ldr_pc":
                 struct.pack_into("<2I", buf, site, 0xE51FF004, tgt)
 
-        # 4b. Disable 110s Wi-Fi "waiting for Fujifilm app" timeout at 0x029F63B8 (bhi -> nop)
-        wifi_to_site = 0x029F63B8
-        if struct.unpack_from("<I", buf, wifi_to_site)[0] != 0x8A000002:
-            raise RuntimeError(f"Wi-Fi timeout word mismatch at 0x{wifi_to_site:08x}")
-        struct.pack_into("<I", buf, wifi_to_site, 0xE1A00000)
+        # 4b. Disable Wi-Fi timeouts (network 110s app-wait + UI-layer WLAN_SEARCH/RETRY/NO_OPE)
+        # User BACK button exit (UI_EXE_PLAY_WLAN_SEARCH_CANCEL -> ServerStop) remains instant & intact.
+        wifi_timeout_nops = [
+            (0x029F63B8, 0x8A000002),  # Network 110s app-wait timer: bhi -> nop
+            (0x01499854, 0xEBDD58C2),  # UI_TIMER_WLAN_SEARCH (37): skip UI_SendEvent(0xA05C)
+            (0x01499878, 0xEBDD58B9),  # UI_TIMER_WLAN_RETRY  (38): skip UI_SendEvent(0xA05D)
+            (0x0149989C, 0xEBDD58B0),  # UI_TIMER_WLAN_NO_OPE (39): skip UI_SendEvent(0xA05E)
+        ]
+        for site, expect_word in wifi_timeout_nops:
+            if struct.unpack_from("<I", buf, site)[0] != expect_word:
+                raise RuntimeError(f"Wi-Fi timeout word mismatch at 0x{site:08x}")
+            struct.pack_into("<I", buf, site, 0xE1A00000)
 
-        # 5. Patch 6 menu descriptor pointers
+        # 5. Patch 8 menu descriptor pointers (I.Q., Fn3/I.Q. FilmSims, and Playback Menu)
         ptr_patches = [
             (p1.ADDR_IQ_ROWS_PTR,     p1.ORIG_IQ_ROWS_ADDR,     syms["g_zqp1_iq_rows"]),
             (p1.ADDR_IQ_DISP_PTR,     p1.ORIG_IQ_DISP_ADDR,     syms["g_zqp1_iq_disp"]),
@@ -362,6 +425,8 @@ def build_v2(baseline_path: Path, out_path: Path) -> None:
             (p1.ADDR_FN3_FS_DISP_PTR, p1.ORIG_FN3_FS_DISP_ADDR, syms["g_zqp2_fn3_fs_disp"]),
             (p1.ADDR_IQ_FS_ROWS_PTR,  p1.ORIG_IQ_FS_ROWS_ADDR,  syms["g_zqp2_iq_fs_rows"]),
             (p1.ADDR_IQ_FS_DISP_PTR,  p1.ORIG_IQ_FS_DISP_ADDR,  syms["g_zqp2_iq_fs_disp"]),
+            (0x00E6AB78,              0x00E68AF4,               syms["g_zqv24_play_rows"]),
+            (0x00E6AB7C,              0x00E5D798,               syms["g_zqv24_play_disp"]),
         ]
         for site, expect, new_val in ptr_patches:
             if struct.unpack_from("<I", buf, site)[0] != expect:

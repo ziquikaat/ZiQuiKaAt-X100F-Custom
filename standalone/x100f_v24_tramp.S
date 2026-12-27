@@ -16,17 +16,34 @@
     .type   tramp_v24_ap_stop, %function
     .global tramp_v24_t66_msg
     .type   tramp_v24_t66_msg, %function
+    .global tramp_v24_osd_qr
+    .type   tramp_v24_osd_qr, %function
+    .global tramp_v24_play_ok
+    .type   tramp_v24_play_ok, %function
+    .global tramp_v24_play_ok2
+    .type   tramp_v24_play_ok2, %function
+    .global tramp_v24_dpof_tok
+    .type   tramp_v24_dpof_tok, %function
+    .global tramp_v24_dpof_saved
+    .type   tramp_v24_dpof_saved, %function
+    .global tramp_v24_dpof_exit
+    .type   tramp_v24_dpof_exit, %function
 
     .extern zqv24_rtos_on_ap_start
     .extern zqv24_rtos_on_ap_stop
     .extern zqv24_rtos_handle_msg
+    .extern zqv24_osd_draw_qr
+    .extern zqv24_on_send_via_wifi_selected
+    .extern zqv24_on_dpof_saved
+    .extern zqv24_on_dpof_exit
+    .extern g_v24_qr_ready
 
 /* --------------------------------------------------------------------------
  * Hook 14: 0x029F0260 (ServerStart epilogue after tfDhcpdStart)
  * Displaced 2 words:
  *   0x029F0260: 0xE24BD010  sub sp, fp, #16
  *   0x029F0264: 0xE8BD8870  pop {r4, r5, r6, fp, pc}
- * When r0 == 0 (DHCPD + SoftAP 192.168.0.1 live): open HTTP :80 + DNS :53.
+ * When r0 == 0 (DHCPD + SoftAP 192.168.0.1 live): open HTTP :80 + encode QR.
  * -------------------------------------------------------------------------- */
 tramp_v24_ap_start:
     cmp     r0, #0
@@ -43,7 +60,7 @@ tramp_v24_ap_start:
  * Displaced 2 words:
  *   0x029F0268: 0xE92D4800  push {fp, lr}
  *   0x029F026C: 0xE28DB004  add  fp, sp, #4
- * Cleanly closes HTTP :80 and DNS :53 sockets before DHCPD stops.
+ * Cleanly closes HTTP :80 and clears QR overlay before DHCPD stops.
  * -------------------------------------------------------------------------- */
 tramp_v24_ap_stop:
     push    {r0-r3, ip, lr}
@@ -78,9 +95,105 @@ tramp_v24_t66_msg:
     movw    r3, #0x17F1
     ldr     pc, .Lret_29eb654
 
+/* --------------------------------------------------------------------------
+ * Hook 17: 0x00CAA900 (OpenVG OSD frame renderer before vgFinish)
+ * Displaced 1 word:
+ *   0x00CAA900: 0xEB021039  bl 0x00D2E9EC (vgFinish)
+ * At this site, r9 = surface width, r7 = surface height, OpenVG context active.
+ * If g_v24_qr_ready != 0, draws centered QR + 192.168.0.1 card via vgWritePixels.
+ * -------------------------------------------------------------------------- */
+tramp_v24_osd_qr:
+    ldr     ip, .Lptr_qr_ready
+    ldrb    ip, [ip]
+    cmp     ip, #0
+    beq     .Losd_qr_finish
+    push    {r0-r3, ip, lr}         /* 6 words = 24 B -> 8-byte aligned */
+    mov     r0, r9                  /* arg0: surface width */
+    mov     r1, r7                  /* arg1: surface height */
+    bl      zqv24_osd_draw_qr
+    pop     {r0-r3, ip, lr}
+.Losd_qr_finish:
+    ldr     ip, .Lfn_vgFinish
+    blx     ip
+    ldr     pc, .Lret_caa904
+
+/* --------------------------------------------------------------------------
+ * Hook 18: 0x013AB5FC (Playback Menu OK handler; displaced: cmp r0, #0xb9)
+ * If token == 0x00FD (SEND VIA WI-FI): arm DPOF->Wi-Fi and enter DPOF picker.
+ * -------------------------------------------------------------------------- */
+tramp_v24_play_ok:
+    cmp     r0, #0xFD
+    bne     .Lplay_ok_stock
+    push    {r0-r3, ip, lr}
+    bl      zqv24_on_send_via_wifi_selected
+    pop     {r0-r3, ip, lr}
+    ldr     pc, .Lret_13ab614
+.Lplay_ok_stock:
+    cmp     r0, #0xB9
+    ldr     pc, .Lret_13ab600
+
+/* --------------------------------------------------------------------------
+ * Hook 18b: 0x013B3518 (Playback Menu alt OK/Right handler; displaced: cmp r0, #0xb9)
+ * -------------------------------------------------------------------------- */
+tramp_v24_play_ok2:
+    cmp     r0, #0xFD
+    bne     .Lplay_ok2_stock
+    push    {r0-r3, ip, lr}
+    bl      zqv24_on_send_via_wifi_selected
+    pop     {r0-r3, ip, lr}
+    ldr     pc, .Lret_13b3530
+.Lplay_ok2_stock:
+    cmp     r0, #0xB9
+    ldr     pc, .Lret_13b351c
+
+/* --------------------------------------------------------------------------
+ * Hook 19: 0x0141AD58 (DPOF SET_START token check; displaced: cmp r0, #1)
+ * Accept token 0x00FD (SEND VIA WI-FI) as WITHOUT DATE (1) to open D-pad Up picker.
+ * -------------------------------------------------------------------------- */
+tramp_v24_dpof_tok:
+    cmp     r0, #0xFD
+    beq     .Ldpof_tok_match
+    cmp     r0, #1
+.Ldpof_tok_match:
+    ldr     pc, .Lret_141ad5c
+
+/* --------------------------------------------------------------------------
+ * Hook 20: 0x013B92E4 (DPOF save complete ev=23 st=6; displaced: push {r3,r4,fp,lr})
+ * Marks g_v24_dpof_saved = 1 when user confirmed selection with MENU/OK.
+ * -------------------------------------------------------------------------- */
+tramp_v24_dpof_saved:
+    push    {r0-r3, ip, lr}
+    bl      zqv24_on_dpof_saved
+    pop     {r0-r3, ip, lr}
+    push    {r3, r4, fp, lr}
+    ldr     pc, .Lret_13b92e8
+
+/* --------------------------------------------------------------------------
+ * Hook 21: 0x013AAEE4 (Playback State 14 DPOF exit epilogue; displaced: mov r0, r4)
+ * When r4 == -1 (DPOF exited cleanly back to Playback), launches Wi-Fi AP if armed.
+ * -------------------------------------------------------------------------- */
+tramp_v24_dpof_exit:
+    cmn     r4, #1
+    bne     .Ldpof_exit_ret
+    push    {r0-r3, ip, lr}
+    bl      zqv24_on_dpof_exit
+    pop     {r0-r3, ip, lr}
+.Ldpof_exit_ret:
+    mov     r0, r4
+    pop     {r3, r4, fp, pc}
+
     .align 2
 .Lret_29f0270:      .word 0x029F0270
 .Lret_29eb628:      .word 0x029EB628
 .Lret_29eb654:      .word 0x029EB654
+.Lptr_qr_ready:     .word g_v24_qr_ready
+.Lfn_vgFinish:      .word 0x00D2E9EC
+.Lret_caa904:       .word 0x00CAA904
+.Lret_13ab600:      .word 0x013AB600
+.Lret_13ab614:      .word 0x013AB614
+.Lret_13b351c:      .word 0x013B351C
+.Lret_13b3530:      .word 0x013B3530
+.Lret_141ad5c:      .word 0x0141AD5C
+.Lret_13b92e8:      .word 0x013B92E8
 
     .section .note.GNU-stack, "", %progbits

@@ -97,6 +97,9 @@ tramp_avail:
     bne     .Lavail_chk_lib
     cmp     r1, #0x01F0
     beq     .Lavail_enter
+    cmp     r1, #0x00FD         /* Playback Menu row [0]: SEND VIA WI-FI */
+    moveq   r0, #0
+    bxeq    lr
     b       .Lavail_stock
 .Lavail_chk_lib:
     ldr     ip, .Lconst_prop_lib
@@ -207,6 +210,10 @@ tramp_get_string:
     movw    ip, #0x04F9
     cmp     r0, ip
     ldreq   r0, .Lconst_iq_label
+    bxeq    lr
+    movw    ip, #0x0998
+    cmp     r0, ip
+    ldreq   r0, .Lconst_send_wifi_label
     bxeq    lr
     movw    ip, #0x0984
     sub     ip, r0, ip
@@ -473,6 +480,7 @@ tramp_lv_upload:
 .Lconst_utf16_ptrs:     .word g_zqp1_utf16_ptrs
 .Lconst_fs_utf16_ptrs:  .word g_zqp2_fs_utf16_ptrs
 .Lconst_iq_label:       .word g_zqp1_iq_label_utf16
+.Lconst_send_wifi_label:.word g_zqv24_send_wifi_label_utf16
 
 .Lret_14ca160:          .word 0x014CA160
 .Lret_14c834c:          .word 0x014C834C

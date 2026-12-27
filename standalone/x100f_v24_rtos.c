@@ -67,6 +67,18 @@
 #define ADDR_FS_CLOSE           UINT32_C(0x00CC9178)
 #define ADDR_SD_RW_FILE         UINT32_C(0x014D5D18)
 
+#define ADDR_VG_SETI            UINT32_C(0x00D2ECF8)
+#define ADDR_VG_GETI            UINT32_C(0x00D2EE58)
+#define ADDR_VG_WRITE_PIXELS    UINT32_C(0x00D30B54)
+#define VG_SCISSORING           UINT32_C(0x1102)
+#define VG_SRGB_565             UINT32_C(4)
+
+#define ADDR_SOFTAP_CFG         UINT32_C(0x0216E618) /* { const char *ssid; uint32_t len; ... } */
+#define ADDR_SOFTAP_CTX_PTR     UINT32_C(0x0227ADEC) /* *ptr + 4 = 32-byte SSID */
+#define ADDR_SET212             UINT32_C(0x00BB6FFC) /* RAM-only Bank0/slot7 setter */
+#define ADDR_WLAN_SET_MODE      UINT32_C(0x014A2E2C) /* (9 = Smartphone Send / Playback Wi-Fi) */
+#define ADDR_UI_REQ_MODE        UINT32_C(0x0149DB30) /* (8 = UI_MODE_WIFI) */
+
 #define ZQV24_MSG_HTTP      0x17FEu
 #define ZQV24_MSG_DNS       0x17FFu
 #define ZQV24_FS_EVT_MASK   0x2022u
@@ -101,6 +113,10 @@ static volatile uint8_t g_fs_tid = 0u;
 static volatile int g_fs_err = 0;
 static volatile int g_fs_val = 0;
 
+volatile uint8_t g_v24_qr_ready = 0u;
+volatile uint8_t g_v24_send_after_dpof = 0u;
+volatile uint8_t g_v24_dpof_saved = 0u;
+
 static zqv24_share_file_t g_share_files[ZQV24_MAX_SHARE_FILES] ZQV24_BSS;
 static uint32_t g_share_count = 0u;
 static uint8_t g_share_loaded = 0u;
@@ -108,6 +124,9 @@ static char g_http_req_buf[1024] ZQV24_BSS;
 static uint8_t g_dns_pkt_buf[256] ZQV24_BSS;
 static uint8_t g_dns_rsp_buf[256] ZQV24_BSS;
 static uint8_t g_mrk_buf[4096] ZQV24_BSS;
+static uint8_t g_v24_qr_bits[ZQV24_QR_BUF_BYTES] ZQV24_BSS;
+static char g_v24_ssid[36] ZQV24_BSS;
+static uint16_t g_v24_qr_strip[ZQV24_CARD_W * ZQV24_CARD_BAND_H] ZQV24_BSS;
 
 /* --- Treck & RTOS thin call wrappers --- */
 
@@ -416,9 +435,143 @@ static void http_accept_cb(int fd, int flags) {
     }
 }
 
+/* --- SoftAP SSID capture & QR encoding --- */
+
+static int valid_ram_ptr(uint32_t addr) {
+    return (addr >= 0x00100000u && addr < 0x3F000000u);
+}
+
+static void capture_ssid_and_encode_qr(void) {
+    const volatile uint32_t *cfg = (const volatile uint32_t *)(uintptr_t)ADDR_SOFTAP_CFG;
+    uint32_t ssid_addr = cfg[0];
+    uint32_t ssid_len  = cfg[1];
+    uint32_t out_len = 0u;
+    uint32_t i;
+
+    if (!valid_ram_ptr(ssid_addr) || ssid_len == 0u || ssid_len > 32u) {
+        uint32_t ctx_addr = *(const volatile uint32_t *)(uintptr_t)ADDR_SOFTAP_CTX_PTR;
+        if (valid_ram_ptr(ctx_addr)) {
+            ssid_addr = ctx_addr + 4u;
+            ssid_len  = *(const volatile uint32_t *)(uintptr_t)(ctx_addr + 36u);
+            if (ssid_len == 0u || ssid_len > 32u) ssid_len = 32u;
+        }
+    }
+
+    if (valid_ram_ptr(ssid_addr)) {
+        const volatile uint8_t *s = (const volatile uint8_t *)(uintptr_t)ssid_addr;
+        for (i = 0u; i < ssid_len && i < 32u; i++) {
+            uint8_t c = s[i];
+            if (c == 0u) break;
+            if (c < 0x20u || c > 0x7Eu) {
+                out_len = 0u;
+                break;
+            }
+            g_v24_ssid[out_len++] = (char)c;
+        }
+    }
+
+    if (out_len == 0u) {
+        const char *fb = "FUJIFILM-X100F";
+        while (fb[out_len] != '\0') {
+            g_v24_ssid[out_len] = fb[out_len];
+            out_len++;
+        }
+    }
+    g_v24_ssid[out_len] = '\0';
+
+    /* Build Wi-Fi QR payload: "WIFI:T:nopass;S:<SSID>;;" (max 50 B <= 53 B v3-L limit) */
+    {
+        char payload[64];
+        const char *pre = "WIFI:T:nopass;S:";
+        uint32_t p = 0u;
+        for (i = 0u; pre[i] != '\0'; i++) payload[p++] = pre[i];
+        for (i = 0u; i < out_len && p + 3u < sizeof(payload); i++) payload[p++] = g_v24_ssid[i];
+        payload[p++] = ';';
+        payload[p++] = ';';
+        payload[p] = '\0';
+        if (zqv24_qr_encode_v3(payload, g_v24_qr_bits)) {
+            g_v24_qr_ready = 1u;
+        } else {
+            g_v24_qr_ready = 0u;
+        }
+    }
+}
+
+/* --- OpenVG LCD/EVF QR Overlay (called on UI render thread before vgFinish) --- */
+
+void zqv24_osd_draw_qr(uint32_t surf_w, uint32_t surf_h) {
+    int saved_scissor;
+    uint32_t dx, dy_top, y;
+    typedef int  (*vg_geti_fn)(uint32_t);
+    typedef void (*vg_seti_fn)(uint32_t, int);
+    typedef void (*vg_write_fn)(const void *, int, uint32_t, int, int, int, int);
+
+    if (!g_v24_qr_ready) return;
+    if (surf_w < ZQV24_CARD_W || surf_h < ZQV24_CARD_H) return;
+
+    saved_scissor = ((vg_geti_fn)(uintptr_t)ADDR_VG_GETI)(VG_SCISSORING);
+    if (saved_scissor) {
+        ((vg_seti_fn)(uintptr_t)ADDR_VG_SETI)(VG_SCISSORING, 0);
+    }
+
+    dx = (surf_w - ZQV24_CARD_W) / 2u;
+    dy_top = (surf_h - ZQV24_CARD_H) / 2u;
+
+    for (y = 0u; y < ZQV24_CARD_H; y += ZQV24_CARD_BAND_H) {
+        uint32_t bh = ZQV24_CARD_H - y;
+        int vg_dy;
+        if (bh > ZQV24_CARD_BAND_H) bh = ZQV24_CARD_BAND_H;
+        zqv24_qr_render_band_rgb565(
+            g_v24_qr_bits, g_v24_ssid, y, bh, 1 /* OpenVG bottom-up */, g_v24_qr_strip
+        );
+        vg_dy = (int)(surf_h - (dy_top + y + bh));
+        ((vg_write_fn)(uintptr_t)ADDR_VG_WRITE_PIXELS)(
+            g_v24_qr_strip,
+            (int)(ZQV24_CARD_W * 2u),
+            VG_SRGB_565,
+            (int)dx,
+            vg_dy,
+            (int)ZQV24_CARD_W,
+            (int)bh
+        );
+    }
+
+    if (saved_scissor) {
+        ((vg_seti_fn)(uintptr_t)ADDR_VG_SETI)(VG_SCISSORING, saved_scissor);
+    }
+}
+
+/* --- Playback -> MENU/OK -> SEND VIA WI-FI -> DPOF Picker -> Auto Wi-Fi --- */
+
+void zqv24_on_send_via_wifi_selected(void) {
+    typedef uint32_t (*set212_fn)(uint32_t, uint32_t, uint32_t, uint32_t);
+    g_v24_send_after_dpof = 1u;
+    g_v24_dpof_saved = 0u;
+    /* Select DPOF WITHOUT DATE (1) in working RAM only (0 NVRAM writes) */
+    (void)((set212_fn)(uintptr_t)ADDR_SET212)(0x0375u, 1u, 0u, 7u);
+}
+
+void zqv24_on_dpof_saved(void) {
+    if (g_v24_send_after_dpof) {
+        g_v24_dpof_saved = 1u;
+    }
+}
+
+void zqv24_on_dpof_exit(void) {
+    typedef void (*mode_fn)(int);
+    uint8_t launch = (uint8_t)(g_v24_send_after_dpof && g_v24_dpof_saved);
+    g_v24_send_after_dpof = 0u;
+    g_v24_dpof_saved = 0u;
+    if (launch) {
+        ((mode_fn)(uintptr_t)ADDR_WLAN_SET_MODE)(9);
+        ((mode_fn)(uintptr_t)ADDR_UI_REQ_MODE)(8);
+    }
+}
+
 /* --- Public RTOS Hook Entrypoints called from x100f_v24_tramp.S --- */
 
 void zqv24_rtos_on_ap_stop(void) {
+    g_v24_qr_ready = 0u;
     if (g_http_listen_fd >= 0) {
         (void)tk_close(g_http_listen_fd);
         g_http_listen_fd = -1;
@@ -439,11 +592,12 @@ void zqv24_rtos_on_ap_start(void) {
     uint32_t i;
 
     zqv24_rtos_on_ap_stop();
+    capture_ssid_and_encode_qr();
     for (i = 0u; i < sizeof(sa); i++) ((uint8_t *)&sa)[i] = 0u;
     sa.sin_len = 16u;
     sa.sin_family = 2u; /* AF_INET */
 
-    /* 1. TCP Port 80 HTTP Server (UDP :53 paused while verifying DPOF JPEG/ZIP transfer) */
+    /* 1. TCP Port 80 HTTP Server (UDP :53 paused; LCD QR + http://192.168.0.1 shown instead) */
     g_http_listen_fd = tk_socket(2, 1, 0);
     if (g_http_listen_fd >= 0) {
         sa.sin_port_be = 0x5000u; /* htons(80) */

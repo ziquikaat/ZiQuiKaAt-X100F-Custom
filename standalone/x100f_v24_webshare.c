@@ -785,3 +785,187 @@ int zqv24_qr_encode_v3(const char *text, uint8_t out_bits[ZQV24_QR_BUF_BYTES]) {
     }
     return 1;
 }
+
+/* --- Pure-C RGB565 LCD/EVF QR Card + 5x7 Bitmap Font Renderer (0 float/VFP) --- */
+
+/* Compact 5x7 uppercase/symbol font (ASCII 0x20..0x5F, 5 columns x 7 bits LSB=top). */
+static const uint8_t g_font5x7[64][5] = {
+    {0x00,0x00,0x00,0x00,0x00}, /* ' ' */
+    {0x00,0x00,0x5F,0x00,0x00}, /* '!' */
+    {0x00,0x07,0x00,0x07,0x00}, /* '"' */
+    {0x14,0x7F,0x14,0x7F,0x14}, /* '#' */
+    {0x24,0x2A,0x7F,0x2A,0x12}, /* '$' */
+    {0x23,0x13,0x08,0x64,0x62}, /* '%' */
+    {0x36,0x49,0x55,0x22,0x50}, /* '&' */
+    {0x00,0x05,0x03,0x00,0x00}, /* ''' */
+    {0x00,0x1C,0x22,0x41,0x00}, /* '(' */
+    {0x00,0x41,0x22,0x1C,0x00}, /* ')' */
+    {0x14,0x08,0x3E,0x08,0x14}, /* '*' */
+    {0x08,0x08,0x3E,0x08,0x08}, /* '+' */
+    {0x00,0x50,0x30,0x00,0x00}, /* ',' */
+    {0x08,0x08,0x08,0x08,0x08}, /* '-' */
+    {0x00,0x60,0x60,0x00,0x00}, /* '.' */
+    {0x20,0x10,0x08,0x04,0x02}, /* '/' */
+    {0x3E,0x51,0x49,0x45,0x3E}, /* '0' */
+    {0x00,0x42,0x7F,0x40,0x00}, /* '1' */
+    {0x42,0x61,0x51,0x49,0x46}, /* '2' */
+    {0x21,0x41,0x45,0x4B,0x31}, /* '3' */
+    {0x18,0x14,0x12,0x7F,0x10}, /* '4' */
+    {0x27,0x45,0x45,0x45,0x39}, /* '5' */
+    {0x3C,0x4A,0x49,0x49,0x30}, /* '6' */
+    {0x01,0x71,0x09,0x05,0x03}, /* '7' */
+    {0x36,0x49,0x49,0x49,0x36}, /* '8' */
+    {0x06,0x49,0x49,0x29,0x1E}, /* '9' */
+    {0x00,0x36,0x36,0x00,0x00}, /* ':' */
+    {0x00,0x56,0x36,0x00,0x00}, /* ';' */
+    {0x08,0x14,0x22,0x41,0x00}, /* '<' */
+    {0x14,0x14,0x14,0x14,0x14}, /* '=' */
+    {0x00,0x41,0x22,0x14,0x08}, /* '>' */
+    {0x02,0x01,0x51,0x09,0x06}, /* '?' */
+    {0x32,0x49,0x79,0x41,0x3E}, /* '@' */
+    {0x7E,0x11,0x11,0x11,0x7E}, /* 'A' */
+    {0x7F,0x49,0x49,0x49,0x36}, /* 'B' */
+    {0x3E,0x41,0x41,0x41,0x22}, /* 'C' */
+    {0x7F,0x41,0x41,0x22,0x1C}, /* 'D' */
+    {0x7F,0x49,0x49,0x49,0x41}, /* 'E' */
+    {0x7F,0x09,0x09,0x09,0x01}, /* 'F' */
+    {0x3E,0x41,0x49,0x49,0x7A}, /* 'G' */
+    {0x7F,0x08,0x08,0x08,0x7F}, /* 'H' */
+    {0x00,0x41,0x7F,0x41,0x00}, /* 'I' */
+    {0x20,0x40,0x41,0x3F,0x01}, /* 'J' */
+    {0x7F,0x08,0x14,0x22,0x41}, /* 'K' */
+    {0x7F,0x40,0x40,0x40,0x40}, /* 'L' */
+    {0x7F,0x02,0x0C,0x02,0x7F}, /* 'M' */
+    {0x7F,0x04,0x08,0x10,0x7F}, /* 'N' */
+    {0x3E,0x41,0x41,0x41,0x3E}, /* 'O' */
+    {0x7F,0x09,0x09,0x09,0x06}, /* 'P' */
+    {0x3E,0x41,0x51,0x21,0x5E}, /* 'Q' */
+    {0x7F,0x09,0x19,0x29,0x46}, /* 'R' */
+    {0x46,0x49,0x49,0x49,0x31}, /* 'S' */
+    {0x01,0x01,0x7F,0x01,0x01}, /* 'T' */
+    {0x3F,0x40,0x40,0x40,0x3F}, /* 'U' */
+    {0x1F,0x20,0x40,0x20,0x1F}, /* 'V' */
+    {0x3F,0x40,0x38,0x40,0x3F}, /* 'W' */
+    {0x63,0x14,0x08,0x14,0x63}, /* 'X' */
+    {0x07,0x08,0x70,0x08,0x07}, /* 'Y' */
+    {0x61,0x51,0x49,0x45,0x43}, /* 'Z' */
+    {0x00,0x7F,0x41,0x41,0x00}, /* '[' */
+    {0x02,0x04,0x08,0x10,0x20}, /* '\' */
+    {0x00,0x41,0x41,0x7F,0x00}, /* ']' */
+    {0x04,0x02,0x01,0x02,0x04}, /* '^' */
+    {0x40,0x40,0x40,0x40,0x40}  /* '_' */
+};
+
+static uint32_t qr_cstr_len(const char *s) {
+    uint32_t n = 0u;
+    if (!s) return 0u;
+    while (s[n] != '\0') n++;
+    return n;
+}
+
+static void qr_draw_text_row(
+    uint16_t *row_buf,
+    uint32_t card_y,
+    const char *text,
+    uint32_t text_y,
+    uint32_t scale,
+    uint16_t color
+) {
+    uint32_t glyph_h = 7u * scale;
+    uint32_t char_w = 6u * scale;
+    uint32_t len, total_w, start_x, gy, i;
+    if (!text || card_y < text_y || card_y >= text_y + glyph_h) return;
+    len = qr_cstr_len(text);
+    if (len == 0u) return;
+    total_w = len * char_w - scale;
+    start_x = (total_w < ZQV24_CARD_W) ? ((ZQV24_CARD_W - total_w) / 2u) : 0u;
+    gy = (card_y - text_y) / scale;
+    for (i = 0u; i < len; i++) {
+        unsigned char ch = (unsigned char)text[i];
+        uint32_t cx = start_x + i * char_w;
+        uint32_t col;
+        if (ch >= 'a' && ch <= 'z') ch = (unsigned char)(ch - 'a' + 'A');
+        if (ch < 0x20u || ch > 0x5Fu) ch = (unsigned char)' ';
+        for (col = 0u; col < 5u; col++) {
+            if ((g_font5x7[ch - 0x20u][col] >> gy) & 1u) {
+                uint32_t sx;
+                for (sx = 0u; sx < scale; sx++) {
+                    uint32_t px = cx + col * scale + sx;
+                    if (px < ZQV24_CARD_W) row_buf[px] = color;
+                }
+            }
+        }
+    }
+}
+
+void zqv24_qr_render_band_rgb565(
+    const uint8_t qr_bits[ZQV24_QR_BUF_BYTES],
+    const char *ssid,
+    uint32_t y_top,
+    uint32_t band_h,
+    int flip_y,
+    uint16_t *out_rgb565
+) {
+    /* Colors in RGB565 */
+    const uint16_t col_bg     = 0x0882u; /* #0E1117 dark slate */
+    const uint16_t col_border = 0x3DFBu; /* #38BDF8 sky cyan */
+    const uint16_t col_white  = 0xFFFFu; /* #FFFFFF */
+    const uint16_t col_black  = 0x0000u; /* #000000 */
+    const uint16_t col_muted  = 0xCE79u; /* #CCD0CC light gray */
+    const uint16_t col_amber  = 0xFDE4u; /* #FBBF24 warm amber */
+
+    /* QR quiet-zone box: 175x175 centered (x=72..246, y=10..184).
+     * 29x29 QR modules at 5px each = 145x145 (x=87..231, y=25..169) -> 15px quiet zone! */
+    const uint32_t box_x0 = 72u, box_x1 = 247u;
+    const uint32_t box_y0 = 10u, box_y1 = 185u;
+    const uint32_t qr_x0  = 87u, qr_y0  = 25u;
+    const uint32_t qr_px  = 5u;
+
+    uint32_t r;
+    const char *show_ssid = (ssid && ssid[0] != '\0') ? ssid : "FUJIFILM-X100F";
+    uint32_t ssid_scale = (qr_cstr_len(show_ssid) <= 25u) ? 2u : 1u;
+    uint32_t ssid_y = (ssid_scale == 2u) ? 193u : 196u;
+
+    if (!out_rgb565 || band_h == 0u) return;
+
+    for (r = 0u; r < band_h; r++) {
+        uint32_t y = y_top + r;
+        uint32_t dst_row = flip_y ? (band_h - 1u - r) : r;
+        uint16_t *row = out_rgb565 + dst_row * ZQV24_CARD_W;
+        uint32_t x;
+        int is_h_border = (y < 2u || y + 2u >= ZQV24_CARD_H);
+
+        if (y >= ZQV24_CARD_H) {
+            for (x = 0u; x < ZQV24_CARD_W; x++) row[x] = col_bg;
+            continue;
+        }
+
+        for (x = 0u; x < ZQV24_CARD_W; x++) {
+            if (is_h_border || x < 2u || x + 2u >= ZQV24_CARD_W) {
+                row[x] = col_border;
+            } else {
+                row[x] = col_bg;
+            }
+        }
+
+        if (y >= box_y0 && y < box_y1) {
+            for (x = box_x0; x < box_x1; x++) row[x] = col_white;
+            if (qr_bits && y >= qr_y0 && y < qr_y0 + ZQV24_QR_SIZE * qr_px) {
+                uint32_t my = (y - qr_y0) / qr_px;
+                uint32_t mx;
+                for (mx = 0u; mx < ZQV24_QR_SIZE; mx++) {
+                    if (zqv24_qr_get_module(qr_bits, mx, my)) {
+                        uint32_t px0 = qr_x0 + mx * qr_px;
+                        uint32_t k;
+                        for (k = 0u; k < qr_px; k++) row[px0 + k] = col_black;
+                    }
+                }
+            }
+        }
+
+        qr_draw_text_row(row, y, show_ssid, ssid_y, ssid_scale, col_white);
+        qr_draw_text_row(row, y, "HTTP://192.168.0.1", 214u, 2u, col_border);
+        qr_draw_text_row(row, y, "1.SCAN QR TO JOIN WI-FI  2.OPEN BROWSER", 236u, 1u, col_muted);
+        qr_draw_text_row(row, y, "[BACK] STOP WI-FI", 248u, 1u, col_amber);
+    }
+}
