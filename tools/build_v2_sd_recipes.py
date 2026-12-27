@@ -390,7 +390,7 @@ def build_v2(baseline_path: Path, out_path: Path) -> None:
             ("tramp_v24_play_ok",    0x013AB5FC, [0xE35000B9], "b"),
             ("tramp_v24_play_ok2",   0x013B3518, [0xE35000B9], "b"),
             ("tramp_v24_dpof_tok",   0x0141AD58, [0xE3500001], "b"),
-            ("tramp_v24_dpof_saved", 0x013B92E4, [0xE92D4818], "b"),
+            ("tramp_v24_dpof_saved", 0x013B8A04, [0xE92D4818], "b"),
             ("tramp_v24_dpof_exit",  0x013AAEE4, [0xE1A00004], "b"),
             ("tramp_v24_menu_ok_fd", 0x013BDC34, [0xE35000BA], "b"),
         ]

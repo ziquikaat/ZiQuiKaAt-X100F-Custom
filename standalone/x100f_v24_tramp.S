@@ -160,15 +160,16 @@ tramp_v24_dpof_tok:
     ldr     pc, .Lret_141ad5c
 
 /* --------------------------------------------------------------------------
- * Hook 20: 0x013B92E4 (DPOF save complete ev=23 st=6; displaced: push {r3,r4,fp,lr})
- * Marks g_v24_dpof_saved = 1 when user confirmed selection with MENU/OK.
+ * Hook 20: 0x013B8A04 (DPOF MENU/OK save ev=0 st=1; displaced: push {r3,r4,fp,lr})
+ * Marks g_v24_dpof_saved = 1 when user confirms photo selection with MENU/OK
+ * (does NOT fire on BACK cancel at 0x013B8B30).
  * -------------------------------------------------------------------------- */
 tramp_v24_dpof_saved:
     push    {r0-r3, ip, lr}
     bl      zqv24_on_dpof_saved
     pop     {r0-r3, ip, lr}
     push    {r3, r4, fp, lr}
-    ldr     pc, .Lret_13b92e8
+    ldr     pc, .Lret_13b8a08
 
 /* --------------------------------------------------------------------------
  * Hook 21: 0x013AAEE4 (Playback State 14 DPOF exit epilogue; displaced: mov r0, r4)
@@ -179,7 +180,10 @@ tramp_v24_dpof_exit:
     bne     .Ldpof_exit_ret
     push    {r0-r3, ip, lr}
     bl      zqv24_on_dpof_exit
+    cmp     r0, #0
     pop     {r0-r3, ip, lr}
+    movne   r0, #1
+    popne   {r3, r4, fp, pc}
 .Ldpof_exit_ret:
     mov     r0, r4
     pop     {r3, r4, fp, pc}
@@ -208,7 +212,7 @@ tramp_v24_menu_ok_fd:
 .Lret_13b351c:      .word 0x013B351C
 .Lret_13b3530:      .word 0x013B3530
 .Lret_141ad5c:      .word 0x0141AD5C
-.Lret_13b92e8:      .word 0x013B92E8
+.Lret_13b8a08:      .word 0x013B8A08
 .Lret_13bdc38:      .word 0x013BDC38
 
     .section .note.GNU-stack, "", %progbits

@@ -557,7 +557,7 @@ void zqv24_on_dpof_saved(void) {
     }
 }
 
-void zqv24_on_dpof_exit(void) {
+uint32_t zqv24_on_dpof_exit(void) {
     typedef void (*mode_fn)(int);
     uint8_t launch = (uint8_t)(g_v24_send_after_dpof && g_v24_dpof_saved);
     g_v24_send_after_dpof = 0u;
@@ -565,7 +565,9 @@ void zqv24_on_dpof_exit(void) {
     if (launch) {
         ((mode_fn)(uintptr_t)ADDR_WLAN_SET_MODE)(9);
         ((mode_fn)(uintptr_t)ADDR_UI_REQ_MODE)(8);
+        return 1u;
     }
+    return 0u;
 }
 
 /* --- Public RTOS Hook Entrypoints called from x100f_v24_tramp.S --- */
